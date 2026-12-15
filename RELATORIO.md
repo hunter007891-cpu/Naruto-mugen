@@ -1,3 +1,35 @@
+# Battle Climax 0.11 | NMBC00011
+
+## Câmera e ritmo da partida
+
+Comparei os segundos 103 a 114 da referência com a captura da 0.10 a partir de 16 s. A referência alterna aproximações, recuos, golpes com efeitos de luz e saltos. A 0.10 mostrava o treino com alvo parado e a câmera frequentemente atingia o mesmo limite de zoom em quase toda a luta. A nova [sequência de 24 quadros](Camera.jpg) mostra Naruto Kurama Mode e Madara no modo Espectador na arena Madara vs 5 Kage. A luta começa por volta de 17 s. Por volta de 31 s aparece o punho estendido e em seguida a câmera acompanha os saltos.
+
+A escala de perto dessa arena passa de 0,70 para 0,90, cerca de 29% de aumento no tamanho linear dos personagens à mesma distância curta. O alvo de zoom varia com a separação e altura. O centro segue o ponto médio com suavização e a câmera abre para manter os dois corpos visíveis. O HUD continua em coordenadas de tela. A curva é um ajuste visual do port. Em dois panoramas baixos o salto extremo exigiu estender a última linha do cenário atrás do HUD. O nível de zoom e a velocidade de acompanhamento ainda precisam de comparação quadro a quadro.
+
+A CPU passou a manter decisões por vários ciclos para se aproximar, recuar, saltar, defender e carregar energia. Os dois lados usam a mesma rotina no modo Espectador. As decisões usam distância, espaço até a parede, recuperação e nível de dificuldade. O adversário parado continua disponível no treino. A IA permanece uma aproximação e os ciclos da simulação e a velocidade da gravação foram preservados.
+
+## Efeitos, custo e testes
+
+- O conversor lê o primeiro Explod de impacto compatível com MoveHit, com ação AIR de 7000 a 7099, posição, escala, orientação e duração. Reaproveita sprites idênticos do SFF. O arquivo comprimido ocupa cerca de 2,1 MiB e o banco de pixels descomprimido usa 12.529.640 bytes. Há 449 efeitos associados a golpes de 117 lutadores. A composição aditiva é aproximada e só um efeito por atacante pode ficar ativo.
+- ps3/check_camera.sh verificou 6.960 amostras sintéticas distribuídas pelas 29 arenas com aproximação, afastamento e salto. ps3/check.sh passou nos testes de combate e menu. ps3/check_all_contacts.py passou em 1.618 pares de verificações nos 565 espaços de ataque. ps3/check_assets.py validou os 449 vínculos de efeitos, as imagens, os limites do banco e 1.673 clipes de áudio. A captura do emulador cobre apenas o confronto indicado acima.
+- Reutilizei PSL1GHT, zlib, stb, Python, Pillow, Xvfb, PulseAudio e FFmpeg. Mantive os recursos de combate da 0.10, gerei sparks.gz com ps3/sparks.py e compilei com bash ps3/build.sh --reuse. O script de conversão completa também extrai os CMD.
+- PKG com PARAM.SFO, ICON0.PNG e EBOOT.BIN de 100.687.424 bytes no total. SHA-256 `c52396b7375c2f8bb549228ff38715b3780b6b4120fd380ca9f0343d153d46f4`. RPCS3 0.0.44-20769, firmware 4.93, OpenGL em 720p. O instalador confirmou sucesso e registrou “Missing 48354 bytes”, depois abortou ao encerrar. Os recursos convertidos coincidiram com a instalação e a execução usou o EBOOT instalado.
+
+## Desempenho
+
+A gravação H.264 com áudio AAC tem 40 segundos a 30 FPS. Os números sobrepostos vêm do RPCS3, amostrados aproximadamente uma vez por segundo.
+
+| Trecho | Amostras | Mínimo | Mediana | Máximo |
+|---|---:|---:|---:|---:|
+| Menu e entrada até 17 s | 17 | 51,46 | 59,56 | 61,14 |
+| Combate de 17 a 40 s | 23 | 45,51 | 59,84 | 60,58 |
+
+## Pendências
+
+O [repertório](GOLPES.md) permanece em 108 personagens com sequência de X, 45 com especial, 41 com super e 107 com recarga. Faltam suporte integral a Helper e Projectile, transições cinematográficas, demais efeitos, animação dos fundos, nove personagens, estabilidade de desempenho e teste em console físico. O próximo passo de otimização é reduzir a reamostragem do panorama pela CPU durante o zoom.
+
+---
+
 # Battle Climax 0.10 | NMBC00010
 
 ## Golpes e comandos

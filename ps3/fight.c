@@ -77,6 +77,7 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
+    p->fighter=m->picks[i][slot];p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     if(m->mode==TRAINING) p->power=9000;
@@ -194,6 +195,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
                 if(q->state==GUARD) return p->motion.hit[k].chip;
+                p->fxAge=1;p->fxMove=k;p->fxDir=p->dir;
+                p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
                 if(q->y<0) {
                     *recoil=-p->dir*p->motion.reaction[k].airX;
                     q->vy=p->motion.reaction[k].airY;
@@ -235,9 +238,54 @@ static void separate(Actor *p,int dir) {
         r->x=l->x+gap;
     }
 }
+// Hold decisions across ticks so approaches, retreats and jumps are continuous.
+static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,int *held) {
+    int forward=d>0?RIGHT:LEFT,back=d>0?LEFT:RIGHT;
+    int gap=abs(a->x-b->x)-a->motion.front-b->motion.front;
+    int room=d>0?a->x:1280-a->x;
+    *key=*held=0;
+    if(a->cooldown) a->cooldown--;
+    if(a->state>=LIGHT) {
+        a->hold=0;
+        if(a->spent && (roll>>24)<40+level*14) *key=OK;
+        return;
+    }
+    if(a->y || a->vy) {*held=a->tactic;return;}
+    if(a->hold && !(a->tactic==forward && gap<18) && !(a->tactic==back && room<100)) {
+        a->hold--;
+        *held=a->tactic;
+        return;
+    }
+    a->hold=0;
+    unsigned chance=(roll>>12)%100;
+    if(!a->cooldown && gap<380 && chance<15) {
+        a->tactic=room>320 && (roll&256)?back:forward;
+        *held=a->tactic;
+        *key=UP;
+        a->cooldown=75;
+    } else if(!a->cooldown && gap<90 && room>300 && chance<31) {
+        a->tactic=*held=back;a->hold=10+(roll>>8)%10;a->cooldown=43;
+    } else if(gap>26) {
+        if(gap>400 && a->motion.charge && a->power<1000 && chance>84) {
+            a->tactic=*held=FAST_LEFT;a->hold=14;
+        } else {
+            a->tactic=*held=forward;a->hold=5;
+        }
+    } else if(move_index(b->state)>=0 && chance<12+level*3) {
+        a->tactic=*held=BACK;a->hold=5+(roll>>8)%8;
+    } else if((roll>>24)<85+level*16) {
+        *key=chance<64?OK:RANDOM;
+        if(a->count[SUPER] && a->power>=a->motion.cost[1]) *key=NEXT;
+        else if(a->count[SPECIAL] && a->power>=a->motion.cost[0]) *key=PREV;
+    }
+}
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {game.delay--;return -1;}
     for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
+    for(int i=0;i<2;i++) {
+        Actor *a=game.p+i;
+        if(a->fxAge && ++a->fxAge>120) a->fxAge=0;
+    }
     if(game.shake) game.shake--;
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
@@ -261,13 +309,7 @@ static int update(Menu *m,int *key,int *held) {
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];
             m->seed=m->seed*1664525u+1013904223u;
-            h=abs(p[0].x-p[1].x)>p[0].motion.front+p[1].motion.front+12?(d>0?RIGHT:LEFT):0;
-            k=!h && (m->seed>>24)<6+level*4?(m->seed&256?OK:RANDOM):0;
-            if(p[i].spent && (m->seed>>24)<level*10) k=OK;
-            if(k && p[i].state<LIGHT) {
-                if(p[i].count[SUPER] && p[i].power>=p[i].motion.cost[1]) k=NEXT;
-                else if(p[i].count[SPECIAL] && p[i].power>=p[i].motion.cost[0]) k=PREV;
-            }
+            cpu_input(p+i,p+1-i,level,m->seed,d,&k,&h);
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }

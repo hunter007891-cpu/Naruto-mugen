@@ -57,3 +57,18 @@ for i in ids:
                 clips+=bool(n)
         assert not f.read()
 print('29 stages, 125 portraits,',clips,'nonempty audio clips')
+with gzip.open(d/'sparks.gz') as fx:
+    size,count=struct.unpack('>II',fx.read(8))
+    assert 0<size<=13200000 and 0<count<=804
+    seen=set()
+    for _ in range(count):
+        actor,k,target,x,y,facing,n=struct.unpack('>7i',fx.read(28))
+        assert actor in ids and 0<=k<6 and 1<=n<=16 and (actor,k) not in seen
+        assert target in (0,1) and facing in (-1,1)
+        seen.add((actor,k))
+        for _ in range(n):
+            offset,w,h,x,y,t,alpha=struct.unpack('>7i',fx.read(28))
+            assert 0<w<=384 and 0<h<=384 and t>0 and 0<=alpha<=256
+            assert offset>=0 and (offset+w*h)*4<=size
+    assert len(fx.read())==size
+    print(len(seen),'impact effects for',len({i for i,k in seen}),'fighters')

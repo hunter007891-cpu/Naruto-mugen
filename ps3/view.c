@@ -1,5 +1,5 @@
 #include "view.h"
-#include "fight.h"
+#include "camera.h"
 #include <zlib.h>
 #include "paths.h"
 #include <stdio.h>
@@ -147,7 +147,32 @@ static void hud(void) {
     else if(game.delay) announce(0,INTRO_TICKS-game.delay);
 }
 
+typedef struct { int off,w,h,x,y,time,add; } SparkFrame;
+typedef struct { int target,x,y,dir,n; SparkFrame frames[16]; } Spark;
+static Spark sparks[134][6];
+static Pixel sparkPixels[3300000];
+static int load_sparks(void) {
+    gzFile f=gzopen(ROOT "sparks.gz","rb");
+    unsigned size,count;
+    if(!f) return 0;
+    int ok=read_all(f,&size,4) && size<=sizeof sparkPixels && read_all(f,&count,4) && count<=804;
+    for(unsigned i=0;ok && i<count;i++) {
+        unsigned id,k;
+        if(!read_all(f,&id,4)||id>=134||!read_all(f,&k,4)||k>=6) {ok=0;break;}
+        Spark *s=&sparks[id][k];
+        ok=read_all(f,s,20) && s->n>0 && s->n<=16 && read_all(f,s->frames,s->n*sizeof(SparkFrame));
+        for(int j=0;ok && j<s->n;j++) {
+            SparkFrame *r=s->frames+j;
+            ok=r->off>=0 && r->w>0 && r->w<=384 && r->h>0 && r->h<=384 &&
+                (unsigned)r->off<=size/4 && r->w*r->h<=size/4-r->off && r->time>0;
+        }
+    }
+    ok=ok && read_all(f,sparkPixels,size);
+    gzclose(f);
+    return ok;
+}
 int init_view(void) {
+    if(!load_sparks()) return 0;
     if(!load_hud()) return 0;
     gzFile ui=gzopen(ROOT "ui.gz","rb");
     if(!read_all(ui,cursorArt,sizeof cursorArt)||!read_all(ui,timer,sizeof timer)) return 0;
@@ -373,41 +398,8 @@ static int zoom,center,ground;
 static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
 static int project(int x) {return 640+(x-center)*zoom/1000;}
 static void camera(int reset) {
-    const int x0=game.p[0].x,x1=game.p[1].x;
-    int distance=abs(x1-x0);
-    int tension=clamp(game.stage.tension,0,320);
-    int target=clamp((W-2*tension)*1000/(distance+1),game.stage.minZoom,game.stage.maxZoom);
-    int fit=(W*1000+game.stage.width-1)/game.stage.width;
-    int fitY=(H*1000+game.stage.height-1)/game.stage.height;
-    if(fitY>fit) fit=fitY;
-    if(target<fit) target=fit;
-    int follow=clamp(game.stage.follow,0,1000);
-    int highest=game.p[0].y<game.p[1].y?game.p[0].y:game.p[1].y;
-    int rise=clamp(-highest-game.stage.threshold,0,720);
-    int wantFloor=game.floor+rise*follow/1000;
-    int wantX=640+clamp((x0+x1)/2-640,game.stage.minX,game.stage.maxX);
     int lastZ=zoom,lastX=center,lastY=ground;
-    if(reset) {zoom=target;center=wantX;ground=wantFloor;}
-    else if(!game.paused) {
-        zoom+=clamp(target-zoom,-12,12);
-        center+=clamp(wantX-center,-8,8);
-        ground+=clamp(wantFloor-ground,-8,8);
-    }
-    // Keep both push boxes visible even when a jump or a side swap outruns smoothing.
-    int first=x0<x1?0:1;
-    Actor *l=game.p+first,*r=game.p+1-first;
-    int edgeL=l->x-l->motion.rear,edgeR=r->x+r->motion.rear;
-    int needed=1280000/(edgeR-edgeL+1);
-    if(zoom>needed) zoom=needed<fit?fit:needed;
-    int half=640000/zoom;
-    center=clamp(center,edgeR-half,edgeL+half);
-    int minTop=game.p[0].y-game.p[0].motion.height;
-    int other=game.p[1].y-game.p[1].motion.height;
-    if(other<minTop) minTop=other;
-    int floorMin=-minTop*zoom/1000;
-    ground=clamp(ground,floorMin,H-8);
-    center=clamp(center,640+game.stage.left+half,640+game.stage.left+game.stage.width-half);
-    ground=clamp(ground,H-(game.stage.top+game.stage.height)*zoom/1000,-game.stage.top*zoom/1000);
+    if(reset || !game.paused) follow_fighters(&game,reset,&zoom,&center,&ground);
     if(!reset && lastZ==zoom && lastX==center && lastY==ground) return;
     int column[W];
     for(int x=0;x<W;x++) {
@@ -438,6 +430,39 @@ static void draw_actor(Actor *p) {
             for(int dy=y0;dy<y1;dy++) if((unsigned)dy<H)
                 for(int dx=x0;dx<x1;dx++) if((unsigned)dx<W)
                     screen[dy][dx]=blend(screen[dy][dx],c,alpha);
+        }
+    }
+}
+static void draw_spark(const Actor *a) {
+    if(!a->fxAge) return;
+    Spark *s=&sparks[a->fighter][a->fxMove];
+    int age=a->fxAge-1,j=0;
+    while(j<s->n && age>=s->frames[j].time) age-=s->frames[j++].time;
+    if(j>=s->n) return;
+    SparkFrame *r=s->frames+j;
+    int dir=s->dir*a->fxDir;
+    int x0=project((s->target?a->fxTargetX:a->fxX)+s->x*a->fxDir+(dir<0?-r->x-4*r->w:r->x));
+    int y0=ground+((s->target?a->fxTargetY:a->fxY)+s->y+r->y)*zoom/1000;
+    int scale=4*zoom;
+    for(int y=0;y<r->h;y++) {
+        int lo=clamp(y0+y*scale/1000,0,H),hi=clamp(y0+(y+1)*scale/1000,0,H);
+        if(lo==hi) continue;
+        for(int x=0;x<r->w;x++) {
+            Pixel c=sparkPixels[r->off+y*r->w+(dir<0?r->w-1-x:x)];
+            unsigned alpha=c&255;
+            if(!alpha) continue;
+            c>>=8;
+            if(r->add) c=blend(0,c,alpha*r->add/256);
+            int start=clamp(x0+x*scale/1000,0,W),end=clamp(x0+(x+1)*scale/1000,0,W);
+            for(int dy=lo;dy<hi;dy++) for(int dx=start;dx<end;dx++) {
+                Pixel *dest=&screen[dy][dx];
+                if(!r->add) *dest=blend(*dest,c,alpha);
+                else {
+                    unsigned sum=*dest+c;
+                    unsigned carry=(sum^*dest^c)&0x1010100;
+                    *dest=(sum-carry)|(carry-(carry>>8));
+                }
+            }
         }
     }
 }
@@ -472,6 +497,7 @@ static void battle(const Menu *m) {
     int front=priority[0]>priority[1]?0:1;
     draw_actor(game.p+(1-front));
     draw_actor(game.p+front);
+    draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
     hud();
 }
