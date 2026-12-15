@@ -76,3 +76,15 @@ bash tools/decompile.sh '/workspace/scratch/exes/Naruto MUGEN Battle Climax 2018
 O script imprime a pasta do projeto Ghidra, com run.log e pseudo.c. A entrada principal tem SHA-256 3071c3657a4848754ecc2fbbf45c1269f9527b81cfd3d3a6a76e08e627d0e922. A análise é estática. O pseudocódigo contém inferências, chamadas específicas do Windows e referências sem símbolos de depuração. Não pode ser compilado diretamente com PSL1GHT.
 
 O Ghidra exportou 2.411 funções em 154.716 linhas. Uma função (004c0cc0) ficou indisponível. Há 909 linhas com WARNING e o log registra leitura incompleta na análise de 00456350. O arquivo contém seis referências textuais a mugen.cfg. A correspondência funcional com o jogo ainda não foi testada. A saída da engine de terceiros e o projeto Ghidra ficaram no ambiente local. O repositório contém os scripts de reprodução. Os executáveis 3v3 e 4v4 passaram apenas pela inspeção de formato.
+
+## Revisão da função 004c0cc0
+
+✔️ O Ghidra exportou a função ausente em uma segunda análise do projeto salvo. O limite passou de 30 para 180 segundos, com 64 MiB de saída e até 200 mil instruções por função. O processo de descompilação ultrapassou 50 segundos. A primeira execução não registrou a causa exata da falha.
+
+A rotina consulta a versão do OpenGL via glGetString(GL_VERSION) e contém 377 nomes distintos de extensões GL. Para o port, essas consultas dependem do backend gráfico. A rotina não implementa a lógica de combate.
+
+Para repetir apenas a correção sobre a exportação antiga, execute `bash tools/retry.sh /workspace/scratch/analysis.QfuCbj`. O script abre o projeto em modo de leitura, preserva pseudo.c e produz pseudo-completo.c. Exige a mesma ordem de endereços, sem duplicatas nem funções indisponíveis. As próximas exportações completas já usam os limites novos.
+
+✔️ Resultado local de 156.324 linhas com os mesmos 2.412 endereços únicos. SHA-256 de pseudo-completo.c `1ec88e90d5752d3fd9d0cb9b02ad114512344ca363074a405b77174a096467e9`.
+
+🟡 Restam 909 linhas com WARNING. A cobertura das funções identificadas não comprova equivalência de comportamento nem recupera nomes, tipos, comentários e estrutura do projeto original. Nenhuma build do jogo foi gerada nesta revisão.
