@@ -34,3 +34,27 @@ A rede ainda bloqueia o Drive. Os domínios de visualização e download foram i
 ✔️ Para um arquivo ZIP, use Python 3.11+ e execute `python3 tools/inventory.py arquivo.zip > /tmp/inventario.json`. O inventário registra SHA-256, extensões, caminhos e tamanho descompactado declarado, sem validar o conteúdo binário. Um teste com dados sintéticos passou em `python3 -B -m unittest discover -s tools`, incluindo a rejeição de pacote sem SFF. O formato real ainda precisa ser confirmado.
 
 ❌ Sem dados do jogo ou firmware, ainda não há port funcional, PKG do jogo, vídeo de luta ou métricas de desempenho.
+
+## Resultado após a liberação da rede
+
+✔️ Download completo do RAR5 de 3.741.186.952 bytes. O teste integral do UnRAR passou. O inventário em evidencias/inventario.json registra o SHA-256 e 2.617 caminhos, incluindo diretórios. Foram encontrados 197 SFF, 142 SND, 139 AIR, 138 CMD, 817 CNS e 222 DEF. O pacote original permanece em /workspace/scratch/game.bin, fora do Git por tamanho. O inventário não substitui o arquivo.
+
+✔️ O readme indica MUGEN 1.1 Beta 1. O perfil DirectX usa 1280×720 e GameSpeed 60 na seção Config. A cadeia de configuração é data/mugen.cfg → data/systemHD.def → data/selectHD.def e data/MugenClimax/fightHD.def. A grade tem 15 linhas e 9 colunas. Os três EXE são de Windows. Não foi localizado código da engine em C, C++, Pascal ou Go. A execução no PS3 exige uma implementação compatível.
+
+🟡 O leitor em src/roster.c compila para PPU e foi executado no Linux. Lê o primeiro campo de cada entrada, preserva ordem e normaliza barras. Não interpreta parâmetros de luta. A conferência sem distinção de caixa encontrou as 134 definições de personagens, uma posição aleatória e 29 de 30 cenários configurados. A verificação retorna 1 porque stages/Hidden Leaf Village Reconstruction.def está ausente. Manter o aviso e evitar carregar essa entrada até recuperar o cenário. A integridade do RAR não garante que o autor incluiu todos os arquivos.
+
+Para reproduzir na raiz do projeto após instalar as dependências, use Bash com Python 3.11 ou superior.
+
+```bash
+source tools/env.sh
+rar=/workspace/scratch/game.bin
+python3 tools/rar_inventory.py "$rar" > /tmp/inventory.json
+unrar-nonfree p -inul "$rar" '*/data/selectHD.def' > /tmp/selectHD.def
+ppu-gcc -Wall -Werror -c src/roster.c -o /tmp/roster.o
+gcc -Wall -Werror -DROSTER_CLI src/roster.c -o /tmp/roster
+/tmp/roster < /tmp/selectHD.def | python3 tools/check_roster.py /tmp/inventory.json
+```
+
+✔️ O firmware oficial 4.93 passou na comparação MD5 com o identificador da URL da Sony. O RPCS3 registrou instalação bem-sucedida e abortou ao encerrar o instalador (134). Na abertura seguinte, padtest.elf executou com OpenGL Mesa llvmpipe em Xvfb. A janela de boas-vindas cobriu parte do exemplo. Não houve teste físico de controle. O firmware permanece local.
+
+❌ Ainda não há execução do jogo, pacote instalável, vídeo de luta ou medição de FPS do port. A compilação do leitor produziu um objeto PowerPC, sem engine de combate ou renderização.
