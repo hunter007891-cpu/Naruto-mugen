@@ -24,3 +24,13 @@ A toolchain ps3dev com PPU GCC 13.2.0 e o PSL1GHT 045c225d compilaram o exemplo 
 O RPCS3 0.0.44-20769-33afa21f respondeu a `cd /workspace/scratch && HOME=$PWD squashfs-root/AppRun --headless --version`. A sessão sem display X não permitiu validar a interface gráfica. O emulador emitiu aviso sobre o limite de memória bloqueada. Ainda não foram validados firmware, controles, vídeo ou execução de PKG.
 
 A rede ainda bloqueia o Drive. Os domínios de visualização e download foram incluídos no rascunho do ambiente. O link do arquivo permanece fora do repositório.
+
+## Validação gráfica e inventário
+
+✔️ O RPCS3 abriu a janela de boas-vindas no Xvfb. Após a instalação, execute `bash tools/virtual.sh` para iniciar em tela virtual sem acesso TCP. O script imprime o número do display. O FFmpeg gravou [a interface inicial](evidencias/rpc-ui.mp4) em H.264, 1280×720, 20 quadros em 2 s. Houve aviso de captura X11. O ffprobe confirmou a contagem e o primeiro quadro foi decodificado e conferido. A taxa de captura de 10 Hz não mede o desempenho da emulação.
+
+🟡 A tentativa de iniciar padtest.elf em modo headless parou com “Firmware is missing”. O proxy recusou o acesso à página da Sony e ao download do Drive (HTTP 403). O rascunho da nuvem inclui os domínios necessários para novas tentativas. A disponibilidade do arquivo continua desconhecida.
+
+✔️ Para um arquivo ZIP, use Python 3.11+ e execute `python3 tools/inventory.py arquivo.zip > /tmp/inventario.json`. O inventário registra SHA-256, extensões, caminhos e tamanho descompactado declarado, sem validar o conteúdo binário. Um teste com dados sintéticos passou em `python3 -B -m unittest discover -s tools`, incluindo a rejeição de pacote sem SFF. O formato real ainda precisa ser confirmado.
+
+❌ Sem dados do jogo ou firmware, ainda não há port funcional, PKG do jogo, vídeo de luta ou métricas de desempenho.

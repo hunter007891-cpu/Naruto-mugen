@@ -3,6 +3,6 @@ mkdir -p lists/partial deps
 echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie main' > debian.list
 opts=(-o Dir::Etc::sourcelist="$PWD/debian.list" -o Dir::Etc::sourceparts=- -o Dir::State::lists="$PWD/lists" -o Dir::Cache="$PWD")
 apt-get "${opts[@]}" update
-apt-get "${opts[@]}" download libelf-dev flex bison
-for pkg in libelf-dev_*.deb flex_*.deb bison_*.deb; do dpkg-deb -x "$pkg" deps; done
+apt-get "${opts[@]}" download libelf-dev flex bison xvfb libxfont2
+for pkg in libelf-dev_*.deb flex_*.deb bison_*.deb xvfb_*.deb libxfont2_*.deb; do dpkg-deb -x "$pkg" deps; done
 ln -sf /usr/lib/x86_64-linux-gnu/libelf.so.1 deps/usr/lib/x86_64-linux-gnu/libelf.so
