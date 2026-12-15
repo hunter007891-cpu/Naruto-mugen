@@ -1,3 +1,31 @@
+# Battle Climax 0.5 • HUD e áudio
+
+## ✔️ Teste dos mapas da versão 0.4
+
+No RPCS3, entrei no Versus com Naruto Kid e Sasuke Kid em cada um dos 29 mapas do PKG 0.4. Capturei uma imagem por luta e comparei a área central com os 29 fundos por diferença média absoluta de cor. Em cada captura, o arquivo mais próximo foi o da arena selecionada. O teste confirma carregamento e entrada em combate, sem avaliar uma partida inteira por arena. Os fundos permanecem estáticos. Há recortes, camadas ausentes e desalinhamentos de chão, por exemplo em Konoha Destroyed. Hidden Leaf Village Reconstruction continua ausente do material disponível. A versão 0.5 reutiliza os mesmos arquivos de arena.
+
+[Galeria de capturas do RPCS3](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-05/maps04)
+
+## 🟡 Alterações da versão 0.5
+
+- O conversor lê as ações 301 e 302 de fightHD.def e os sprites originais de fightHD.sff. A abertura usa 18 entradas em 76 ciclos e o encerramento usa 43 em 96 ciclos. A PPU reutiliza imagens repetidas e decodifica somente trechos visíveis em uma tabela de 18.047.292 bytes carregada uma vez. O último quadro transparente encerra o aviso. A interpolação de escala e a mistura aditiva não são exatas. O relógio e as barras ainda não têm todas as animações.
+- A busca de sons passou a considerar a animação do estado e o controlador PlaySnd. O conversor separa eventos de movimento, acerto e bloqueio, respeita silêncio explícito e remove as substituições pelo banco de Naruto Kid. Dos 750 eventos, 697 têm áudio convertido, três indicam silêncio e 50 permanecem sem referência resolvida. Esses 50 ficam sem som, sendo 16 movimentos, 16 impactos e 18 defesas. Os detalhes estão em hud05.log no ZIP. A leitura ainda não executa todas as expressões e condições do CNS. Um canal por jogador limita sobreposições.
+- Os testes de ps3/check.sh incluem seleção do banco de áudio, silêncio explícito, referências ausentes, navegação, colisão e defesa. A build reutiliza o ambiente PSL1GHT, zlib, stb_image, Python, NumPy, Pillow e FFmpeg descritos abaixo. As instruções estão em ps3/README.md.
+
+## ✔️ Validação do pacote
+
+O PKG NMBC00005 tem 102.300.848 bytes, PARAM.SFO, ICON0.PNG e EBOOT.BIN. O RPCS3 registrou sucesso e um aviso de diferença de 33.690 bytes no cálculo do instalador. Os recursos instalados conferem. O executável preservou o conteúdo e ganhou 32 bytes ao fim. O pacote baixado do GitHub confere byte a byte com o arquivo usado no teste. SHA-256 do PKG
+
+`f12c63f6991cb7eb58bece426aba17be81b23fb004f7d1dd42d4194f66716059`
+
+No RPCS3 0.0.44-20769, firmware 4.93 e OpenGL em 720p, testei Valley of the End - Day. O vídeo de 25 segundos mostra menu, seleção, entrada, combate, encerramento e revanche. Nas 25 amostras do título da janela durante a captura, a mediana foi 59,84 FPS, com mínimo de 53,46 e máximo de 60,47. O vídeo foi gravado a 30 FPS.
+
+## ❌ Pendências
+
+Completar as referências de áudio e a sincronização dos eventos, animar os demais componentes do HUD e as camadas de cenário, corrigir o enquadramento, investigar o aviso do instalador e medir em PS3 físico. As limitações anteriores de personagens, especiais e equipes permanecem.
+
+---
+
 # Battle Climax 0.4 para PS3
 
 ## ✔️ HUD, seleção e áudio

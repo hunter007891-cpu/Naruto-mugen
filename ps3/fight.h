@@ -1,5 +1,6 @@
 #pragma once
 #include "menu.h"
+enum {INTRO_TICKS=76};
 enum {IDLE,WALK,JUMP,GUARD,LIGHT,HEAVY,HURT,KO};
 typedef struct {int16_t l,t,r,b;} Rect;
 typedef struct {
@@ -18,7 +19,7 @@ typedef struct {
 } Actor;
 typedef struct {
     Actor p[2];
-    int floor,life,time,paused,over,delay,clock,hitstop,second;
+    int floor,life,time,paused,over,endTick,delay,clock,hitstop,second;
 } Fight;
 extern Fight game;
 int begin_fight(Menu *m,int second);

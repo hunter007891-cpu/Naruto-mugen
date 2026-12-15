@@ -69,8 +69,8 @@ int begin_fight(Menu *m,int second) {
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
     game.time=m->mode==TRAINING?0:60*(t==11?999:t==10?99:10*t);
-    game.paused=game.over=game.clock=game.hitstop=0;
-    game.delay=55;game.second=second;
+    game.endTick=game.paused=game.over=game.clock=game.hitstop=0;
+    game.delay=INTRO_TICKS;game.second=second;
     if(!ok || !enter(m,0,0) || !enter(m,1,0)) return 0;
     m->screen=FIGHT;
     return 1;
@@ -160,7 +160,7 @@ static int update(Menu *m,int *key,int *held) {
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;
             if(a->hp<=0) {
                 a->hp=0;action(a,KO);
-                if(a->slot+1<m->filled[i] && enter(m,i,a->slot+1)) game.delay=55;
+                if(a->slot+1<m->filled[i] && enter(m,i,a->slot+1)) game.delay=INTRO_TICKS;
                 else game.over=1;
             }
         }
@@ -181,6 +181,7 @@ int step_fight(Menu *m,int k1,int k2,int *held) {
     int keys[]={k1,k2};
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
     if(game.over) {
+        if(game.endTick<96) game.endTick++;
         if(k1&(START|OK)) begin_fight(m,game.second);
         return -1;
     }

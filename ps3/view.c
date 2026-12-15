@@ -26,16 +26,57 @@ static int read_all(gzFile f,void *dst,size_t n) {
 static Pixel blend(Pixel,Pixel,unsigned);
 static void label(int,int,Pixel,const char *,...);
 static Pixel frameArt[1280*164],lifeBar[4][430*12],powerBar[2][115*8];
-static Pixel digits[11][38*40],levels[10][25*23],startArt[586*133],endArt[585*159];
+static Pixel digits[11][38*40],levels[10][25*23];
+typedef struct { unsigned at,len,rgba; } Run;
+typedef struct { int off,count,width,x,y,ticks,fade; } Notice;
+static Notice notices[2][64];
+static unsigned counts[2];
+static Run *runs;
+static int load_notices(gzFile f) {
+    unsigned bytes;
+    for(int i=0;i<2;i++) {
+        if(!read_all(f,counts+i,4)||counts[i]>64||!counts[i]||
+           !read_all(f,notices[i],counts[i]*sizeof(Notice))) return 0;
+    }
+    if(!read_all(f,&bytes,4)||bytes>20*1024*1024||bytes%sizeof(Run)) return 0;
+    runs=malloc(bytes);
+    if(!runs||!read_all(f,runs,bytes)) return 0;
+    for(int i=0;i<2;i++) for(unsigned j=0;j<counts[i];j++) {
+        Notice n=notices[i][j];
+        if(n.off<0||n.count<0||n.off>bytes/sizeof(Run)||n.count>bytes/sizeof(Run)-n.off||
+           n.width<=0||n.width>W||n.ticks<=0) return 0;
+    }
+    return 1;
+}
+static void announce(int id,int tick) {
+    for(unsigned i=0;i<counts[id];i++) {
+        Notice n=notices[id][i];
+        if(tick>=n.ticks) {tick-=n.ticks;continue;}
+        int opacity=n.fade?255*(n.ticks-tick)/n.ticks:255;
+        if(i+1==counts[id]) return;
+        if(id==0 && i==9) n.y-=21*tick/n.ticks;
+        for(int j=0;j<n.count;j++) {
+            Run r=runs[n.off+j];
+            int x=r.at%n.width,y=n.y+r.at/n.width;
+            unsigned alpha=(r.rgba&255)*opacity/255;
+            if(r.len>W*H) continue;
+            for(unsigned k=0;k<r.len;k++) {
+                if((unsigned)y<H && (unsigned)(n.x+x)<W) {
+                    Pixel *p=&screen[y][n.x+x];
+                    *p=blend(*p,r.rgba>>8,alpha);
+                }
+                if(++x==n.width) {x=0;y++;}
+            }
+        }
+        return;
+    }
+}
 static int load_hud(void) {
     gzFile f=gzopen(ROOT "hud.gz","rb");
-    unsigned size[2];
     if(!f) return 0;
     int ok=read_all(f,frameArt,sizeof frameArt) && read_all(f,lifeBar,sizeof lifeBar)
         && read_all(f,powerBar,sizeof powerBar) && read_all(f,digits,sizeof digits)
-        && read_all(f,levels,sizeof levels) && read_all(f,size,8)
-        && size[0]==586 && size[1]==133 && read_all(f,startArt,sizeof startArt)
-        && read_all(f,size,8) && size[0]==585 && size[1]==159 && read_all(f,endArt,sizeof endArt);
+        && read_all(f,levels,sizeof levels) && load_notices(f);
     gzclose(f);
     return ok;
 }
@@ -75,9 +116,9 @@ static void hud(void) {
         int n=t>=100?3:2;
         for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+13*(n-1)-26*j,86,38,40,0,38);
     }
-    if(game.over) layer(endArt,348,280,585,159,0,585);
+    if(game.over) announce(1,game.endTick);
     else if(game.paused) label(-1,345,WHITE,"PAUSA");
-    else if(game.delay) layer(startArt,347,294,586,133,0,586);
+    else if(game.delay) announce(0,INTRO_TICKS-game.delay);
 }
 
 int init_view(void) {
@@ -105,6 +146,7 @@ int init_view(void) {
     return 1;
 }
 void close_view(void) {
+    free(runs);
     for(int i=0;i<7;i++) free(art[i].image);
     gzclose(reveal);gzclose(intro);gzclose(motion);
 }

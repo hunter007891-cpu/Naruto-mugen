@@ -1,14 +1,15 @@
-# Battle Climax 0.4 para PS3
+# Battle Climax 0.5 para PS3
 
 Protótipo de combate 1 contra 1. Cada download é um arquivo único.
 
-- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-04/BattleClimax-0.4.pkg)
-- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-04/Combate.mp4)
-- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-04/Fonte-0.4.zip)
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-05/BattleClimax-0.5.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-05/Combate.mp4)
+- [Ver as 29 arenas testadas no RPCS3 na versão 0.4](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-05/maps04)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-05/Fonte-0.5.zip)
 - [Relatório técnico](../RELATORIO.md)
 - [Controles e compilação](README.md)
 
-No RPCS3, instale o PKG e execute Battle Climax - Combate 0.4 em 720p. Em Versus, confirme os dois personagens, confirme a arena para iniciar a luta diretamente. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
+No RPCS3, instale o PKG e execute Battle Climax - Combate 0.5 em 720p. Em Versus, confirme os dois personagens, confirme a arena para iniciar a luta diretamente. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
 
 O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. Não houve teste em console físico.
 
@@ -49,7 +50,7 @@ Em formação, cima e baixo alternam a equipe. Esquerda e direita escolhem indiv
 
 ## Configuração
 
-Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00004/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Vida, dificuldade, tempo e velocidade afetam a luta. Vida 1 vs 2 e derrota ao perder aliado continuam pendentes. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
+Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00005/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Vida, dificuldade, tempo e velocidade afetam a luta. Vida 1 vs 2 e derrota ao perder aliado continuam pendentes. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
 
 ## Compilação
 
@@ -61,11 +62,11 @@ No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários
 
 A conversão usa o RAR original /workspace/scratch/game.bin, identificado por evidencias/inventario.json. No ZIP de fontes com os recursos prontos, é possível substituir a última etapa por:
 
-    mkdir -p /workspace/scratch/v4
-    cp -r release /workspace/scratch/v4/
+    mkdir -p /workspace/scratch/v5
+    cp -r release /workspace/scratch/v5/
     bash ps3/build.sh --reuse
 
-O resultado fica em /workspace/scratch/v4/v4.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v4/build/v4.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00004/USRDIR.
+O resultado fica em /workspace/scratch/v5/v5.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v5/build/v5.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00005/USRDIR.
 
 O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do PSL1GHT. A cópia de rsxutil.c remove o include não utilizado do Cairo. As fontes de apoio, licenças do SDK, GPLv3 e aviso da fonte de texto estão na pasta upstream do ZIP. Os direitos dos recursos originais permanecem com seus titulares.
 
@@ -74,7 +75,7 @@ O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do 
 Após instalar o PKG e dispensar a tela inicial do RPCS3, execute em terminais separados:
 
     bash tools/pulse.sh
-    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00004/USRDIR/EBOOT.BIN
+    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00005/USRDIR/EBOOT.BIN
 
 Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. O roteiro seleciona Versus com o mapeamento padrão. Use um perfil de teste.
 

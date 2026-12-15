@@ -38,6 +38,57 @@ def art(im):
     return im.convert('RGBA').tobytes()
 
 
+def sequences(d,s,f):
+    """Export the two announcement timelines, sharing repeated SFF images."""
+    definition=(d/'fightHD.def').read_text('latin1')
+    cache={}
+    runs=bytearray()
+    for number in (301,302):
+        block=definition.split(f'[Begin Action {number}]')[1].split('[')[0]
+        frames=[]
+        for line in block.splitlines():
+            if not re.match(r'^33[23],',line): continue
+            parts=line.partition(';')[0].split(',')
+            g,i,dx,dy,t=map(int,parts[:5])
+            if (g,i) not in cache:
+                im,x,y=s.sprite((g,i))
+                a=np.asarray(im.convert('RGBA')).view('>u4').reshape(-1)
+                starts=np.flatnonzero(np.r_[True,a[1:]!=a[:-1]])
+                ends=np.r_[starts[1:],len(a)]
+                visible=(a[starts]&255)!=0
+                start=starts[visible]
+                data=np.stack((start,ends[visible]-start,a[start]),axis=1).astype('>u4')
+                cache[g,i]=(len(runs)//12,len(data),im.width,640-x,360-y)
+                runs.extend(data.tobytes())
+            off,count,w,x,y=cache[g,i]
+            frames.append((off,count,w,x+dx,y+dy,t,int('AS256D0' in line)))
+        f.write(struct.pack('>I',len(frames)))
+        for frame in frames: f.write(struct.pack('>7i',*frame))
+        print(number,len(frames),sum(r[5] for r in frames))
+    print('run bytes',len(runs))
+    f.write(struct.pack('>I',len(runs))+runs)
+
+
+def sounds(body,snd,common):
+    # PlaySnd before HitDef. Ignore unrelated controller values and group 0 voices.
+    blocks=re.split(r'(?m)^\s*\[state\b',body)
+    swings=[]
+    for b in blocks:
+        if re.search(r'(?m)^\s*type\s*=\s*hitdef\b',b): break
+        if not re.search(r'(?m)^\s*type\s*=\s*playsnd\b',b): continue
+        for src,g,n in re.findall(r'(?m)^\s*value\s*=\s*([sf]?)\s*(\d+)\s*,\s*(\d+)',b):
+            if g=='0' and src!='f': continue
+            blob=(common if src=='f' else snd).get((int(g),int(n)))
+            if blob: swings.append(blob)
+    result=[swings[-1] if swings else None]
+    for field in ('hitsound','guardsound'):
+        m=re.search(r'(?m)^\s*'+field+r'\s*=\s*([sf]?)\s*(-?\d+)(?:\s*,\s*(\d+))?',body)
+        if m and m[2]=='-1': result.append(b'')
+        elif m and m[3]: result.append((snd if m[1]=='s' else common).get((int(m[2]),int(m[3]))))
+        else: result.append(None)
+    return result
+
+
 def export(root,out,slots):
     d=root/'data/MugenClimax'
     s=SFF(d/'fightHD.sff')
@@ -56,10 +107,7 @@ def export(root,out,slots):
             for ch in chars:
                 im=font.sprite((0,ord(ch)))[0]
                 f.write(art(im.resize((w,h))))
-        for key in [(332,14),(333,12)]:
-            im=s.sprite(key)[0]
-            print(key,im.size)
-            f.write(struct.pack('>II',*im.size)+art(im))
+        sequences(d,s,f)
     b=(d/'EVE_KOF.fnt').read_bytes()
     pos,size,txt=struct.unpack_from('<III',b,16)
     sheet=Image.open(io.BytesIO(b[pos:pos+size]))
@@ -69,7 +117,7 @@ def export(root,out,slots):
             re.findall(r'(?m)^(.) +(\d+) +(\d+)',b[txt:].decode('latin1'))}
     names=(out/'names.bin').read_bytes()
     common=bank(root/'data/common.snd')
-    base=bank(root/'chars/G6_Naruto_Kid/Naruto.snd')
+
     for i,line in enumerate(slots[:134]):
         if not (out/f'p{i}.gz').exists(): continue
         folder=root/'chars'/line.split('\t')[1]
@@ -91,20 +139,21 @@ def export(root,out,slots):
         with gzip.open(out/f'a{i}.gz','wb') as f:
             f.write(art(panel))
             for state in ('200','210'):
+                choices=('200','201','230') if state=='200' else ('210','220','240')
                 body=states.get(state,'')
+                for num in choices:
+                    found=next((v for v in [states.get(num,'')]+list(states.values())
+                                if re.search(r'(?m)^\s*anim\s*=\s*'+num+r'\s*$',v)),None)
+                    if found:
+                        body=found
+                        break
                 power=re.search(r'(?m)^\s*poweradd\s*=\s*(\d+)',body)
                 f.write(struct.pack('>I',min(int(power[1]),1000) if power else 0))
-                for field,default in [('value',(5,6)),('hitsound',(1,6)),('guardsound',(4,1))]:
-                    matches=re.findall(r'(?m)^\s*'+field+r'\s*=\s*([sf]?)\s*(\d+)\s*,\s*(\d+)',body.split('type = hitdef')[0] if field=='value' else body)
-                    sound=None
-                    for src,g,n in matches:
-                        if field=='value' and (src!='s' or g!='5'): continue
-                        sound=(snd if src=='s' else common).get((int(g),int(n)))
-                        if sound: break
-                    try: data=pcm(sound or base[default])
-                    except (wave.Error,ValueError,EOFError): data=pcm(base[default])
+                for field,sound in zip(('swing','hit','guard'),sounds(body,snd,common)):
+                    if sound is None: print('unresolved',i,state,field)
+                    elif not sound: print('silent',i,state,field)
+                    data=pcm(sound) if sound else b''
                     f.write(struct.pack('>I',len(data)//2)+data)
-                    if not sound: print('fallback',i,state,field)
 
 
 if __name__=='__main__':

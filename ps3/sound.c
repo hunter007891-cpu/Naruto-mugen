@@ -63,7 +63,7 @@ void sound_update(const Menu *m,int effect) {
     if(m->screen==FIGHT) {
         playing=-1;
         for(int i=0;i<2;i++) {
-            if(game.delay==55) cursor[i]=24000;
+            if(game.delay==INTRO_TICKS) cursor[i]=24000;
             if(game.p[i].cue) {
                 clip[i]=game.p[i].cue-1;
                 cursor[i]=0;
