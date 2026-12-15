@@ -44,7 +44,11 @@ def motion(folder,clips):
         selected.append(chosen)
     for i,n in enumerate(selected):
         values.extend(hit_values(states[str(n)],i))
-    return struct.pack('>21i',*values,*selected),[eligible[k] for k in selected]
+    values.extend(selected)
+    values.append(round(1000*min(1,max(0,number('stand.friction',.85)))))
+    for n in selected:
+        values.extend(impact(states[str(n)]))
+    return struct.pack('>30i',*values),[eligible[k] for k in selected]
 
 
 def hit_values(body,strong):
@@ -57,3 +61,19 @@ def hit_values(body,strong):
         return min(999,int(values[index]))
     return (scalar('damage',168 if strong else 105),scalar('damage',0,1),
             min(60,scalar('pausetime',4)),min(90,scalar('ground.hittime',12)))
+
+def impact(body):
+    blocks=[fields(b) for b in re.split(r'(?m)^\s*\[state\b',body)]
+    hit=next(b for b in blocks if b.get('type')=='hitdef')
+    def fixed(text,default=0):
+        try:
+            v=float(text.split(',')[0])
+            if -100<=v<=100: return round(v*4000)
+        except ValueError: pass
+        return default
+    ground=fixed(hit.get('ground.velocity',''))
+    guard=fixed(hit.get('guard.velocity',''),ground)
+    speed=next((fixed(b['x']) for b in blocks[1:] if b.get('type')=='velset'
+                and 'x' in b and re.fullmatch(r'time\s*=\s*0',b.get('trigger1',''))
+                and not any(k.startswith('trigger') and k!='trigger1' for k in b)),0)
+    return ground,guard,speed,fixed(blocks[0].get('sprpriority','0'))//4000

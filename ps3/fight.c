@@ -54,6 +54,9 @@ static int load(Actor *p,int id) {
     return 1;
 }
 static void action(Actor *p,int state) {
+    p->vx=0;
+    if(state==LIGHT || state==HEAVY)
+        p->vx=p->dir*p->motion.impact[state==HEAVY].speed;
     p->state=state;p->index=p->first[state];
     p->age=p->elapsed=p->spent=0;
 }
@@ -105,6 +108,12 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->y=p->subY/1000;
         if(p->subY>=0) p->subY=p->y=p->vy=0;
     }
+    if(p->vx) {
+        p->subX+=p->vx;
+        p->x+=p->subX/1000;
+        p->subX%=1000;
+        p->vx=(int64_t)p->vx*p->motion.friction/1000;
+    }
     int a=p->state;
     p->elapsed++;
     if(++p->age>=p->frames[p->index].time) {
@@ -140,7 +149,7 @@ static Rect world(Actor *p,Rect b) {
     return (Rect){x+sx*(p->dir>0?b.l:-b.r)/1000,y+sy*b.t/1000,
                   x+sx*(p->dir>0?b.r:-b.l)/1000,y+sy*b.b/1000};
 }
-static int contact(Actor *p,Actor *q) {
+static int contact(Actor *p,Actor *q,int *recoil) {
     if((p->state!=LIGHT && p->state!=HEAVY)||p->spent) return 0;
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
     for(int i=0;i<a->na;i++) {
@@ -153,6 +162,7 @@ static int contact(Actor *p,Actor *q) {
                 int k=p->state==HEAVY;
                 int pause=p->motion.hit[k].pause;
                 if(pause>game.hitstop) game.hitstop=pause;
+                *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
                 if(q->state==GUARD) return p->motion.hit[k].chip;
                 q->stun=p->motion.hit[k].stun;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
@@ -204,16 +214,17 @@ static int update(Menu *m,int *key,int *held) {
         advance(p+i,k,h,d);
     }
     separate(p,dir);
-    int damage[2];
-    damage[0]=contact(p+1,p);
-    damage[1]=contact(p,p+1);
+    int damage[2],recoil[2]={0};
+    damage[0]=contact(p+1,p,recoil);
+    damage[1]=contact(p,p+1,recoil+1);
     int timeup=game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
-        if(damage[i]) {
+        if(damage[i] || recoil[i]) {
             a->hp-=damage[i];a->flash=8;
-            a->x-=a->dir*25;
+
             if(a->state!=GUARD) action(a,HURT);
+            a->vx=recoil[i];
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;
             if(a->hp<=0) {
                 a->hp=0;action(a,KO);

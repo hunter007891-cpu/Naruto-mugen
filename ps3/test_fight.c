@@ -48,9 +48,20 @@ int main(void) {
     assert(timed_fight(&m,OK,0,held,8000)==-1);
     assert(timed_fight(&m,0,0,held,9000)==-1);
     assert(a->state==LIGHT && !a->spent);
+    a->motion.impact[0].ground=-16000;
+    b->motion.friction=850;
     b->x=548;
     assert(step_fight(&m,0,0,held)==1);
     assert(a->spent && b->hp==790);
+    assert(b->x==548 && game.hitstop==4);
+    for(int i=0;i<4;i++) {
+        step_fight(&m,0,0,held);
+        assert(b->x==548);
+    }
+    step_fight(&m,0,0,held);
+    assert(b->x==564 && b->vx==13600);
+    step_fight(&m,0,0,held);
+    assert(b->x==577);
     for(int i=0;i<24;i++) step_fight(&m,0,0,held);
     a->x=1190;b->x=1228;held[0]=RIGHT;
     step_fight(&m,0,0,held);

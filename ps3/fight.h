@@ -14,8 +14,8 @@ typedef struct {
     uint32_t pixels[2000000];
     uint32_t portrait[240*138],name[292*14],gain[2],length[6];
     int16_t clips[6][8000];
-    struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[2]; int attack[2]; } motion;
-    int cue,power,trail,subX,subY,stun,combo,comboTicks;
+    struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[2]; int attack[2],friction; struct {int ground,guard,speed,priority;} impact[2]; } motion;
+    int vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
     int first[8],active[8],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
 } Actor;
 typedef struct {

@@ -433,7 +433,7 @@ static void draw_actor(Actor *p) {
             Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
             unsigned alpha=c&255;
             if(!alpha) continue;
-            c=p->flash>5?WHITE:c>>8;
+            c>>=8;
             int x0=left+x*sx/1000,x1=left+(x+1)*sx/1000;
             for(int dy=y0;dy<y1;dy++) if((unsigned)dy<H)
                 for(int dx=x0;dx<x1;dx++) if((unsigned)dx<W)
@@ -459,7 +459,15 @@ static void battle(const Menu *m) {
                 *pixel=blend(*pixel,INK,123);
             }
     }
-    for(int i=0;i<2;i++) draw_actor(game.p+i);
+    int priority[2]={0};
+    for(int i=0;i<2;i++) {
+        Actor *p=game.p+i;
+        if(p->state==LIGHT || p->state==HEAVY)
+            priority[i]=p->motion.impact[p->state==HEAVY].priority;
+    }
+    int front=priority[0]>priority[1]?0:1;
+    draw_actor(game.p+(1-front));
+    draw_actor(game.p+front);
     hud();
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {

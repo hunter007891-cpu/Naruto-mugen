@@ -1,3 +1,27 @@
+# Battle Climax 0.8 | PS3 • NMBC00008
+
+## Contato do soco estendido
+
+Na gravação da 0.7, o segundo jogador sempre aparecia na frente. Ao receber dano ele se deslocava 25 pixels imediatamente e ficava branco durante a pausa. Na 0.8 a ordem de desenho segue sprpriority dos ataques e o personagem atingido mantém as cores da animação. Removi o deslocamento fixo.
+
+O estado 210 de G6_Naruto_Bijuu tem sprpriority 2 e VelSet inicial de 1. A caixa Clsn1 do quarto quadro da ação 210 vai de (12, -46) até (105, -11). Ela inclui o braço e o punho. Mantive o contato possível em toda a extensão prevista pelo AIR, inclusive a curta distância. O golpe usa pausa de 12 ciclos e ground.velocity de -4. Depois da pausa o defensor desliza para longe do atacante, inicialmente 16 pixels de mundo por ciclo, com atrito de 0,85 para Madara. O zoom muda o deslocamento em tela.
+
+O conversor extrai valores literais de ground.velocity, guard.velocity, VelSet horizontal inicial, stand.friction e sprpriority para os dois ataques de cada lutador convertido. Na falta de valor literal usa recuo zero, defesa igual ao recuo terrestre, avanço e prioridade zero e atrito 0,85. Não executa expressões arbitrárias. A reação aérea ainda usa o modelo horizontal terrestre e a pausa continua compartilhada.
+
+## Testes
+
+- ps3/check.sh passou com teste de alcance exato, ausência de deslocamento durante a pausa, primeiros passos de recuo, defesa espelhada, parede e salto.
+- ps3/check_assets.py conferiu as 29 arenas, 125 lutadores, 745 clipes e os dados específicos do estado 210. O teste de arena por arena no emulador permanece documentado na 0.7.
+- Reutilizei PSL1GHT, zlib, stb, Python e os recursos de interface, arenas e áudio da 0.7. Reconverti os lutadores com combat_assets.py, compilei com bash ps3/build.sh --reuse e instalei o PKG no RPCS3 0.0.44-20769, OpenGL, firmware 4.93. O instalador registrou sucesso e o aviso “Missing 47852 bytes”, depois abortou ao encerrar. A pasta USRDIR instalada contém todos os recursos convertidos idênticos aos de entrada. A gravação usa o EBOOT da instalação.
+- SHA-256 do pacote com PARAM.SFO, ICON0.PNG e EBOOT.BIN é `a408875fbcd44c37db9b8d1f4131db8bcf9e860e0d39b0f6f4d39c90f7f5748c`.
+- A captura com FFmpeg e PulseAudio dura 28 s em 720p a 30 FPS. Em 28 amostras do RPCS3, mínimo de 45,98, mediana de 59,895 e máximo de 60,36 FPS. Entre 14,7 e 15,3 s a ponta do punho encontra Madara, há uma pausa e ele desliza para trás. A curta distância o braço também acerta. [Sequência da captura](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-08/Contato.jpg).
+
+## Pendências
+
+A validação visual cobre essa dupla e esse golpe. Faltam as reações aéreas, execução completa de estados e comandos, golpes especiais e múltiplos acertos, IA, sons e efeitos completos, câmera e HUD quadro a quadro, fundos animados, nove personagens, 60 FPS sustentados e teste em PS3 físico.
+
+---
+
 # Battle Climax 0.7 | PS3 • NMBC00007
 
 ## Medições no RPCS3
