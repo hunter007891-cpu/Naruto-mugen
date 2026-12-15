@@ -1,3 +1,38 @@
+# Battle Climax 0.3 • protótipo de combate no PS3
+
+## ✔️ Entrega e verificação
+
+O PKG NMBC00003 contém PARAM.SFO, ICON0.PNG padrão do PSL1GHT e USRDIR com EBOOT.BIN. Tem 91.849.984 bytes. O arquivo publicado no GitHub foi baixado e comparado byte a byte com o pacote instalado.
+
+SHA-256 do PKG `de276dbf59cf1a0a57d62604db7b3c5a830a7970978c764d6c2f346017a61e4a`
+
+O RPCS3 0.0.44-20769, com firmware 4.93 e OpenGL, registrou instalação bem-sucedida. Também avisou sobre diferença de 26.666 bytes no tamanho total declarado e abortou ao encerrar o instalador headless. A comparação recursiva do diretório instalado com build/pkg não encontrou arquivo ausente ou diferente. Em outra execução, iniciei o EBOOT instalado e joguei Versus com Naruto Kid e Sasuke Kid em TrainingField.
+
+O vídeo de 25 segundos mostra menu, seleção, transição para a arena, salto, trocas de ataques, dano e vitória. A captura real a 30 quadros/s usa Xvfb, xdotool, FFmpeg e PulseAudio. O texto sobreposto vem do título da janela do emulador. Nas 25 amostras do trecho publicado, a mediana foi 56,27 FPS, com mínimo de 22,58 e máximo de 61,11. A queda mais forte ocorreu durante a luta, perto de 20,4 s. A medição inclui o custo de gravar na nuvem. Não comprova 60 FPS estáveis nem desempenho no console.
+
+## ✔️ Implementação e ferramentas
+
+Reutilizei os recursos extraídos do RAR fornecido, o SDK livre PSL1GHT, seu compilador PPU, ferramentas SELF e PKG, o RPCS3 e o ambiente de captura descritos no histórico abaixo. Acrescentei zlib 1.3.1 e stb_image com revisões fixadas em ps3/build.sh. O conversor usa Python e Pillow. FFmpeg converteu a música de TrainingField para PCM mono de 24 kHz e 16 bits. Essa faixa toca em todas as lutas. O impacto reutiliza um som da interface.
+
+As telas e sequências do menu são lidas em gzip. Retratos e cenários usam JPEG com perdas. O carregamento mantém dois espaços fixos de 7 MB para pixels dos lutadores, sobrescritos nas trocas. A PPU compõe o quadro a 1280×720 e transfere a imagem ao RSX com buffers alternados. O áudio é lido em blocos. A versão 0.2 ocupava cerca de 412 MiB. A 0.3 cabe em um único arquivo no GitHub.
+
+O teste ps3/check.sh passou nos percursos do menu e incluiu uma luta sintética com colisão, aplicação única de dano, defesa espelhada, pausa e saída. Os arquivos amostras.txt e steps03.txt no ZIP documentam o teste gravado. As instruções de compilação estão em ps3/README.md.
+
+## 🟡 Compatibilidade parcial
+
+- 125 dos 134 personagens tiveram dados convertidos. O teste gravado cobre uma dupla. Foram compostos 29 cenários estáticos. Camadas, escala, transparência e alinhamento do chão podem divergir.
+- O conversor guarda até 36 quadros por ação e seis caixas por tipo por quadro. Reaproveita duração, eixos, espelhamento horizontal e Clsn1/Clsn2 quando disponíveis. Há ações substitutas, caixas aproximadas e escala inteira derivada da pose inicial. A lógica de dano, gravidade, guarda, recuo e CPU é própria. O relógio depende dos quadros executados.
+- Nove slots sem pose inicial compatível ficam fora do sorteio e da confirmação. São Shukaku, Matatabi, Isobu, Son Goku, Saiken, Chomei, Gyuki, Datara e Gedo Mazou.
+- Os modos compartilham a luta 1 contra 1. Há substituição por reservas, treino com opções de alvo e espectador com CPU. O menu ainda permite formações simultâneas que se comportam por turnos. A campanha e a sobrevivência não avançam por vários combates. O segundo controle físico não foi validado.
+
+## ❌ Pendências
+
+Implementar os comandos CMD, estados CNS, especiais, projéteis, IA e sons individuais, validar cada lutador, completar equipes simultâneas e cooperação, restaurar animações e músicas dos estágios e medir o custo de composição para migrar o desenho de sprites ao RSX. Nenhuma tarefa foi enviada às SPUs nesta versão. Investigar o aviso de tamanho do PKG e testar em PS3 físico antes de afirmar compatibilidade.
+
+---
+
+# Histórico das versões anteriores
+
 # Port MUGEN para PS3
 
 ## Diagnóstico inicial

@@ -1,6 +1,16 @@
-# Battle Climax 0.2 para PS3 • menus e preparação
+# Battle Climax 0.3 para PS3
 
-O pacote NMBC00002 abre em 1280×720. No RPCS3 use o instalador de pacotes e execute Battle Climax - Menu 0.2. O firmware testado foi o 4.93. A versão 0.1 usa outro identificador e pode permanecer instalada. Não há luta após a confirmação. A última tela resume as escolhas e permite voltar ou montar outra partida.
+Protótipo de combate 1 contra 1. Cada download é um arquivo único.
+
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-03/BattleClimax-0.3.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-03/Combate.mp4)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-03/Fonte-0.3.zip)
+- [Relatório técnico](../RELATORIO.md)
+- [Controles e compilação](README.md)
+
+No RPCS3, instale o PKG e execute Battle Climax - Combate 0.3 em 720p. Em Versus, confirme os dois personagens, escolha a arena e pressione X no resumo. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
+
+O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. Não houve teste em console físico.
 
 ## Navegação
 
@@ -17,7 +27,7 @@ O pacote NMBC00002 abre em 1280×720. No RPCS3 use o instalador de pacotes e exe
 | Select | Espaço | Abrir Opções no início, sair do teste ou voltar do resumo ao início |
 | L3 e R3 | Conforme perfil | Alternar som e animações |
 
-As legendas originais dentro das imagens podem mencionar botões de PC. A ajuda mostra o mapeamento atual. Algumas dicas no rodapé assumem os controles padrão. Nas telas de mapeamento use cima e baixo para escolher a ação, esquerda e direita para trocar atribuições, Start para voltar. Isso altera a navegação desta versão. Não define golpes.
+As legendas originais dentro das imagens podem mencionar botões de PC. A ajuda mostra o mapeamento atual. Algumas dicas no rodapé assumem os controles padrão. Nas telas de mapeamento use cima e baixo para escolher a ação, esquerda e direita para trocar atribuições, Start para voltar. As atribuições de X, Quadrado e Círculo também afetam a luta.
 
 ## Modos
 
@@ -35,15 +45,15 @@ As legendas originais dentro das imagens podem mencionar botões de PC. A ajuda 
 | Options | Ajustes, mapeamento, teste, restauração, leitura e gravação |
 | Exit | Confirmação de saída |
 
-Em formação, cima e baixo alternam a equipe. Esquerda e direita escolhem individual, simultâneo ou revezamento. L1/R1 selecionam 2 a 4 integrantes para os grupos. A escolha dos personagens é sequencial. Com dois controles ativos, o segundo assume o adversário no Versus e Team Versus ou o segundo aliado no cooperativo. Com um controle, ele faz todas as escolhas. Não há progressão, turnos de luta ou IA executável. Os dois perfis cooperativos compartilham a seleção.
+Em formação, cima e baixo alternam a equipe. Esquerda e direita escolhem individual, simultâneo ou revezamento. L1/R1 selecionam 2 a 4 integrantes para os grupos. A escolha dos personagens é sequencial. Com dois controles ativos, o segundo assume o adversário no Versus e Team Versus ou o segundo aliado no cooperativo. Com um controle, ele faz todas as escolhas. A luta usa um membro por lado, com substituição após derrota. Ainda faltam progressão, simultâneo e cooperação real. Os dois perfis cooperativos compartilham a seleção.
 
 ## Configuração
 
-Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00002/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Os ajustes de vida, dificuldade, tempo, velocidade e regras de equipe ainda servem apenas à preparação. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
+Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00003/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Vida, dificuldade, tempo e velocidade afetam a luta. Vida 1 vs 2 e derrota ao perder aliado continuam pendentes. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
 
 ## Compilação
 
-No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários GCC, Make, Git, FFmpeg, Python 3.11+, Pillow, NumPy e fonte DejaVu Sans Mono Bold. Execute na raiz da cópia de trabalho.
+No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários GCC, zlib1g-dev, Make, Git, FFmpeg, Python 3.11+, Pillow, NumPy e fonte DejaVu Sans Mono Bold. Execute na raiz da cópia de trabalho.
 
     bash tools/setup.sh
     bash ps3/check.sh
@@ -51,11 +61,11 @@ No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários
 
 A conversão usa o RAR original /workspace/scratch/game.bin, identificado por evidencias/inventario.json. No ZIP de fontes com os recursos prontos, é possível substituir a última etapa por:
 
-    mkdir -p /workspace/scratch/v2
-    cp -r release /workspace/scratch/v2/
+    mkdir -p /workspace/scratch/v3
+    cp -r release /workspace/scratch/v3/
     bash ps3/build.sh --reuse
 
-O resultado fica em /workspace/scratch/v2/v2.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v2/build/v2.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00002/USRDIR.
+O resultado fica em /workspace/scratch/v3/v3.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v3/build/v3.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00003/USRDIR.
 
 O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do PSL1GHT. A cópia de rsxutil.c remove o include não utilizado do Cairo. As fontes de apoio, licenças do SDK, GPLv3 e aviso da fonte de texto estão na pasta upstream do ZIP. Os direitos dos recursos originais permanecem com seus titulares.
 
@@ -64,11 +74,11 @@ O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do 
 Após instalar o PKG e dispensar a tela inicial do RPCS3, execute em terminais separados:
 
     bash tools/pulse.sh
-    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00002/USRDIR/EBOOT.BIN
+    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00003/USRDIR/EBOOT.BIN
 
-Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. O roteiro altera, restaura e salva configurações durante o teste. Use um perfil de teste.
+Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. O roteiro seleciona Versus com o mapeamento padrão. Use um perfil de teste.
 
     bash ps3/capture.sh :N
-    python3 ps3/captions.py /workspace/scratch/fps02.txt /workspace/scratch/fps02.srt
+    bash ps3/video.sh
 
 A captura usa a saída isolada Game.monitor do PulseAudio. As amostras de FPS vêm do título da janela, em intervalos de aproximadamente um segundo. A taxa de gravação é separada da taxa de emulação.
