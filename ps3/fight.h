@@ -11,6 +11,9 @@ typedef struct {
     uint32_t scale,count[8];
     Frame frames[288];
     uint32_t pixels[1750000];
+    uint32_t name[292*14],gain[2],length[6];
+    int16_t clips[6][8000];
+    int cue,power,trail;
     int first[8],active[8],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
 } Actor;
 typedef struct {

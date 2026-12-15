@@ -77,14 +77,18 @@ int main(void) {
             int held[2]={pads[0]&15,pads[1]&15};
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
             effect=step_fight(&m,k1,k2,held);refresh=2;
-        } else if(m.screen==READY && !m.help && (k&(OK|START))) {
-            padInfo info={0};
-            m.status=begin_fight(&m,!ioPadGetInfo(&info) && info.connected>=2)?0:-1;
-            refresh=2;
         } else if(k) {
             intro=0;refresh=2;
             int prev_screen=m.screen;
             effect=move_menu(&m,k);
+            if(m.screen==READY) {
+                padInfo info={0};
+                intro=0;
+                effect=-1;
+                if(!begin_fight(&m,!ioPadGetInfo(&info) && info.connected>=2)) {
+                    m.screen=STAGE;m.status=-1;
+                }
+            }
             if(m.screen==PICK && (prev_screen==HOME || prev_screen==RULES || prev_screen==READY)
                 && m.cfg.value[MOTION]) intro=start_reveal();
             if(m.status==SAVE || m.status==LOAD) {

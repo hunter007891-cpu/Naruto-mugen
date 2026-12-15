@@ -23,7 +23,65 @@ static char names[135][64],stages[29][64];
 static int read_all(gzFile f,void *dst,size_t n) {
     return f && gzread(f,dst,n)==(int)n;
 }
+static Pixel blend(Pixel,Pixel,unsigned);
+static void label(int,int,Pixel,const char *,...);
+static Pixel frameArt[1280*164],lifeBar[4][430*12],powerBar[2][115*8];
+static Pixel digits[11][38*40],levels[10][25*23],startArt[586*133],endArt[585*159];
+static int load_hud(void) {
+    gzFile f=gzopen(ROOT "hud.gz","rb");
+    unsigned size[2];
+    if(!f) return 0;
+    int ok=read_all(f,frameArt,sizeof frameArt) && read_all(f,lifeBar,sizeof lifeBar)
+        && read_all(f,powerBar,sizeof powerBar) && read_all(f,digits,sizeof digits)
+        && read_all(f,levels,sizeof levels) && read_all(f,size,8)
+        && size[0]==586 && size[1]==133 && read_all(f,startArt,sizeof startArt)
+        && read_all(f,size,8) && size[0]==585 && size[1]==159 && read_all(f,endArt,sizeof endArt);
+    gzclose(f);
+    return ok;
+}
+// RGBA layers in the 1280x720 coordinate space of fightHD.def.
+static void layer(const Pixel *src,int x,int y,int w,int h,int begin,int end) {
+    for(int row=0;row<h;row++,src+=w) {
+        Pixel *line=screen[y+row]+x;
+        for(int i=begin;i<end;i++) {
+            unsigned a=src[i]&255;
+            if(a) line[i]=blend(line[i],src[i]>>8,a);
+        }
+    }
+}
+static void hud(void) {
+    layer(frameArt,0,0,1280,164,0,1280);
+    for(int i=0;i<2;i++) {
+        Actor *p=game.p+i;
+        for(int mid=1;mid>=0;mid--) {
+            int w=430*(mid?p->trail:p->hp)/game.life;
+            layer(lifeBar[i+2*mid],i?722:128,85,430,12,i?0:430-w,i?w:430);
+        }
+        int w=p->power==9000?115:115*(p->power%1000)/1000;
+        layer(powerBar[i],i?1043:122,112,115,8,i?115-w:0,i?115:w);
+        layer(levels[p->power/1000],i?965:290,108,25,23,0,25);
+        int end=292;
+        while(end>1) {
+            int a=0;
+            for(int j=0;j<14;j++) a|=p->name[j*292+end-1]&255;
+            if(a) break;
+            end--;
+        }
+        layer(p->name,i?1252-end:28,142,292,14,0,end);
+    }
+    int t=(game.time+59)/60;
+    if(!t) layer(digits[10],621,86,38,40,0,38);
+    else {
+        int n=t>=100?3:2;
+        for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+13*(n-1)-26*j,86,38,40,0,38);
+    }
+    if(game.over) layer(endArt,348,280,585,159,0,585);
+    else if(game.paused) label(-1,345,WHITE,"PAUSA");
+    else if(game.delay) layer(startArt,347,294,586,133,0,586);
+}
+
 int init_view(void) {
+    if(!load_hud()) return 0;
     intro=gzopen(ROOT "intro.bin","rb");
     reveal=gzopen(ROOT "reveal.bin","rb");
     sequence=intro;
@@ -220,17 +278,8 @@ static void selection(const Menu *m) {
     } else if(m->screen==STAGE) {
         snprintf(msg,sizeof msg,"%s   /   ARENA   %02d DE 29",modes[m->mode],m->stage+1);
         footer("Direcional  Arena    Quadrado  Sortear    X  Confirmar    O  Voltar");
-    } else {
-        snprintf(msg,sizeof msg,"%s   /   %s    VS    %s",modes[m->mode],m->mode==WATCH?"CPU":"P1",
-                 cpu_opponent(m->mode)||m->mode==WATCH?"CPU":m->mode==TRAINING?dummy[m->training]:"P2");
-        box(375,257,530,178,INK);
-        label(-1,269,GOLD,"SELECAO CONCLUIDA");
-        label(-1,313,WHITE,"Vida %d%%   Velocidade %+d",30+10*m->cfg.value[LIFE],m->cfg.value[SPEED]-9);
-        label(-1,350,AQUA,"Nivel %d   Tempo %d",1+(m->mode==WATCH?m->watch:m->cfg.value[DIFF]),
-              m->cfg.value[TIME]==11?999:m->cfg.value[TIME]==10?99:m->cfg.value[TIME]*10);
-        label(-1,392,WHITE,m->status<0?"Falha ao carregar":"X  Iniciar combate");
-        footer("X  Lutar    Select  Menu    O  Voltar");
-    }
+    } else return;
+    if(m->status<0 && m->screen==STAGE) footer("Falha ao carregar a luta. O  Voltar");
     banner(msg);
     if(m->screen!=PICK) {
         box(375,602,530,61,INK);label(-1,617,GOLD,"< %.30s >",stages[m->stage]);
@@ -308,27 +357,8 @@ static void battle(const Menu *m) {
                 *pixel=blend(*pixel,INK,123);
             }
     }
-    for(int i=0;i<2;i++) {
-        Actor *a=game.p+i;
-        draw_actor(a);
-        int x=i?708:40,w=a->hp*520/game.life;
-        box(x-6,24,544,70,INK);
-        box(x,30,532,25,0x722236);
-        box(x+6+(i?0:520-w),34,w,17,a->hp*4<game.life?PINK:0x5adf99);
-        box(x+6+(i?0:520-w),34,w,4,0xd8ffad);
-        label(x+8,58,i?PINK:AQUA,"%s  %.27s",m->mode==WATCH || (i && (cpu_opponent(m->mode)||
-            (m->mode==TRAINING?m->training==2:!game.second)))?"CPU":i?"P2":"P1",names[m->picks[i][a->slot]]);
-    }
-    box(587,24,106,70,INK);
-    if(game.time) label(-1,44,GOLD,"%03d",(game.time+59)/60);
-    else label(-1,44,GOLD,"---");
-    if(game.delay || game.paused || game.over) {
-        box(404,250,472,68,INK);
-        int diff=game.p[0].hp-game.p[1].hp;
-        label(-1,269,GOLD,"%s",game.over?(diff>0?"VITORIA   /   LADO 1":diff<0?"VITORIA   /   LADO 2":"EMPATE"):
-              game.paused?"PAUSA":game.delay>20?"PREPARE-SE":"LUTE!");
-    }
-    footer(game.over?"X  Revanche     Select  Menu":"X  Rapido    Quadrado  Forte    O  Defesa    Cima Salto   Start Pausa   Select Menu");
+    for(int i=0;i<2;i++) draw_actor(game.p+i);
+    hud();
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
     screen=(Pixel (*)[W])dst;

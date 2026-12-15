@@ -1,4 +1,5 @@
 #include "sound.h"
+#include "fight.h"
 #include <audio/audio.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,7 +59,17 @@ void sound_update(const Menu *m,int effect) {
         rewind(streams[track]);
         available=next=0;
     }
-    if(effect>=0) {playing=effect;pos=0;}
+    static unsigned cursor[2],clip[2];
+    if(m->screen==FIGHT) {
+        playing=-1;
+        for(int i=0;i<2;i++) {
+            if(game.delay==55) cursor[i]=24000;
+            if(game.p[i].cue) {
+                clip[i]=game.p[i].cue-1;
+                cursor[i]=0;
+            }
+        }
+    } else if(effect>=0) {playing=effect;pos=0;}
     const uint8_t *v=m->cfg.value;
     float volume=v[SOUND]*v[MASTER]/(400.f*32768.f);
     int read=*(volatile u64 *)(uintptr_t)port.readIndex;
@@ -74,6 +85,12 @@ void sound_update(const Menu *m,int effect) {
             }
             float value=samples[next++/2]*v[MUSIC];
             if(playing>=0 && pos<length[playing]) value+=effects[playing][pos++]*v[EFFECT];
+            if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
+                Actor *a=game.p+side;
+                unsigned j=clip[side];
+                if(cursor[side]/3<a->length[j])
+                    value+=a->clips[j][cursor[side]++/3]*v[EFFECT];
+            }
             value*=volume;
             if(value>1) value=1;
             if(value< -1) value=-1;

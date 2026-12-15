@@ -21,6 +21,17 @@ static int load(Actor *p,int id) {
     int len=ok?gzread(f,p->pixels,sizeof p->pixels):0;
     gzclose(f);
     if(len<=0) return 0;
+    snprintf(path,sizeof path,ROOT "a%d.gz",id);
+    f=gzopen(path,"rb");
+    if(!f) return 0;
+    ok=gzread(f,p->name,sizeof p->name)==sizeof p->name;
+    for(int i=0;ok && i<6;i++) {
+        if(i%3==0) ok=gzread(f,p->gain+i/3,4)==4;
+        ok=ok && gzread(f,p->length+i,4)==4 && p->length[i]<=8000 &&
+            gzread(f,p->clips[i],2*p->length[i])==2*p->length[i];
+    }
+    gzclose(f);
+    if(!ok) return 0;
     for(int i=0;i<8;i++) {
         p->active[i]=0;
         for(int j=0;j<p->count[i];j++) {
@@ -44,7 +55,7 @@ static int enter(Menu *m,int i,int slot) {
     Actor *p=game.p+i;
     if(!load(p,m->picks[i][slot])) return 0;
     p->slot=slot;p->x=i?860:420;p->dir=i?-1:1;
-    p->hp=game.life;p->y=p->vy=p->flash=0;
+    p->cue=p->power=0;p->trail=p->hp=game.life;p->y=p->vy=p->flash=0;
     action(p,IDLE);
     return 1;
 }
@@ -66,6 +77,8 @@ int begin_fight(Menu *m,int second) {
 }
 static void advance(Actor *p,int key,int held,int dir) {
     if(p->flash) p->flash--;
+    else if(p->trail>p->hp) p->trail-=5;
+    if(p->trail<p->hp) p->trail=p->hp;
     if(p->y||p->vy) {
         p->y+=p->vy;p->vy+=2;
         if(p->y>=0) p->y=p->vy=0;
@@ -85,7 +98,11 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(p->state>=LIGHT) return;
     p->dir=dir;
     if(!p->y && key&(OK|RANDOM)) {
-        action(p,key&RANDOM?HEAVY:LIGHT);
+        int strong=!!(key&RANDOM);
+        p->cue=1+3*strong;
+        p->power+=p->gain[strong];
+        if(p->power>9000) p->power=9000;
+        action(p,strong?HEAVY:LIGHT);
         return;
     }
     if(!p->y && key&UP) p->vy=-30;
@@ -108,6 +125,7 @@ static int contact(Actor *p,Actor *q) {
             Rect h=world(q,b->nh?b->hurt[j]:(Rect){-14,-52,14,0});
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
+                p->cue=(p->state==HEAVY?3:0)+(q->state==GUARD?3:2);
                 return q->state==GUARD?10:p->state==HEAVY?168:105;
             }
         }
@@ -159,6 +177,7 @@ static int update(Menu *m,int *key,int *held) {
     return damage[0]||damage[1]?1:-1;
 }
 int step_fight(Menu *m,int k1,int k2,int *held) {
+    game.p[0].cue=game.p[1].cue=0;
     int keys[]={k1,k2};
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
     if(game.over) {
