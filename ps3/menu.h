@@ -3,7 +3,7 @@
 #include <stdint.h>
 enum Mode { ARCADE, VERSUS, TEAM_ARCADE, TEAM_VS, COOP, SURVIVAL, SURV_COOP,
             TRAINING, WATCH, OPTIONS, EXIT_GAME };
-enum Screen { HOME, RULES, PICK, STAGE, READY, SETTINGS, MAPPING, TEST_PAD, EXIT_CONFIRM };
+enum Screen { HOME, RULES, PICK, STAGE, READY, SETTINGS, MAPPING, TEST_PAD, EXIT_CONFIRM, FIGHT };
 enum Key { UP=1, DOWN=2, LEFT=4, RIGHT=8, OK=16, BACK=32, RANDOM=64, HELP=128,
            PREV=256, NEXT=512, FAST_LEFT=1024, FAST_RIGHT=2048, START=4096,
            SELECT=8192, L3=16384, R3=32768 };
@@ -23,6 +23,7 @@ void defaults(Settings *);
 int valid(const Settings *);
 int move_menu(Menu *, int);
 int member_count(const Menu *,int);
+int playable(int index);
 int cpu_opponent(int);
 int control_owner(const Menu *);
 int settings_file(Settings *,const char *,int);

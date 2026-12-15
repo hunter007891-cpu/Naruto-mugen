@@ -56,9 +56,11 @@ int control_owner(const Menu *m) {
     if(m->mode==COOP || m->mode==SURV_COOP) return m->filled[0]==1;
     return m->side && (m->mode==VERSUS || m->mode==TEAM_VS);
 }
+int playable(int i) {return i<122 || i==126 || i==130 || i==132 || i==134;}
 static int roll(Menu *m,int n) {
     m->seed=m->seed*1664525u+1013904223u;
-    return (m->seed>>8)%n;
+    int index=(m->seed>>8)%(n==134?125:n);
+    return n==134 && index>=122? (index==122?126:index==123?130:132):index;
 }
 static int has_rules(int mode) {
     return mode==TEAM_ARCADE || mode==TEAM_VS || mode==SURVIVAL ||
@@ -139,7 +141,7 @@ int move_menu(Menu *m,int key) {
     case PICK: {
         int *slot=&m->cursor[m->side];
         if(back) undo_pick(m);
-        else if(accept) choose(m);
+        else if(accept && playable(*slot)) choose(m);
         else if(key&RANDOM) *slot=roll(m,134);
         else {
             int jump=5*(!!(key&FAST_RIGHT)-!!(key&FAST_LEFT));

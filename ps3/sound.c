@@ -8,7 +8,7 @@
 static audioPortConfig port;
 static u32 number;
 static int enabled,idx,track=-1,playing=-1;
-static FILE *streams[2];
+static FILE *streams[3];
 static short effects[3][65536],samples[4096];
 static unsigned length[3],pos,next,available;
 static int load_music(int i) {
@@ -24,7 +24,7 @@ void sound_end(void) {
         audioQuit();
         enabled=0;
     }
-    for(int i=0;i<2;i++) if(streams[i]) {
+    for(int i=0;i<3;i++) if(streams[i]) {
         fclose(streams[i]);
         streams[i]=NULL;
     }
@@ -38,7 +38,7 @@ int sound_init(void) {
         length[i]=fread(effects[i],sizeof(short),65536,f);
         fclose(f);
     }
-    if(!load_music(0)||!load_music(1)||audioInit()) return 0;
+    if(!load_music(0)||!load_music(1)||!load_music(2)||audioInit()) return 0;
     audioPortParam param={0};
     param.numChannels=AUDIO_PORT_2CH;
     param.numBlocks=AUDIO_BLOCK_32;
@@ -52,7 +52,7 @@ int sound_init(void) {
 }
 void sound_update(const Menu *m,int effect) {
     if(!enabled) return;
-    int bg=m->screen==PICK || m->screen==STAGE || m->screen==READY;
+    int bg=m->screen==FIGHT?2:m->screen==PICK || m->screen==STAGE || m->screen==READY;
     if(bg!=track) {
         track=bg;
         rewind(streams[track]);

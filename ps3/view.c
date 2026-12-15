@@ -1,4 +1,6 @@
 #include "view.h"
+#include "fight.h"
+#include <zlib.h>
 #include "paths.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -13,30 +15,28 @@ enum { FW=374,FH=636, INK=0x09162b, PANEL=0x152d4b, WHITE=0xffffff,
 static Pixel (*screen)[W], background[H][W],face[2][FH][FW];
 static unsigned char glyph[95][30][15],mask[H][W],overlay[H][W];
 static Sprite art[7];
-static FILE *titles,*faces,*intro,*motion,*reveal,*sequence;
+static gzFile intro,motion,reveal,sequence;
 static unsigned remaining;
 static int cached=-1, portraits[2]={-1,-1};
 static char names[135][64],stages[29][64];
 
-static int read_all(FILE *f,void *dst,size_t n) {
-    return f && fread(dst,1,n,f)==n;
+static int read_all(gzFile f,void *dst,size_t n) {
+    return f && gzread(f,dst,n)==(int)n;
 }
 int init_view(void) {
-    titles=fopen(ROOT "title.bin","rb");
-    faces=fopen(ROOT "faces.bin","rb");
-    intro=fopen(ROOT "intro.bin","rb");
-    reveal=fopen(ROOT "reveal.bin","rb");
+    intro=gzopen(ROOT "intro.bin","rb");
+    reveal=gzopen(ROOT "reveal.bin","rb");
     sequence=intro;
-    motion=fopen(ROOT "motion.bin","rb");
-    if(!reveal || !titles || !faces || !read_all(sequence,&remaining,4) || remaining>100 ||
+    motion=gzopen(ROOT "motion.bin","rb");
+    if(!reveal || !read_all(sequence,&remaining,4) || remaining>100 ||
        !read_all(motion,mask,sizeof mask)) return 0;
-    FILE *f=fopen(ROOT "letters.bin","rb");
+    gzFile f=gzopen(ROOT "letters.bin","rb");
     if(!read_all(f,glyph,sizeof glyph)) return 0;
-    fclose(f);
-    f=fopen(ROOT "names.bin","rb");
+    gzclose(f);
+    f=gzopen(ROOT "names.bin","rb");
     if(!read_all(f,names,sizeof names) || !read_all(f,stages,sizeof stages)) return 0;
-    fclose(f);
-    fseek(motion,sizeof mask*12,SEEK_SET);
+    gzclose(f);
+    gzseek(motion,sizeof mask*12,SEEK_SET);
     for(int i=0;i<7;i++) {
         Sprite *s=art+i;
         if(!read_all(motion,s,16) || s->w<=0 || s->w>W || s->h<=0 || s->h>H) return 0;
@@ -48,11 +48,11 @@ int init_view(void) {
 }
 void close_view(void) {
     for(int i=0;i<7;i++) free(art[i].image);
-    fclose(reveal);fclose(titles);fclose(faces);fclose(intro);fclose(motion);
+    gzclose(reveal);gzclose(intro);gzclose(motion);
 }
 int start_reveal(void) {
     sequence=reveal;
-    rewind(sequence);
+    gzrewind(sequence);
     cached=-1;
     memset(background,0,sizeof background);
     return read_all(sequence,&remaining,4) && remaining<=100;
@@ -163,7 +163,7 @@ static void options(const Menu *m,int sound_ok) {
         else label(x+547,y+6,selected?INK:AQUA,">");
     }
     box(34,593,1210,55,INK);
-    const char *hint=m->row<=LOSE?"Regra salva para a luta. Combate ainda indisponivel.":
+    const char *hint=m->row<=LOSE?"Vida, tempo, velocidade e CPU aplicados na luta.":
         "Use Salvar para manter os ajustes ao sair.";
     if(!sound_ok && m->row>=SOUND && m->row<=EFFECT) hint="Saida de audio indisponivel";
     if(m->status) hint=m->status==1?"Padroes restaurados":m->status==2?"Configuracao salva":
@@ -196,8 +196,8 @@ static void selection(const Menu *m) {
         int n=m->filled[i],slot=active?m->cursor[i]:m->picks[i][n-1];
         if(slot<134) {
             if(portraits[i]!=slot) {
-                fseek(faces,(2*slot+i)*sizeof face[i],SEEK_SET);
-                portraits[i]=read_all(faces,face[i],sizeof face[i])?slot:-1;
+                char path[128];snprintf(path,sizeof path,ROOT "f%d.jpg",2*slot+i);
+                portraits[i]=photo(path,&face[i][0][0],FW,FH)?slot:-1;
             }
             if(portraits[i]==slot) for(int y=0;y<FH;y++)
                 memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
@@ -215,7 +215,8 @@ static void selection(const Menu *m) {
     if(m->screen==PICK) {
         snprintf(msg,sizeof msg,"%s   /   EQUIPE %d   /   %d DE %d    -    %.30s",modes[m->mode],
                  1+m->side,1+m->filled[m->side],member_count(m,m->side),names[m->cursor[m->side]]);
-        hints(m,control_owner(m));
+        if(playable(m->cursor[m->side])) hints(m,control_owner(m));
+        else footer("Animacao indisponivel. Escolha outro lutador.");
     } else if(m->screen==STAGE) {
         snprintf(msg,sizeof msg,"%s   /   ARENA   %02d DE 29",modes[m->mode],m->stage+1);
         footer("Direcional  Arena    Quadrado  Sortear    X  Confirmar    O  Voltar");
@@ -227,8 +228,8 @@ static void selection(const Menu *m) {
         label(-1,313,WHITE,"Vida %d%%   Velocidade %+d",30+10*m->cfg.value[LIFE],m->cfg.value[SPEED]-9);
         label(-1,350,AQUA,"Nivel %d   Tempo %d",1+(m->mode==WATCH?m->watch:m->cfg.value[DIFF]),
               m->cfg.value[TIME]==11?999:m->cfg.value[TIME]==10?99:m->cfg.value[TIME]*10);
-        label(-1,392,WHITE,"Combate ainda indisponivel");
-        footer("X  Nova selecao    Select  Menu    O  Voltar");
+        label(-1,392,WHITE,m->status<0?"Falha ao carregar":"X  Iniciar combate");
+        footer("X  Lutar    Select  Menu    O  Voltar");
     }
     banner(msg);
     if(m->screen!=PICK) {
@@ -271,15 +272,76 @@ static void controls(const Menu *m,const int *pads) {
         footer("Qualquer botao para voltar");
     }
 }
+static void draw_actor(Actor *p) {
+    Frame *r=p->frames+p->index;
+    int s=p->scale;
+    int left=p->x+(p->dir>0?r->x:-r->x-r->w)*s;
+    int top=game.floor+p->y+r->y*s;
+    const Pixel *pixels=p->pixels+r->offset/4;
+    for(int y=0;y<r->h;y++) for(int x=0;x<r->w;x++) {
+        Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
+        unsigned alpha=c&255;
+        if(!alpha) continue;
+        c=p->flash>5?WHITE:c>>8;
+        for(int i=0;i<s;i++) {
+            int dy=top+y*s+i;
+            if((unsigned)dy>=H) continue;
+            for(int j=0;j<s;j++) {
+                int dx=left+x*s+j;
+                if((unsigned)dx<W) screen[dy][dx]=blend(screen[dy][dx],c,alpha);
+            }
+        }
+    }
+}
+static void battle(const Menu *m) {
+    if(cached!=20+m->stage) {
+        char file[128];
+        snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
+        if(!photo(file,&background[0][0],W,H)) memset(background,0,sizeof background);
+        cached=20+m->stage;
+    }
+    memcpy(screen,background,sizeof background);
+    for(int i=0;i<2;i++) {
+        for(int j=-7;j<=7;j++) for(int k=-60;k<=60;k++)
+            if(k*k+70*j*j<3600) {
+                Pixel *pixel=&screen[game.floor+j][game.p[i].x+k];
+                *pixel=blend(*pixel,INK,123);
+            }
+    }
+    for(int i=0;i<2;i++) {
+        Actor *a=game.p+i;
+        draw_actor(a);
+        int x=i?708:40,w=a->hp*520/game.life;
+        box(x-6,24,544,70,INK);
+        box(x,30,532,25,0x722236);
+        box(x+6+(i?0:520-w),34,w,17,a->hp*4<game.life?PINK:0x5adf99);
+        box(x+6+(i?0:520-w),34,w,4,0xd8ffad);
+        label(x+8,58,i?PINK:AQUA,"%s  %.27s",m->mode==WATCH || (i && (cpu_opponent(m->mode)||
+            (m->mode==TRAINING?m->training==2:!game.second)))?"CPU":i?"P2":"P1",names[m->picks[i][a->slot]]);
+    }
+    box(587,24,106,70,INK);
+    if(game.time) label(-1,44,GOLD,"%03d",(game.time+59)/60);
+    else label(-1,44,GOLD,"---");
+    if(game.delay || game.paused || game.over) {
+        box(404,250,472,68,INK);
+        int diff=game.p[0].hp-game.p[1].hp;
+        label(-1,269,GOLD,"%s",game.over?(diff>0?"VITORIA   /   LADO 1":diff<0?"VITORIA   /   LADO 2":"EMPATE"):
+              game.paused?"PAUSA":game.delay>20?"PREPARE-SE":"LUTE!");
+    }
+    footer(game.over?"X  Revanche     Select  Menu":"X  Rapido    Quadrado  Forte    O  Defesa    Cima Salto   Start Pausa   Select Menu");
+}
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
     screen=(Pixel (*)[W])dst;
+    if(m->screen==FIGHT) {battle(m);return;}
     int index=m->screen==HOME||m->screen==EXIT_CONFIRM?m->mode:
         (m->screen>=PICK && m->screen<=READY?12:11);
     if(index!=cached) {
-        fseek(titles,index*sizeof background,SEEK_SET);
+        char path[128];snprintf(path,sizeof path,ROOT "t%d.gz",index);
+        gzFile titles=gzopen(path,"rb");
         if(!read_all(titles,background,sizeof background)) memset(background,0,sizeof background);
+        if(titles) gzclose(titles);
         if(index<11) {
-            fseek(motion,(index+1)*sizeof mask,SEEK_SET);
+            gzseek(motion,(index+1)*sizeof mask,SEEK_SET);
             read_all(motion,overlay,sizeof overlay);
         }
         cached=index;
