@@ -1,3 +1,39 @@
+# Battle Climax 0.10 | NMBC00010
+
+## Golpes e comandos
+
+[Consulte a tabela por personagem](GOLPES.md). A versão inclui 565 espaços de ataque preenchidos nos 125 lutadores disponíveis. Um estado pode aparecer em mais de um espaço. Nove seleções continuam indisponíveis.
+
+| Recurso | Cobertura nos dados exportados |
+|---|---:|
+| Primeira transição de combo em X | 108 personagens |
+| Sequência com pelo menos duas transições | 77 personagens |
+| Especial em L1 | 45 personagens |
+| Super em R1 | 41 personagens |
+| Especial e super no mesmo personagem | 19 personagens |
+| Recarga em L2 | 107 personagens |
+| Golpes com múltiplas ativações AnimElem | 4 espaços |
+
+A importação reconhece transições de ChangeState com comando a e MoveContact ou MoveHit. O jogo guarda X durante a pausa e distingue contato defendido de acerto. Uma sequência permitida pode errar por distância ou terminar após a recuperação do adversário. A IA pode tentar continuar sequências e gastar energia, mas ainda segue regras simplificadas. Os botões adicionais são atalhos do port. O treino começa com 9000 pontos para facilitar testes.
+
+Para L1 e R1 selecionei um estado terrestre por faixa de energia com ChangeState no CMD, dano literal positivo, HitDef direto e caixa Clsn1 no AIR. Usei o requisito de energia como custo e o limiar de 2000 como classificação provisória. Isso pode divergir de PowerAdd, dos nomes originais e das condições de transformação. L2 usa o ganho constante do estado 500 quando reconhecido. A recarga não reproduz a animação desse estado.
+
+A versão lê até 36 quadros por ação e 16 caixas de cada tipo por quadro. A reativação usa gatilhos AnimElem literais do primeiro HitDef. Não há interpretação completa de variáveis, de todos os gatilhos nem de cada HitDef alternativo. Mantive o limite de 8 MB de pixels por lutador e armazenei até 18 trechos de áudio por lado. Corrigi a leitura dos IDs de estado para buscar os sons. Foram validados 1673 trechos não vazios. Seis ações adicionais com quadros incompletos ficaram desativadas em Sasuke Hebi CS2, Kurenai, Boruto time skip e Kawaki. Consulte conv10.log e hud10.log no ZIP.
+
+## Validação
+
+- ps3/check.sh passou nos testes de combo durante pausa, carga e consumo de energia, reativação por quadro, defesa, salto, recuo e contato.
+- ps3/check_assets.py conferiu os 29 mapas e os recursos dos 125 lutadores. ps3/check_all_contacts.py executou a rotina C com os dados exportados dos 565 espaços. Nos 1618 pares de verificações, uma caixa vulnerável pontual na borda dianteira foi atingida e um pixel além ficou fora, nas duas orientações. O teste isola cada caixa. Não garante que um golpe alcance todos os adversários ou reproduza o tempo do MUGEN.
+- A gravação de 32 segundos mostra o treino com Naruto The Last e Sasuke Kid. O HUD indica dois acertos perto de 17 s. L1 foi acionado em 19,75 s e R1 em 22,91 s. O vídeo H.264 com áudio AAC tem 30 FPS. Em 32 amostras do RPCS3 a mediana foi 59,645 FPS, mínimo de 38,20 e máximo de 60,64. As quedas de desempenho continuam.
+- Reutilizei PSL1GHT, zlib, stb, Python, Pillow, FFmpeg, Xvfb e PulseAudio. Reconverti os recursos de combate e áudio com combat_assets.py e hud.py e compilei com bash ps3/build.sh --reuse. O pacote de 98.490.800 bytes inclui ICON0.PNG, PARAM.SFO e EBOOT.BIN. SHA-256 `253bad0b9aca3c2c266af9e559cc686679e29a77fc2963daf820fe7ff5ef0613`.
+- RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL em 720p registrou instalação bem-sucedida e aviso “Missing 48302 bytes”. O instalador abortou ao encerrar. Todos os arquivos de entrada coincidiram com a cópia instalada. A captura usou o EBOOT instalado. Falta validar em console físico.
+
+## Limites
+
+A maior lacuna é o suporte a Helper, Projectile, agarrões, transformações e sequências cinematográficas que transferem o dano para outros estados. A próxima etapa é executar esses estados com seus próprios eixos, caixas e tempo de vida. A câmera, os efeitos, a IA, os sons e o HUD permanecem parciais. Os cenários continuam estáticos.
+
+---
+
 # Battle Climax 0.9 | NMBC00009
 
 ## Correção do punho

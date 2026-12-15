@@ -78,6 +78,7 @@ int main(void) {
         if(m.screen==FIGHT) {
             int held[2]={pads[0]&15,pads[1]&15};
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
+            for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][6])) held[i]|=FAST_LEFT;
             uint64_t now=sysGetSystemTime();
             effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
             lastTime=now;refresh=2;

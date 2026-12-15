@@ -20,20 +20,23 @@ ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
 assert len(ids)==125
 clips=0
 for i in ids:
-    motion=struct.unpack('>40i',(d/f'm{i}.bin').read_bytes())
+    motion=struct.unpack('>109i',(d/f'm{i}.bin').read_bytes())
     assert 0<min(motion[:4]) and motion[4]<0<motion[5]
-    assert 0<=motion[21]<=1000
+    assert 0<=motion[41]<=1000
     if i==7:
-        assert motion[20]==210 and motion[17]==12
-        assert motion[26:30]==(-16000,-16000,4000,2)
-        assert motion[35:]==(-16000,-8000,0,87,5)
+        assert motion[36]==210 and motion[17]==12
+        assert motion[46:50]==(-16000,-16000,4000,2)
+        assert motion[71:76]==(-16000,-8000,0,87,5)
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
-    counts=struct.unpack_from('>8I',raw,4)
-    assert 0<len(raw)-36-276*sum(counts)<=8000000
-    for action in (4,5):
+    counts=struct.unpack_from('>12I',raw,4)
+    assert 0<len(raw)-52-276*sum(counts)<=8000000
+    for action in (4,5,8,9,10,11):
+        k=action-4 if action<6 else action-6
+        assert bool(counts[action])==bool(motion[35+k])
+        if not counts[action]: continue
         active=False
         for j in range(sum(counts[:action]),sum(counts[:action+1])):
-            off=36+276*j
+            off=52+276*j
             na,nh=struct.unpack_from('>hh',raw,off+16)
             assert 0<=na<=16 and 0<=nh<=16
             if i==7 and action==5 and j==sum(counts[:5])+3:
@@ -46,7 +49,7 @@ for i in ids:
     assert len(gzip.decompress((d/f'h{i}.gz').read_bytes()))==480*138*4
     with gzip.open(d/f'a{i}.gz') as f:
         f.read(292*14*4)
-        for _ in range(2):
+        for _ in range(6):
             f.read(4)
             for j in range(3):
                 n=struct.unpack('>I',f.read(4))[0]

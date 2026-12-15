@@ -43,7 +43,7 @@ def fighter(folder,sprites):
     pixels=bytearray()
     records=[]
     counts=[]
-    for choices in ((0,1,5),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100)):
+    for choices in ((0,1,5),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
@@ -67,10 +67,19 @@ def fighter(folder,sprites):
                 if t<0: break
             if frames: break
         if not records and not frames: raise ValueError('no idle')
+        if len(counts)>=8 and a!=-1 and (len(frames)!=len(clips[a]) or not any(struct.unpack_from('>h',f,16)[0] for f in frames)):
+            print('skipped incomplete move',folder.name,a)
+            frames=[]
+            meta=list(struct.unpack('>109i',movement))
+            k=len(counts)-6
+            meta[35+k]=0
+            for j in range(4):
+                if j==k or abs(meta[96+j])==k+1: meta[96+j]=0
+            movement=struct.pack('>109i',*meta)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))
-    return movement,struct.pack('>9I',scale,*counts)+b''.join(records)+pixels
+    return movement,struct.pack('>13I',scale,*counts)+b''.join(records)+pixels
 
 
 def arena(path):

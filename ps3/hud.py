@@ -143,8 +143,11 @@ def export(root,out,slots):
         states=dict(zip(blocks[1::2],blocks[2::2]))
         with gzip.open(out/f'a{i}.gz','wb') as f:
             f.write(art(panel))
-            ids=struct.unpack('>2i',(out/f'm{i}.bin').read_bytes()[-8:])
+            ids=struct.unpack_from('>6i',(out/f'm{i}.bin').read_bytes(),35*4)
             for state in map(str,ids):
+                if state=='0':
+                    f.write(bytes(16))
+                    continue
                 body=states[state]
                 power=re.search(r'(?m)^\s*poweradd\s*=\s*(\d+)',body)
                 f.write(struct.pack('>I',min(int(power[1]),1000) if power else 0))

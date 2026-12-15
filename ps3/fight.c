@@ -5,6 +5,7 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
+_Static_assert(sizeof(game.p[0].motion)==109*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load(Actor *p,int id) {
     char path[128];
@@ -17,8 +18,8 @@ static int load(Actor *p,int id) {
     snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
-    int n=0,ok=gzread(f,p,36)==36 && p->scale && p->scale<=5 && p->count[0];
-    for(int i=0;ok && i<8;i++) {
+    int n=0,ok=gzread(f,p,52)==52 && p->scale && p->scale<=5 && p->count[0];
+    for(int i=0;ok && i<ACTIONS;i++) {
         p->first[i]=n;
         if(p->count[i]>36) ok=0;
         else n+=p->count[i];
@@ -31,14 +32,14 @@ static int load(Actor *p,int id) {
     f=gzopen(path,"rb");
     if(!f) return 0;
     ok=gzread(f,p->name,sizeof p->name)==sizeof p->name;
-    for(int i=0;ok && i<6;i++) {
+    for(int i=0;ok && i<18;i++) {
         if(i%3==0) ok=gzread(f,p->gain+i/3,4)==4;
         ok=ok && gzread(f,p->length+i,4)==4 && p->length[i]<=8000 &&
             gzread(f,p->clips[i],2*p->length[i])==2*p->length[i];
     }
     gzclose(f);
     if(!ok) return 0;
-    for(int i=0;i<8;i++) {
+    for(int i=0;i<ACTIONS;i++) {
         p->active[i]=0;
         for(int j=0;j<p->count[i];j++) {
             Frame *r=p->frames+p->first[i]+j;
@@ -55,8 +56,9 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
-    if(state==LIGHT || state==HEAVY)
-        p->vx=p->dir*p->motion.impact[state==HEAVY].speed;
+    p->blocked=p->buffered=0;
+    int k=move_index(state);
+    if(k>=0) p->vx=p->dir*p->motion.impact[k].speed;
     p->state=state;p->index=p->first[state];
     p->age=p->elapsed=p->spent=0;
 }
@@ -77,6 +79,7 @@ static int enter(Menu *m,int i,int slot) {
     if(!ok) return 0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
+    if(m->mode==TRAINING) p->power=9000;
     action(p,IDLE);
     return 1;
 }
@@ -99,6 +102,18 @@ int begin_fight(Menu *m,int second) {
     m->screen=FIGHT;
     return 1;
 }
+static int strike(Actor *p,int k) {
+    if(k<0 || k>=6) return 0;
+    int state=k<2?LIGHT+k:EXTRA1+k-2;
+    int cost=k>=4?p->motion.cost[k-4]:0;
+    if(!p->count[state] || cost>p->power) return 0;
+    p->power-=cost;
+    if(!cost) p->power+=p->gain[k];
+    if(p->power>9000) p->power=9000;
+    p->cue=1+3*k;
+    action(p,state);
+    return 1;
+}
 static void advance(Actor *p,int key,int held,int dir) {
     if(p->flash) p->flash--;
     else if(p->trail>p->hp) p->trail-=5;
@@ -115,24 +130,31 @@ static void advance(Actor *p,int key,int held,int dir) {
         if(!p->y && !p->vy) p->vx=(int64_t)p->vx*p->motion.friction/1000;
     }
     int a=p->state;
+    int current=move_index(a);
+    if(current>=0 && current<4 && p->spent && (p->buffered || (key&OK))) {
+        int edge=p->motion.edge[current];
+        if(edge && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) return;
+    }
     p->elapsed++;
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
-            if(a==LIGHT||a==HEAVY) action(p,IDLE);
+            if(current>=0) action(p,IDLE);
             else p->index=p->first[a];
         }
     }
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
-    if(!p->y && key&(OK|RANDOM)) {
-        int strong=!!(key&RANDOM);
-        p->cue=1+3*strong;
-        p->power+=p->gain[strong];
-        if(p->power>9000) p->power=9000;
-        action(p,strong?HEAVY:LIGHT);
-        return;
+    if(!p->y && !p->vy) {
+        int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
+        if(strike(p,k)) return;
+        if((held&FAST_LEFT) && p->motion.charge) {
+            p->power+=p->motion.charge;
+            if(p->power>9000) p->power=9000;
+            if(p->state!=IDLE) action(p,IDLE);
+            return;
+        }
     }
     if(!p->y && key&UP) p->vy=p->motion.jump;
     int dx=!!(held&RIGHT)-!!(held&LEFT);
@@ -150,7 +172,15 @@ static Rect world(Actor *p,Rect b) {
                   x+sx*(p->dir>0?b.r:-b.l)/1000,y+sy*b.b/1000};
 }
 static int contact(Actor *p,Actor *q,int *recoil) {
-    if((p->state!=LIGHT && p->state!=HEAVY)||p->spent) return 0;
+    int k=move_index(p->state);
+    if(k<0) return 0;
+    unsigned mask=p->motion.mask[k];
+    if(mask) {
+        int element=p->index-p->first[p->state];
+        if(element<0 || element>=30 || !(mask&1u<<element)) return 0;
+        if(!p->age) p->spent=0;
+    }
+    if(p->spent) return 0;
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
     for(int i=0;i<a->na;i++) {
         Rect r=world(p,a->attack[i]);
@@ -158,8 +188,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
-                p->cue=(p->state==HEAVY?3:0)+(q->state==GUARD?3:2);
-                int k=p->state==HEAVY;
+                p->cue=3*k+(q->state==GUARD?3:2);
+                p->blocked=q->state==GUARD;
                 int pause=p->motion.hit[k].pause;
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
@@ -212,6 +242,7 @@ static int update(Menu *m,int *key,int *held) {
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
             Actor *a=game.p+i;
+            if(a->spent && (key[i]&OK)) a->buffered=1;
             if(a->steps) {
                 int move=a->shift/a->steps;
                 a->x=bound_position(a->x+move,width(a,-1),1280-width(a,1));
@@ -232,6 +263,11 @@ static int update(Menu *m,int *key,int *held) {
             m->seed=m->seed*1664525u+1013904223u;
             h=abs(p[0].x-p[1].x)>p[0].motion.front+p[1].motion.front+12?(d>0?RIGHT:LEFT):0;
             k=!h && (m->seed>>24)<6+level*4?(m->seed&256?OK:RANDOM):0;
+            if(p[i].spent && (m->seed>>24)<level*10) k=OK;
+            if(k && p[i].state<LIGHT) {
+                if(p[i].count[SUPER] && p[i].power>=p[i].motion.cost[1]) k=NEXT;
+                else if(p[i].count[SPECIAL] && p[i].power>=p[i].motion.cost[0]) k=PREV;
+            }
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }

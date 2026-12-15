@@ -42,17 +42,25 @@ def motion(folder,clips):
             if selected: chosen=selected[0]
             else: raise ValueError('no grounded attack')
         selected.append(chosen)
+    from routes import routes,activations
+    selected,edges,costs,extra=routes(folder,states,clips,selected)
     for i,n in enumerate(selected):
-        values.extend(hit_values(states[str(n)],i))
+        values.extend(hit_values(states[str(n)],i) if n else [0]*4)
     values.extend(selected)
     values.append(round(1000*min(1,max(0,number('stand.friction',.85)))))
     for n in selected:
-        values.extend(impact(states[str(n)]))
+        values.extend(impact(states[str(n)]) if n else [0]*4)
     for n in selected:
         # Visual alignment requested for the extended fist only (AIR axis +87).
         anchor=87 if folder.name=='G6_Naruto_Bijuu' and n==210 and eligible[n]==210 else 0
-        values.extend(reaction(states[str(n)],anchor))
-    return struct.pack('>40i',*values),[eligible[k] for k in selected]
+        values.extend(reaction(states[str(n)],anchor) if n else [0]*5)
+    charge=0
+    for ctrl in re.split(r'(?m)^\s*\[state\b',states.get('500','')):
+        h=fields(ctrl)
+        if h.get('type')=='poweradd' and h.get('trigger1')=='1' and h.get('value','').isdigit():
+            charge=min(100,int(h['value']))
+    masks=[activations(states[str(n)]) if n else 0 for n in selected]
+    return struct.pack('>109i',*values,*edges,*costs,charge,*masks),[eligible[k] for k in selected[:2]]+extra
 
 
 def hit_values(body,strong):

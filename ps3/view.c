@@ -466,8 +466,8 @@ static void battle(const Menu *m) {
     int priority[2]={0};
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
-        if(p->state==LIGHT || p->state==HEAVY)
-            priority[i]=p->motion.impact[p->state==HEAVY].priority;
+        int move=move_index(p->state);
+        if(move>=0) priority[i]=p->motion.impact[move].priority;
     }
     int front=priority[0]>priority[1]?0:1;
     draw_actor(game.p+(1-front));

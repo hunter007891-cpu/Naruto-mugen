@@ -1,0 +1,39 @@
+"""Report usable slots from the actual release, including unavailable fighters."""
+from pathlib import Path
+from collections import Counter
+import struct
+import sys
+
+root=Path(sys.argv[1])
+totals=Counter()
+print('''# Golpes da versão 0.10
+
+Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+
+| Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | L1 | R1 | L2 |
+|---|---|---|---|---|---|---|---|'''.replace('| \n','|\n'))
+for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
+    name=line.split('\t')[1].replace('|','\\|')
+    path=root/f'm{i}.bin'
+    if not path.exists():
+        print(f'| {name} | indisponível | — | — | — | — | — | — |')
+        continue
+    m=struct.unpack('>109i',path.read_bytes())
+    ids=m[35:41]
+    k=0
+    chain=str(ids[k])
+    seen=set()
+    while k not in seen and m[96+k]:
+        seen.add(k)
+        edge=m[96+k]
+        k=abs(edge)-1
+        assert k<4 and ids[k]
+        chain+=(' → ' if edge<0 else ' ⇒ ')+str(ids[k])
+    totals.update(actors=1,chains=bool(seen),three=len(seen)>=2,special=bool(ids[4]),
+                  super=bool(ids[5]),both=bool(ids[4] and ids[5]),charge=bool(m[102]),
+                  multi=sum(x.bit_count()>1 for x in m[103:]),moves=sum(map(bool,ids)))
+    columns=[name,chain,*[str(x or '—') for x in ids[1:4]]]
+    for n,c in zip(ids[4:],m[100:102]):
+        columns.append(f'{n} ({c})' if n else '—')
+    print('| '+' | '.join(columns+[str(m[102] or '—')])+' |')
+print(totals,file=sys.stderr)
