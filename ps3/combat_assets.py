@@ -45,7 +45,9 @@ def fighter(folder,sprites):
     pixels=bytearray()
     records=[]
     counts=[]
-    for choices in ((0,1,5,3450),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
+    giant=not clips.get(0) and clips.get(3450)
+    poses=((3450,),(3460,),(3465,),(3470,)) if giant else ((0,1,5),(20,21),(41,40),(130,120))
+    for choices in (*poses,(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:

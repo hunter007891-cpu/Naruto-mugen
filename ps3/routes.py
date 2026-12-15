@@ -46,6 +46,24 @@ def routes(folder,states,clips,base):
     picks.extend([0]*(4-len(picks)))
     for low,high in ((1,1999),(2000,9000)):
         options=[n for n,c in gates.items() if low<=c<=high and n in eligible and n not in picks]
+        if not options:
+            from linked import lead_in
+            for source in sorted(gates,key=gates.get):
+                if not low<=gates[source]<=high or source in picks: continue
+                link=lead_in(states.get(str(source),''),clips)
+                if not link: continue
+                target,start=link
+                if target not in eligible or target in picks: continue
+                frames=clips[eligible[target]]
+                if len(start)+len(frames)>36: continue
+                # Keep original state IDs for sound, hit parameters and effects.
+                synthetic=100000000+target
+                clips[synthetic]=start+frames
+                eligible[target]=synthetic
+                gates[target]=gates[source]
+                print('linked',folder.name,source,target,len(start))
+                options.append(target)
+                break
         picks.append(min(options,key=gates.get) if options else 0)
     return picks,edges,[gates.get(n,0) for n in picks[4:]],[eligible.get(n,-1) for n in picks[2:]]
 
@@ -69,18 +87,37 @@ def activations(body):
 def branches(folder,states,clips,picks):
     cmd='\n'.join(p.read_text('latin1') for p in folder.glob('*.[cC][mM][dD]'))
     cmd=re.sub(';[^\n]*','',cmd.lower())
-    aerial=any(fields(c).get('value')=='600' and re.search(r'statetype\s*=\s*a\b',c)
-               and 'command' in c for c in re.split(r'(?m)^\s*\[state\b',cmd))
+    # Air starters differ between character authors. Follow explicit CMD
+    # entries and their own CNS contact links instead of guessing by range.
+    air=[]
+    for c in re.split(r'(?m)^\s*\[state\b',cmd):
+        v=fields(c).get('value','')
+        if not v.isdigit() or not re.search(r'statetype\s*=\s*a\b',c): continue
+        if not re.search(r'command\s*=\s*"[abc]"',c): continue
+        if fields(states.get(v,'').split('[')[0]).get('type')!='a': continue
+        if int(v) not in air: air.append(int(v))
+    if 600 in air:
+        air=[600,610,620]
+    elif air:
+        for start in air:
+            if len(air)>=3: break
+            for c in re.split(r'(?m)^\s*\[state\b',states[str(start)]):
+                h=fields(c)
+                v=h.get('value','')
+                if h.get('type')!='changestate' or not v.isdigit(): continue
+                if not re.search(r'\bmove(hit|contact)\b',c) or 'command' not in c: continue
+                if fields(states.get(v,'').split('[')[0]).get('type')=='a' and int(v) not in air:
+                    air.append(int(v))
     extra=[]
-    for n in (310,320,410,420,600,610,620):
+    for slot,n in enumerate([310,320,410,420]+(air+[0]*3)[:3]):
         if n==320 and "415" in states and re.search(r"(?m)^\s*value\s*=\s*415\s*$",states.get("410","")) and "hitdef" not in states.get("320",""):
             n=415
         b=states.get(str(n),'')
         h=fields(b.split('[')[0])
-        anim=h.get('anim','').split('+var(')[0].strip()
+        anim=re.split(r'\+\s*\(?var\(',h.get('anim',''))[0].strip()
         a=int(anim) if anim.isdigit() else -1
         frames=clips.get(a,[])
-        if n in picks or (n>=600 and not aerial) or h.get('type')!=('a' if n>=600 else 's') or not (
+        if not n or n in picks or h.get('type')!=('a' if slot>=4 else 's') or not (
                 0<len(frames)<=36 and any(f[5] for f in frames) and
                 re.search(r'(?m)^\s*type\s*=\s*hitdef\b',b) and
                 re.search(r'(?m)^\s*damage\s*=\s*[1-9]\d*\s*(?:,|$)',b)):
@@ -100,8 +137,8 @@ def script(n,states,picks):
         kind=h.get('type')
         if kind=='changestate' and h.get('value','').isdigit():
             target=int(h['value'])
-            if not target or target not in picks or target==n or target>=1000: continue
-            if (n>=600)!=(target>=600): continue
+            if not n or not target or target not in picks or target==n or target>=1000: continue
+            if (picks.index(n)>=10)!=(picks.index(target)>=10): continue
             if 'helper(' in c or not re.search(r'\bmove(hit|contact)\b',c): continue
             for key in re.findall(r'command\s*=\s*"([abc])"',c):
                 edges['abc'.index(key)]=(picks.index(target)+1)*(-1 if 'movecontact' in c else 1)

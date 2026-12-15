@@ -33,8 +33,8 @@ int main(void) {
                 for(int h=0;h<num;h++) {
                     int l=word(),t=word(),r=word(),b=word();
                     f->attack[0]=(Rect){l,t,r,b};
-                    int mask=p->motion.mask[k];
-                    if(mask && (j>=30 || !(mask&(1u<<j)))) continue;
+                    unsigned mask=p->motion.mask[k];
+                    if(mask && (j<31 && !(mask&((1u<<(j+1))-1)))) continue;
                     active++;
                     for(int d=-1;d<=1;d+=2) {
                         int recoil=0;

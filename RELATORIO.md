@@ -1,3 +1,37 @@
+# Mugen Battle Clímax 0.15 | NMBC00015
+
+## Instalação e Super Slim
+
+✔️ Reutilizei os arquivos da distribuição fornecida, PSL1GHT, compilador PPU, zlib, stb, ferramentas de PKG, RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL, Xvfb, PulseAudio e FFmpeg. Reconverti lutadores, áudio e efeitos. Compilei com `bash ps3/build.sh --reuse`. O ZIP contém release, fontes, testes, amostras de desempenho e instruções em ps3/README.md.
+
+O instalador sem interface registrou sucesso, avisou sobre 50.356 bytes e abortou ao encerrar. Conferi a origem no [código do RPCS3](https://github.com/RPCS3/rpcs3/blob/master/rpcs3/Crypto/unpkg.cpp). O progresso compara bytes gravados com o tamanho da seção de dados inteira. As 896 entradas, nomes e alinhamentos explicam exatamente a diferença. O teste ps3/check_install.py confirmou 894 arquivos idênticos por SHA-256, mais um diretório e o EBOOT.BIN finalizado. Para o executável foram conferidos formato, tamanho e inicialização. Mantive o empacotador original após uma experiência com metadados que não alterou o aviso.
+
+🟡 O mesmo pacote iniciou e chegou à luta nas duas resoluções. Não houve teste em console físico. Se o Super Slim com suporte a homebrew voltar ao XMB, o diagnóstico desta versão fica em /dev_hdd0/game/NMBC00015/USRDIR/startup.txt caso o processo consiga gravar o arquivo.
+
+## Combate
+
+✔️ Importei as animações de caminhada, salto e defesa dos nove gigantes recuperados e o impulso vertical indicado no estado 3440 quando disponível. A CPU consulta as caixas dos ataques 3430 e 3432 para escolher golpes ao alcance do alvo. Shukaku, Saiken e Gedo Mazou acertaram com Quadrado nas simulações. O teste agora inclui golpes isolados dos gigantes até 680 unidades. Isso amplia a cobertura em relação à 0.14. Chomei ainda não acertou o alvo parado. Seu ataque 3432 invoca a entidade 34370, que precisa de movimento, imagem e colisão independentes. A câmera ainda pode cortar parte dos gigantes. A defesa não implementa integralmente ReversalDef.
+
+✔️ A leitura de comandos aéreos agora aceita outras numerações de estado. Yamato conectou três golpes e Hinata dois. Fuu pode iniciar no ar com Quadrado ou Triângulo. Um HitDef ativado antes do aparecimento da caixa permanece válido até o acerto ou a próxima ativação. O teste nativo encontrou pelo menos um acerto aéreo em 119 entradas, dois em 110 e três em 74. As 17 rotas de troca de lado continuam conectando. O teste cobre mais tempos de entrada e botões que na 0.14.
+
+🟡 Sete comandos ganharam preparação seguida do estado de impacto. Usei transições com tempo fixo ou fim de animação. O custo vem do comando inicial e a tabela mostra o estado de impacto. Alguns efeitos e sons da preparação ainda não são reproduzidos. Há 51 especiais e 42 supers importados. Contra Madara parado, 48 especiais e 42 supers acertaram ao menos uma vez. Os especiais de Kisame, Haku e Tobi não conectaram nesse teste. As tabelas [COMBOS.md](COMBOS.md) e [GOLPES.md](GOLPES.md) detalham os resultados por personagem.
+
+✔️ Passaram os testes de menu, lógica, transições, recursos e câmera. Foram conferidos 1.158 espaços de golpes, 3.502 pares de limites espelhados, 3.428 referências de áudio, 959 efeitos e 6.960 posições de câmera nas 29 arenas.
+
+❌ A execução completa de CMD e CNS permanece pendente. Os próximos pontos são entidades auxiliares, projéteis, movimentos condicionais e validação de cada rota contra adversários em movimento. As regras de combate ainda são parciais.
+
+## Desempenho no RPCS3
+
+O desenho reaproveita linhas repetidas do panorama, elimina pixels fora da tela antes dos laços internos e grava áreas opacas sem mistura de cores. A renderização interna continua em 720p com ampliação pelo RSX para 1080p.
+
+- Em 720p, Shukaku contra Madara sem gravação, 15 amostras variaram de 55,76 a 60,38 FPS com mediana de 59,94.
+- O vídeo de 40 segundos em 1080p mostra menu, seleção e luta com áudio e legendas de FPS. A captura a 30 quadros por segundo é independente da taxa indicada pelo emulador. Entre 18 e 40 segundos, 22 amostras variaram de 30,87 a 49,34 FPS com mediana de 41,55. A 0.14 marcou 42,17 na mesma janela. Não houve ganho mensurável nessa comparação.
+- Em 1080p sem gravação, repetindo a seleção do vídeo, 22 amostras variaram de 47,79 a 60,15 FPS com mediana de 58,52.
+
+As amostras vêm do título da janela uma vez por segundo. Os combates variam entre execuções. A meta de 60 FPS constantes ainda não foi demonstrada.
+
+---
+
 # Mugen Battle Clímax 0.14 | NMBC00014
 
 ## XMB e instalação

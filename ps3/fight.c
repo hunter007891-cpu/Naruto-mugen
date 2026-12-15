@@ -189,7 +189,11 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
-    if(p->y<0 && (key&(OK|RANDOM|HELP)) && strike(p,10)) return;
+    if(p->y<0 && (key&(OK|RANDOM|HELP))) {
+        // Fuu has distinct aerial starters on B and C.
+        int k=!p->count[AIR1]?(key&RANDOM?11:key&HELP?12:10):10;
+        if(strike(p,k)) return;
+    }
     if(!p->y && !p->vy) {
         int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
         if(strike(p,k)) return;
@@ -221,8 +225,9 @@ static int contact(Actor *p,Actor *q,int *recoil) {
     unsigned mask=p->motion.mask[k];
     if(mask) {
         int element=p->index-p->first[p->state];
-        if(element<0 || element>=30 || !(mask&1u<<element)) return 0;
-        if(!p->age) p->spent=0;
+        // A HitDef remains armed after its trigger, until it hits or is replaced.
+        if(element<0 || (element<31 && !(mask&((1u<<(element+1))-1)))) return 0;
+        if(!p->age && element<31 && (mask&(1u<<element))) p->spent=0;
     }
     if(p->spent) return 0;
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
@@ -309,6 +314,22 @@ static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,i
         *held=a->tactic;
         if(a->y<0 && gap<95 && abs(a->y-b->y)<180 && a->vy>=0) *key=OK;
         return;
+    }
+    // A giant's high swipe can miss a standing opponent at point blank.
+    // Choose a reachable AIR box, without extending it or moving the target.
+    if(a->motion.attack[0]==3430 && gap<600) {
+        Frame *target=b->frames+b->index;
+        for(int state=LIGHT;state<=HEAVY;state++)
+        for(int j=0;j<a->count[state];j++) {
+            Frame *f=a->frames+a->first[state]+j;
+            for(int u=0;u<f->na;u++) for(int v=0;v<target->nh;v++) {
+                Rect r=world(a,f->attack[u]),h=world(b,target->hurt[v]);
+                if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
+                    *key=state==LIGHT?OK:RANDOM;
+                    return;
+                }
+            }
+        }
     }
     if(a->hold && !(a->tactic==forward && gap<18) && !(a->tactic==back && room<100)) {
         a->hold--;

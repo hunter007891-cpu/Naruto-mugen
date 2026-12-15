@@ -65,6 +65,38 @@ int main(void) {
                 assert(a->x>=0 && a->x<=1280 && a->index<36*ACTIONS);
             }
         }
+        if(a->motion.attack[0]==3430) {
+            for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=680;gap+=20)
+            for(int button=0;button<2;button++) {
+                reset(dir,gap);
+                for(int t=0;t<100;t++) {
+                    update(&m,(int[]){t?0:button?RANDOM:OK,0},held);
+                    if(a->combo>best[button]) best[button]=a->combo;
+                }
+            }
+        }
+        // Try alternate air starters and later jump inputs.
+        for(int button=0;button<3;button++) for(int delay=1;delay<=33;delay+=4)
+        for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35) {
+            reset(dir,gap);
+            int key=button==0?OK:button==1?RANDOM:HELP;
+            for(int t=0;t<130;t++) {
+                int k=t==0?UP:t==delay && a->y<0?key:0;
+                if(a->spent && game.hitstop && !a->buffered) k=key;
+                update(&m,(int[]){k,0},held);
+                if(a->combo>best[3]) best[3]=a->combo;
+            }
+        }
+        int powerHits[2]={0};
+        for(int kind=0;kind<2;kind++) if(a->count[SPECIAL+kind])
+        for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=680;gap+=40) {
+            reset(dir,gap);
+            for(int t=0;t<240;t++) {
+                update(&m,(int[]){t?0:kind?NEXT:PREV,0},held);
+                if(!t) assert(a->state==SPECIAL+kind);
+                if(a->combo>powerHits[kind]) powerHits[kind]=a->combo;
+            }
+        }
         // Try alternative starters and mixed follow-ups for back attacks.
         for(int start=0;start<5 && !flipped;start++)
         for(int seq=0;seq<27 && !flipped;seq++)
@@ -81,6 +113,6 @@ int main(void) {
                 if(a->warped && a->spent && a->dir!=1 && a->combo>=2) flipped=1;
             }
         }
-        printf("%d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped);
+        printf("%d %d %d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped,powerHits[0],powerHits[1]);
     }
 }

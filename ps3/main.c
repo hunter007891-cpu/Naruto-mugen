@@ -43,7 +43,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.14 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.15 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }

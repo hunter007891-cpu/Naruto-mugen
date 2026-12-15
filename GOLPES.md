@@ -1,11 +1,11 @@
-# Golpes da versão 0.14
+# Golpes da versão 0.15
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | L1 | R1 | L2 |
 |---|---|---|---|---|---|---|---|
-| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 18100 (2500) | 10 |
-| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 18100 (2500) | 10 |
+| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17501 (1000) | 18100 (2500) | 10 |
+| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17501 (1000) | 18100 (2500) | 10 |
 | G6_Naruto | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 |
 | naruto_1_cola | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 |
 | G6_Naruto_4_Tails | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 |
@@ -45,7 +45,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Choji | 200 → 205 ⇒ 210 | 210 | 205 | 300 | 1500 (1000) | 2900 (2000) | 10 |
 | G6_Kiba | 200 → 210 | 210 | 300 | 400 | — | 3200 (3000) | 10 |
 | G6_Hinata | 300 → 301 ⇒ 302 | 310 | 301 | 302 | — | 576 (2000) | — |
-| G6_Shino | 200 → 210 ⇒ 320 | 210 | 320 | 400 | — | 3200 (3000) | 10 |
+| G6_Shino | 200 → 210 ⇒ 320 | 210 | 320 | 400 | 1510 (1000) | 3200 (3000) | 10 |
 | G6_Gaara | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 |
 | G6_Temari | 200 → 210 | 210 | 300 | — | 1100 (1000) | — | 10 |
 | G6_Kankuro | 205 | 215 | — | — | — | — | 10 |
@@ -72,7 +72,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | J'War Orochimaru | 200 ⇒ 201 ⇒ 202 | 210 | 201 | 202 | — | — | — |
 | G6_Juugo | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1500 (1500) | 3000 (2000) | 10 |
 | G6_Karin | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | 1000 (1000) | — | 10 |
-| G6_Suigetsu | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | — | 10 |
+| G6_Suigetsu | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | 1150 (1000) | — | 10 |
 | G6_Itachi | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
 | G6_Kisame | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1300 (1500) | — | 10 |
 | G6_Deidara | 200 → 210 | 210 | 400 | — | — | — | 10 |
@@ -87,14 +87,14 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Chiyo_Baa | 200 → 205 ⇒ 210 | 210 | 205 | — | — | — | 10 |
 | Kimimaro | 200 | 210 | 220 | 300 | 1800 (500) | 1500 (2000) | 10 |
 | G6_Zabuza | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | — | 10 |
-| G6_Haku | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 3200 (3000) | 10 |
+| G6_Haku | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1301 (1000) | 3200 (3000) | 10 |
 | G6_Deidara_Edo | 200 → 210 | 210 | 400 | — | — | — | 10 |
 | Nagato | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
 | G6_Itachi_Edo | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
 | G6_Danzo | 200 → 210 ⇒ 220 ⇒ 230 | 210 | 220 | 230 | — | — | 10 |
 | Obito_Zetsu | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 |
 | G6_MaskedMan | 200 ⇒ 210 | 210 | 300 | 400 | — | — | 10 |
-| G6_Tobi | 200 → 205 ⇒ 210 ⇒ 220 | 210 | 205 | 220 | — | — | 10 |
+| G6_Tobi | 200 → 205 ⇒ 210 ⇒ 220 | 210 | 205 | 220 | 1101 (1000) | — | 10 |
 | G6_Tobi_War | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 |
 | G6_Obito | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 |
 | G6_Obito_Rikudou | 200 → 210 → 220 | 210 | 220 | 300 | — | — | 10 |
@@ -122,7 +122,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Chocho | 200 → 205 ⇒ 210 | 210 | 205 | 300 | 1000 (1000) | — | 10 |
 | inojin | 200 → 210 → 220 | 210 | 220 | 300 | 1800 (1500) | — | 10 |
 | Hagoromo_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | 3200 (2000) | 10 |
-| hamura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
+| hamura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | 3001 (2500) | 10 |
 | Ashura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
 | Indra | 200 → 210 | 210 | 300 | 400 | — | 3400 (2500) | 10 |
 | Ba'Ootsutsuki-Momoshiki'J-NSSNT | 200 | 210 | 300 | 220 | — | — | — |

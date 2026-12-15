@@ -417,9 +417,12 @@ static void camera(int reset,int stage,int shake) {
         int u=(bg.x-640-game.stage.left)*1000+(x-640)*1000000/bg.zoom;
         column[x]=clamp((int)((int64_t)u*AW/(game.stage.width*1000)),0,AW-1);
     }
+    const Pixel *previous=NULL;
     for(int y=0;y<H;y++) {
-        Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,clamp(y-shake,0,H-1)),bg.lo,bg.hi-1)];
-        for(int x=0;x<W;x++) screen[y][x]=row[column[x]];
+        const Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,clamp(y-shake,0,H-1)),bg.lo,bg.hi-1)];
+        if(row==previous) memcpy(screen[y],screen[y-1],sizeof screen[y]);
+        else for(int x=0;x<W;x++) screen[y][x]=row[column[x]];
+        previous=row;
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
@@ -428,19 +431,30 @@ static void draw_actor(Actor *p) {
     int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
     int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*sx/1000;
     int top=ground+(p->y*zoom+r->y*sy)/1000;
+    if(left>=W || top>=H || left+r->w*sx/1000<=0 || top+r->h*sy/1000<=0) return;
     const Pixel *pixels=p->pixels+r->offset/4;
+    int mirror=(p->dir<0)^r->flip;
     for(int y=0;y<r->h;y++) {
         int y0=top+y*sy/1000,y1=top+(y+1)*sy/1000;
-        if(y1<=0 || y0>=H) continue;
+        if(y1<=0 || y0>=H || y0==y1) continue;
+        if(y0<0) y0=0;
+        if(y1>H) y1=H;
         for(int x=0;x<r->w;x++) {
-            Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
+            Pixel c=pixels[y*r->w+(mirror?r->w-1-x:x)];
             unsigned alpha=c&255;
             if(!alpha) continue;
             c>>=8;
             int x0=left+x*sx/1000,x1=left+(x+1)*sx/1000;
-            for(int dy=y0;dy<y1;dy++) if((unsigned)dy<H)
-                for(int dx=x0;dx<x1;dx++) if((unsigned)dx<W)
-                    screen[dy][dx]=blend(screen[dy][dx],c,alpha);
+            if(x0<0) x0=0;
+            if(x1>W) x1=W;
+            if(x0>=x1) continue;
+            if(alpha==255) {
+                for(int dy=y0;dy<y1;dy++)
+                    for(int dx=x0;dx<x1;dx++) screen[dy][dx]=c;
+            } else {
+                for(int dy=y0;dy<y1;dy++)
+                    for(int dx=x0;dx<x1;dx++) screen[dy][dx]=blend(screen[dy][dx],c,alpha);
+            }
         }
     }
 }
