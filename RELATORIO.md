@@ -1,3 +1,33 @@
+# Battle Climax 0.4 para PS3
+
+## ✔️ HUD, seleção e áudio
+
+A seleção inicia o combate ao confirmar a arena ou concluir a equipe nos modos com sorteio automático. Vida e tempo ficam em Opções. O rodapé de instruções e os painéis desenhados para a versão 0.3 foram retirados da luta.
+
+A versão 0.4 usa as posições da seção Lifebar de MugenClimax/fightHD.def, as imagens de fightHD.sff para vida, dano recente, energia, início e fim da luta, as fontes VPHD_Time e VPHD_Power e a fonte de nomes EVE_KOF.fnt. O acesso ao vídeo de referência do YouTube retornou HTTP 403. A referência usada foi o material fornecido no RAR.
+
+O conversor ps3/hud.py lê estados 200 e 210 dos CNS e procura os efeitos de movimento, contato e defesa nos bancos SND. Em Naruto Kid, os dois golpes indicam S5,6 para movimento, S1,6 para impacto e S4,1 para defesa. O som de confirmação do menu foi retirado dos impactos. Cada lutador ativo mantém seis clipes PCM mono de 16 kHz em memória, com duração máxima de meio segundo. A mistura no CellAudio usa o volume de efeitos. A captura contém os sinais de movimento e impacto, verificados por correlação com os clipes convertidos.
+
+## ✔️ Build e teste
+
+Reutilizei o ambiente PSL1GHT e RPCS3 descrito no histórico, sem instalar outro SDK. Extraí os arquivos CNS, SND, fontes e imagens adicionais com unrar. A conversão usa Python, NumPy e Pillow. A compilação PPU e o empacotamento geraram NMBC00004 com PARAM.SFO, ICON0.PNG padrão e USRDIR. Instruções em ps3/README.md. O ZIP inclui release, fontes, dependências de desenho e descompressão, hud.log e dados da captura. Os testes de ps3/check.sh passaram.
+
+O instalador headless do RPCS3 confirmou a instalação e avisou sobre 33.655 bytes no cálculo do tamanho total. Comparei os arquivos com a árvore de empacotamento. O EBOOT instalado tem 16 bytes zero adicionais ao fim e o restante é idêntico. Executei esse EBOOT no RPCS3 0.0.44-20769 com firmware 4.93, OpenGL e 720p. A gravação mostra Versus, seleção, TrainingField, luta entre Naruto Kid e Sasuke Kid e encerramento. O vídeo de 25 segundos inclui áudio e a leitura de FPS do emulador. Nas 25 amostras, a mediana foi 59,92 FPS e o intervalo foi de 53,79 a 60,31 FPS. A gravação usa 30 quadros por segundo.
+
+O PKG de 96.688.400 bytes foi baixado do GitHub e comparado com o arquivo local. SHA-256 do pacote
+
+`8c039b6653f6fac48c8c454b5c0380da63831bc05ef77f9507c014792578dd96`
+
+## 🟡 Limitações
+
+O HUD usa quadros estáticos dos avisos de início e fim. Faltam animações completas, retratos, pontuação e contagem de rounds. A energia usa poweradd simples. O tempo conserva a contagem do protótipo. Não houve alteração da lógica de golpes com base no vídeo. Dos 750 clipes previstos para 125 lutadores, 108 entradas sem referência resolvida usaram efeitos do banco de Naruto Kid, incluindo 68 movimentos, 20 impactos e 20 defesas. O teste gravado cobre uma dupla.
+
+## ❌ Próximos testes
+
+Validar o HUD contra a execução original, completar os eventos de PlaySnd e HitDef, resolver os nove personagens pendentes e testar a instalação e o desempenho no PS3 físico. As limitações anteriores de especiais, cenários e modos de equipe permanecem.
+
+---
+
 # Battle Climax 0.3 • protótipo de combate no PS3
 
 ## ✔️ Entrega e verificação
