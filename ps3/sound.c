@@ -10,7 +10,9 @@ static audioPortConfig port;
 static u32 number;
 static int enabled,idx,track=-1,playing=-1;
 static FILE *streams[3];
-static short effects[3][65536],samples[4096];
+static short effects[3][65536];
+static unsigned char samples[4096];
+static short linear[256];
 static unsigned length[3],pos,next,available;
 static int load_music(int i) {
     char path[120];
@@ -31,6 +33,11 @@ void sound_end(void) {
     }
 }
 int sound_init(void) {
+    for(int i=0;i<256;i++) {
+        int u=i^255;
+        int v=(((u&15)*8+132)<<((u>>4)&7))-132;
+        linear[i]=(u&128)?-v:v;
+    }
     for(int i=0;i<3;i++) {
         char path[120];
         snprintf(path,sizeof path,ROOT "sfx%d.pcm",i);
@@ -80,10 +87,10 @@ void sound_update(const Menu *m,int effect) {
         for(int i=0;i<256;i++) {
             if(next>=available) {
                 next=0;
-                available=2*fread(samples,2,4096,streams[track]);
-                if(!available) {rewind(streams[track]);samples[0]=0;available=2;}
+                available=2*fread(samples,1,4096,streams[track]);
+                if(!available) {rewind(streams[track]);samples[0]=255;available=2;}
             }
-            float value=samples[next++/2]*v[MUSIC];
+            float value=linear[samples[next++/2]]*v[MUSIC];
             if(playing>=0 && pos<length[playing]) value+=effects[playing][pos++]*v[EFFECT];
             if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
                 Actor *a=game.p+side;

@@ -5,23 +5,23 @@ cd /workspace/scratch
 export DISPLAY=${1:?Specify virtual display}
 export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
-win=$(xdotool search --name 'Battle Climax.*NMBC00005' | head -1)
+win=$(xdotool search --name 'Battle Climax.*NMBC00006' | head -1)
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size 1280x720 -i "$DISPLAY" \
     -thread_queue_size 256 -f pulse -i Game.monitor -c:v libx264 -threads 2 -preset ultrafast -pix_fmt yuv420p \
-    -c:a aac -b:a 160k -movflags +faststart menu05.mp4 &
+    -c:a aac -b:a 160k -movflags +faststart menu06.mp4 &
 record=$!
 start=$(date +%s%3N)
 trap 'kill -INT "$record" 2>/dev/null || true' EXIT
 (while kill -0 "$record" 2>/dev/null; do
     echo "$(( $(date +%s%3N) - start )) $(xdotool getwindowname "$win")"
     sleep 1
-done) >fps05.txt &
+done) >fps06.txt &
 sample=$!
-: > steps05.txt
+: > steps06.txt
 keys() {
     for key in "$@"; do
-        echo "$(( $(date +%s%3N) - start )) $key" >> steps05.txt
+        echo "$(( $(date +%s%3N) - start )) $key" >> steps06.txt
         xdotool key --delay 160 "$key"
         sleep .18
     done
@@ -30,10 +30,10 @@ pause() { sleep 1.05; }
 # Start in Arcade on the title screen.
 sleep 2
 keys Down; pause; keys x; sleep 2
-keys x; pause; keys x; pause
-keys Right Right Right Right; pause; keys x
+keys Left Left x; pause; keys r Left x; pause
+keys t t Right Right Right; pause; keys x
 sleep 1.45
-xdotool keydown Right; sleep .33; xdotool keyup Right
+xdotool keydown Right; sleep .65; xdotool keyup Right
 keys Up; sleep .65
 xdotool keydown c; sleep 1; xdotool keyup c
 keys z x z Right z x Right z z x z Right z x z z x

@@ -90,7 +90,17 @@ static void layer(const Pixel *src,int x,int y,int w,int h,int begin,int end) {
         }
     }
 }
+static Pixel cursorArt[3][50*29],timer[99*99],tiles[29][199*53];
 static void hud(void) {
+    layer(game.p[0].portrait,0,0,240,138,0,240);
+    layer(game.p[1].portrait,1040,0,240,138,0,240);
+    int tick=game.ticks%420;
+    int width=tick<300?99:abs(tick-360)*99/60;
+    for(int y=0;y<99;y++) for(int x=0;x<width;x++) {
+        Pixel c=timer[y*99+x*99/width];
+        Pixel *p=&screen[40+y][640-width/2+x];
+        *p=blend(*p,c>>8,c&255);
+    }
     layer(frameArt,0,0,1280,164,0,1280);
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
@@ -111,10 +121,10 @@ static void hud(void) {
         layer(p->name,i?1252-end:28,142,292,14,0,end);
     }
     int t=(game.time+59)/60;
-    if(!t) layer(digits[10],621,86,38,40,0,38);
+    if(!t) layer(digits[10],621,74,38,40,0,38);
     else {
         int n=t>=100?3:2;
-        for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+13*(n-1)-26*j,86,38,40,0,38);
+        for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+19*(n-1)-38*j,74,38,40,0,38);
     }
     if(game.over) announce(1,game.endTick);
     else if(game.paused) label(-1,345,WHITE,"PAUSA");
@@ -123,6 +133,12 @@ static void hud(void) {
 
 int init_view(void) {
     if(!load_hud()) return 0;
+    gzFile ui=gzopen(ROOT "ui.gz","rb");
+    if(!read_all(ui,cursorArt,sizeof cursorArt)||!read_all(ui,timer,sizeof timer)) return 0;
+    gzclose(ui);
+    ui=gzopen(ROOT "tiles.gz","rb");
+    if(!read_all(ui,tiles,sizeof tiles)) return 0;
+    gzclose(ui);
     intro=gzopen(ROOT "intro.bin","rb");
     reveal=gzopen(ROOT "reveal.bin","rb");
     sequence=intro;
@@ -196,11 +212,8 @@ static void label(int x,int y,Pixel c,const char *fmt,...) {
         }
     }
 }
-static void footer(const char *hint) {
-    box(0,676,W,44,INK);label(-1,684,WHITE,"%s",hint);
-}
 static void banner(const char *title) {
-    box(0,0,W,54,INK);box(0,51,W,3,GOLD);label(-1,10,GOLD,"%s",title);
+    label(-1,109,WHITE,"%s",title);
 }
 static void scroll(int index,int offset,int dy) {
     Sprite *s=art+index;
@@ -233,13 +246,6 @@ static void gear(int index,int cx,int angle,int period,int scale) {
         *dst=blend(*dst,p,p>>24);
     }
 }
-static void hints(const Menu *m, int player) {
-    const uint8_t *b=m->cfg.map[player];
-    char text[120];
-    snprintf(text,sizeof text,"%s  Confirmar     %s  Voltar     %s  Sortear     %s  Ajuda",
-            buttons[b[0]],buttons[b[1]],buttons[b[2]],buttons[b[3]]);
-    footer(text);
-}
 static void options(const Menu *m,int sound_ok) {
     const uint8_t *v=m->cfg.value;
     static const char *repeat[]={"Lenta","Normal","Rapida"};
@@ -253,43 +259,39 @@ static void options(const Menu *m,int sound_ok) {
     snprintf(values[VS_LIFE],20,"%d%%",v[VS_LIFE]*10+50);
     for(int i=MASTER;i<=EFFECT;i++) snprintf(values[i],20,"%d%%",5*v[i]);
     strcpy(values[REPEAT],repeat[v[REPEAT]]);
-    banner("OPCOES    /    SISTEMA E CONTROLES");
-    for(int i=0;i<=RETURN;i++) {
-        int x=34+613*(i/10),y=110+47*(i%10);
-        int selected=i==m->row;
-        box(x,y,597,43,selected?GOLD:PANEL);
-        label(x+12,y+6,selected?INK:WHITE,"%s",setting_names[i]);
-        if(i<MAP1) label(x+420,y+6,selected?INK:AQUA,"< %s >",values[i]);
-        else label(x+547,y+6,selected?INK:AQUA,">");
+    // Keep the authored OptionBG header and bottom caption visible.
+    int first=m->row<14?0:m->row-13;
+    for(int y=60;y<574;y++) for(int x=411;x<869;x++)
+        screen[y][x]=blend(screen[y][x],0,213);
+    for(int j=0;j<14;j++) {
+        int i=first+j,y=61+j*36;
+        if(i==m->row) box(411,y,458,34,0x451321);
+        label(420,y+2,WHITE,"%s",setting_names[i]);
+        if(i<MAP1) label(859-15*strlen(values[i]),y+2,WHITE,"%s",values[i]);
     }
-    box(34,593,1210,55,INK);
-    const char *hint=m->row<=LOSE?"Vida, tempo, velocidade e CPU aplicados na luta.":
-        "Use Salvar para manter os ajustes ao sair.";
-    if(!sound_ok && m->row>=SOUND && m->row<=EFFECT) hint="Saida de audio indisponivel";
-    if(m->status) hint=m->status==1?"Padroes restaurados":m->status==2?"Configuracao salva":
-        m->status==3?"Configuracao carregada":"Erro ao salvar ou carregar";
-    label(-1,604,AQUA,"%s",hint);
-    footer("Cima/Baixo  Navegar    Esquerda/Direita  Alterar    L2/R2  Coluna    O  Voltar");
+    if(m->status) label(-1,603,WHITE,"%s",m->status==1?"Padroes restaurados":m->status==2?"Configuracao salva":
+        m->status==3?"Configuracao carregada":"Erro ao salvar ou carregar");
+    else if(!sound_ok) label(-1,603,WHITE,"Saida de audio indisponivel");
 }
 static const char *types[]={"Individual","Simultaneo","Revezamento"};
 static const char *dummy[]={"Parado","Guarda","CPU","Controle 2"};
 static void rules(const Menu *m) {
-    banner(modes[m->mode]);box(220,190,840,318,INK);
+    box(411,60,458,514,0x13050b);banner(modes[m->mode]);
     if(m->mode==TRAINING || m->mode==WATCH) {
-        label(-1,243,AQUA,m->mode==TRAINING?"COMPORTAMENTO DO ADVERSARIO":"CPU  VS  CPU");
+        label(-1,243,AQUA,m->mode==TRAINING?"ADVERSARIO":"CPU  VS  CPU");
         if(m->mode==TRAINING) label(-1,350,GOLD,"<  %s  >",dummy[m->training]);
         else label(-1,350,GOLD,"<  Nivel CPU  %d  >",1+m->watch);
     } else {
         label(-1,222,AQUA,"FORMACAO DAS EQUIPES");
         for(int i=0;i<2;i++) {
-            box(251,294+i*72,778,54,m->row==i?GOLD:PANEL);
-            label(-1,306+i*72,m->row==i?INK:WHITE,"Equipe %d    < %-12s >     %d lutador(es)",
+            box(411,294+i*72,458,54,m->row==i?GOLD:PANEL);
+            label(-1,306+i*72,m->row==i?INK:WHITE,"%d   < %-12s >   x%d",
                   i+1,types[m->team[i]],member_count(m,i));
         }
     }
-    footer("Direcional  Alterar    L1/R1  Tamanho da equipe    X  Selecionar    O  Voltar");
 }
 static void selection(const Menu *m) {
+    layer(cursorArt[2],387+57*8,68+35*14,50,29,0,50);
     for(int i=0;i<2;i++) {
         if(m->screen==PICK && i>m->side) break;
         int active=m->screen==PICK && m->side==i;
@@ -303,44 +305,26 @@ static void selection(const Menu *m) {
                 memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
         }
         int x=391+57*(slot%9),y=72+35*(slot/9);
-        Pixel c=i?AQUA:GOLD;
-        box(x-4,y-4,51,4,c);box(x-4,y+21,51,4,c);
-        box(x-4,y,4,21,c);box(x+43,y,4,21,c);
-        if(n>1 || member_count(m,i)>1) {
-            box(10+899*i,529,361,143,INK);
-            for(int j=0;j<n;j++) label(16+899*i,534+j*33,c,"%d %.20s",j+1,names[m->picks[i][j]]);
-        }
+        layer(cursorArt[i],x-4,y-4,50,29,0,50);
     }
-    char msg[90];
-    if(m->screen==PICK) {
-        snprintf(msg,sizeof msg,"%s   /   EQUIPE %d   /   %d DE %d    -    %.30s",modes[m->mode],
-                 1+m->side,1+m->filled[m->side],member_count(m,m->side),names[m->cursor[m->side]]);
-        if(playable(m->cursor[m->side])) hints(m,control_owner(m));
-        else footer("Animacao indisponivel. Escolha outro lutador.");
-    } else if(m->screen==STAGE) {
-        snprintf(msg,sizeof msg,"%s   /   ARENA   %02d DE 29",modes[m->mode],m->stage+1);
-        footer("Direcional  Arena    Quadrado  Sortear    X  Confirmar    O  Voltar");
-    } else return;
-    if(m->status<0 && m->screen==STAGE) footer("Falha ao carregar a luta. O  Voltar");
-    banner(msg);
-    if(m->screen!=PICK) {
-        box(375,602,530,61,INK);label(-1,617,GOLD,"< %.30s >",stages[m->stage]);
-    }
+    if(m->screen==STAGE) layer(tiles[m->stage],545,647,199,53,0,199);
+    if(m->screen==PICK && !playable(m->cursor[m->side]))
+        label(-1,653,WHITE,"Indisponivel");
+    if(m->status<0 && m->screen==STAGE) label(-1,608,WHITE,"Falha ao carregar a luta");
 }
 static void controls(const Menu *m,const int *pads) {
     const char *actions[]={"Confirmar","Cancelar","Sortear","Ajuda","Anterior","Proximo","Salto -","Salto +"};
-    box(237,93,806,534,INK);
+    box(237,93,806,534,0x13050b);
     if(m->screen==MAPPING) {
-        banner("MAPEAMENTO   /   ESQUERDA E DIREITA TROCAM DOIS BOTOES");
+
         label(-1,114,AQUA,"CONTROLE %d",1+m->player);
         for(int i=0;i<8;i++) {
             box(263,165+i*52,754,48,i==m->row?GOLD:PANEL);
             label(303,174+i*52,m->row==i?INK:WHITE,"%-28s < %-10s >",actions[i],
                   buttons[m->cfg.map[m->player][i]]);
         }
-        footer("Cima/Baixo  Acao    Esquerda/Direita  Botao    Start  Voltar");
     } else if(m->screen==TEST_PAD) {
-        banner("TESTE DOS DOIS CONTROLES");
+
         const char *keys[]={"Cima","Baixo","Esq","Dir","X","O","Quadrado","Triangulo",
                             "L1","R1","L2","R2","Start","Select","L3","R3"};
         for(int i=0;i<2;i++) {
@@ -352,50 +336,92 @@ static void controls(const Menu *m,const int *pads) {
                 label(x+10,y+8,active?INK:WHITE,"%s",keys[k]);
             }
         }
-        footer("Pressione os botoes    Select  Voltar");
     } else {
         banner("COMANDOS   /   MENU");
         for(int i=0;i<8;i++)
-            label(265,127+i*51,WHITE,"%-15s   P1 %-10s    P2 %-10s",actions[i],
+            label(265,153+i*48,WHITE,"%-15s   P1 %-10s    P2 %-10s",actions[i],
                 buttons[m->cfg.map[0][i]],buttons[m->cfg.map[1][i]]);
         label(-1,536,GOLD,"Select  Opcoes      Start  Confirmar");
         label(-1,575,AQUA,"L3  Som      R3  Animacoes");
-        footer("Qualquer botao para voltar");
+    }
+}
+enum { AW=1920, AH=1080 };
+static Pixel panorama[AH][AW];
+static int zoom,center,ground;
+static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
+static int project(int x) {return 640+(x-center)*zoom/1000;}
+static void camera(int reset) {
+    const int x0=game.p[0].x,x1=game.p[1].x;
+    int distance=abs(x1-x0);
+    int tension=clamp(game.stage.tension,0,320);
+    int target=clamp((W-2*tension)*1000/(distance+1),game.stage.minZoom,game.stage.maxZoom);
+    int fit=(W*1000+game.stage.width-1)/game.stage.width;
+    int fitY=(H*1000+game.stage.height-1)/game.stage.height;
+    if(fitY>fit) fit=fitY;
+    if(target<fit) target=fit;
+    int follow=clamp(game.stage.follow,0,1000);
+    int highest=game.p[0].y<game.p[1].y?game.p[0].y:game.p[1].y;
+    int rise=clamp(-highest-game.stage.threshold,0,720);
+    int wantFloor=game.floor+rise*follow/1000;
+    int wantX=640+clamp((x0+x1)/2-640,game.stage.minX,game.stage.maxX);
+    int lastZ=zoom,lastX=center,lastY=ground;
+    if(reset) {zoom=target;center=wantX;ground=wantFloor;}
+    else if(!game.paused) {
+        zoom+=clamp(target-zoom,-12,12);
+        center+=clamp(wantX-center,-8,8);
+        ground+=clamp(wantFloor-ground,-8,8);
+    }
+    int half=640000/zoom;
+    center=clamp(center,640+game.stage.left+half,640+game.stage.left+game.stage.width-half);
+    ground=clamp(ground,H-(game.stage.top+game.stage.height)*zoom/1000,-game.stage.top*zoom/1000);
+    if(!reset && lastZ==zoom && lastX==center && lastY==ground) return;
+    int column[W];
+    for(int x=0;x<W;x++) {
+        int u=(center-640-game.stage.left)*1000+(x-640)*1000000/zoom;
+        column[x]=clamp((int)((int64_t)u*AW/(game.stage.width*1000)),0,AW-1);
+    }
+    for(int y=0;y<H;y++) {
+        int v=(y-ground)*1000000/zoom-game.stage.top*1000;
+        Pixel *row=panorama[clamp((int)((int64_t)v*AH/(game.stage.height*1000)),0,AH-1)];
+        for(int x=0;x<W;x++) background[y][x]=row[column[x]];
     }
 }
 static void draw_actor(Actor *p) {
     Frame *r=p->frames+p->index;
-    int s=p->scale;
-    int left=p->x+(p->dir>0?r->x:-r->x-r->w)*s;
-    int top=game.floor+p->y+r->y*s;
+    int s=4*zoom;
+    int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*s/1000;
+    int top=ground+(p->y*zoom+r->y*s)/1000;
     const Pixel *pixels=p->pixels+r->offset/4;
-    for(int y=0;y<r->h;y++) for(int x=0;x<r->w;x++) {
-        Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
-        unsigned alpha=c&255;
-        if(!alpha) continue;
-        c=p->flash>5?WHITE:c>>8;
-        for(int i=0;i<s;i++) {
-            int dy=top+y*s+i;
-            if((unsigned)dy>=H) continue;
-            for(int j=0;j<s;j++) {
-                int dx=left+x*s+j;
-                if((unsigned)dx<W) screen[dy][dx]=blend(screen[dy][dx],c,alpha);
-            }
+    for(int y=0;y<r->h;y++) {
+        int y0=top+y*s/1000,y1=top+(y+1)*s/1000;
+        if(y1<=0 || y0>=H) continue;
+        for(int x=0;x<r->w;x++) {
+            Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
+            unsigned alpha=c&255;
+            if(!alpha) continue;
+            c=p->flash>5?WHITE:c>>8;
+            int x0=left+x*s/1000,x1=left+(x+1)*s/1000;
+            for(int dy=y0;dy<y1;dy++) if((unsigned)dy<H)
+                for(int dx=x0;dx<x1;dx++) if((unsigned)dx<W)
+                    screen[dy][dx]=blend(screen[dy][dx],c,alpha);
         }
     }
 }
 static void battle(const Menu *m) {
-    if(cached!=20+m->stage) {
+    int changed=cached!=20+m->stage;
+    if(changed) {
         char file[128];
         snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
-        if(!photo(file,&background[0][0],W,H)) memset(background,0,sizeof background);
+        if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
         cached=20+m->stage;
     }
+    camera(changed || !game.ticks);
     memcpy(screen,background,sizeof background);
     for(int i=0;i<2;i++) {
+        int x=project(game.p[i].x);
         for(int j=-7;j<=7;j++) for(int k=-60;k<=60;k++)
-            if(k*k+70*j*j<3600) {
-                Pixel *pixel=&screen[game.floor+j][game.p[i].x+k];
+            if(k*k+70*j*j<3600 && (unsigned)(ground+j)<H && (unsigned)(x+k)<W) {
+                Pixel *pixel=&screen[ground+j][x+k];
                 *pixel=blend(*pixel,INK,123);
             }
     }
@@ -429,10 +455,10 @@ void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok)
     case HOME:
         scroll(0,t*13/10,0);scroll(1,t*8/10,0);scroll(2,t,0);scroll(3,t*11/10,0);
         scroll(0,t*7/10,330);scroll(1,t*95/100,330);scroll(4,-t,0);
-        hints(m,0);
+
         break;
     case EXIT_CONFIRM:
-        box(270,247,740,213,INK);label(-1,288,GOLD,"SAIR DO JOGO?");
+        box(270,247,740,213,0x13050b);label(-1,288,GOLD,"SAIR DO JOGO?");
         label(-1,369,WHITE,"X  Confirmar      O  Cancelar");break;
     case SETTINGS:options(m,sound_ok);break;
     case RULES:rules(m);break;

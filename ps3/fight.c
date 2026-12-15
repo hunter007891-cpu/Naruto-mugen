@@ -54,7 +54,19 @@ static void action(Actor *p,int state) {
 static int enter(Menu *m,int i,int slot) {
     Actor *p=game.p+i;
     if(!load(p,m->picks[i][slot])) return 0;
-    p->slot=slot;p->x=i?860:420;p->dir=i?-1:1;
+    char path[128];
+    snprintf(path,sizeof path,ROOT "h%d.gz",m->picks[i][slot]);
+    gzFile f=gzopen(path,"rb");
+    if(!f) return 0;
+    int ok=1;
+    for(int y=0;y<138;y++) {
+        uint32_t row[480];
+        if(gzread(f,row,sizeof row)!=sizeof row) {ok=0; break;}
+        memcpy(p->portrait+240*y,row+(i?0:240),240*4);
+    }
+    gzclose(f);
+    if(!ok) return 0;
+    p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->cue=p->power=0;p->trail=p->hp=game.life;p->y=p->vy=p->flash=0;
     action(p,IDLE);
     return 1;
@@ -64,7 +76,10 @@ int begin_fight(Menu *m,int second) {
     snprintf(path,sizeof path,ROOT "y%d",m->stage);
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
-    int ok=fread(&game.floor,4,1,f)==1;
+    int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
+    game.floor=game.stage.floor;
+    game.ticks=0;
+    if(game.stage.width<=0||game.stage.height<=0||game.stage.maxZoom<=0) ok=0;
     fclose(f);
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
@@ -187,6 +202,7 @@ int step_fight(Menu *m,int k1,int k2,int *held) {
     }
     if((k1|k2)&START) game.paused^=1;
     if(game.paused) return -1;
+    game.ticks++;
     game.clock+=11+m->cfg.value[SPEED];
     int effect=-1;
     while(game.clock>=20 && !game.over) {

@@ -1,3 +1,34 @@
+# Battle Climax 0.6 • câmera e interface
+
+## ✔️ Referência e teste no RPCS3
+
+Baixei o vídeo fornecido no Drive, de 640×360 e aproximadamente 542 segundos. Comparei o menu, as opções, a seleção e o combate, em especial a abertura a 1 min 42 s. A captura Abertura.png é um quadro da execução do PKG, reduzido à resolução da referência. O vídeo do Drive não está incluído na distribuição.
+
+A partida gravada usa Naruto Kurama Mode e Madara na arena Madara vs 5 Kage. O DEF define início em −450 e +450, zoom máximo de 0,7 e piso em 600. Em 640×360, isso projeta os eixos iniciais aproximadamente em 162 e 478, com piso em 300. As posições visuais ficaram próximas da referência. As poses, os efeitos dourados, as fontes e a transparência ainda diferem.
+
+## ✔️ Mudanças
+
+- Retirei as faixas de instrução e identificação acrescentadas sobre o menu e a seleção. O título e os textos já presentes na arte do MUGEN permanecem. A seleção usa os cursores do systemHD.sff e 29 miniaturas de VP_MBCStage.sff. Os ajustes em português rolam dentro da moldura de opções original. Ajuda, remapeamento e formação de equipes continuam adaptações do port.
+- O HUD usa os retratos 9000,95 dos 125 lutadores disponíveis, os nomes displayname dos DEF e o círculo animado do relógio. Mantive o HUD de combate original, interpretando o pedido de remoção como referente aos painéis adicionados pelo port.
+- A nova exportação compõe uma área maior do cenário. Exportei 29 panoramas de 1920×1080 com os parâmetros de câmera. Corrigi o tratamento de HiRes em Konoha Destroyed e 5 Kages Meeting. A câmera segue os eixos dos personagens e leva em conta limites, distância, tensão e saltos. A PPU reutiliza o fundo projetado enquanto a câmera não muda. O RSX recebe a imagem final de 1280×720.
+- O conversor verifica estados auxiliares referenciados por Helper e eventos PlaySnd declarados após HitDef. Resolveu mais 14 entradas. Nos 750 eventos avaliados, 711 contêm áudio, três têm silêncio explícito e 36 continuam sem som por falta de uma correspondência segura. Faltam 10 movimentos, 12 acertos e 14 bloqueios. Detalhes em hud06.log. As músicas usam G.711 µ-law mono de 24 kHz com perdas para manter o pacote em um único arquivo.
+
+## 🟡 Resultados e limitações
+
+O código-fonte do motor original não está disponível nos arquivos utilizados. Usei o vídeo para comparação visual. O cálculo da câmera é uma aproximação baseada nos DEF. O motor de combate próprio já presente na versão 0.5 permanece. Não extraí lógica de combate do vídeo. Ajustei posições iniciais e escala visual. A escala de colisão herdada pode diferir da escala de desenho. Persistem limitações de física, comandos, IA, personagens, especiais e equipes. Cenários continuam com camadas estáticas. A câmera é limitada à arte exportada e não há parallax completo. O enquadramento e o chão ainda precisam de revisão individual.
+
+Reutilizei PSL1GHT, zlib, stb_image, Python 3.12, Pillow, NumPy, FFmpeg e RPCS3 conforme histórico. O pacote NMBC00006 inclui PARAM.SFO, ICON0.PNG padrão e EBOOT.BIN. O instalador confirmou sucesso e apontou uma diferença contábil de 40.693 bytes. Os recursos instalados conferem. O EBOOT contém os mesmos bytes mais 32 zeros ao fim. O download do GitHub conferiu byte a byte com o pacote de 88.922.400 bytes usado no teste.
+
+SHA-256 do PKG `361e0cb06968921bfd5d12cff69c03e5232e2fbe2aed43bf49f5234927e3c601`
+
+Os testes ps3/check.sh e ps3/check_assets.py passaram. O segundo verificou os 29 conjuntos de câmera, imagens e miniaturas, 125 retratos e tamanhos de clipes. O teste de abertura de todos os mapas na versão 0.4 não valida a nova câmera em cada arena. Nesta build, testei o menu, as opções, a seleção e a luta em Madara vs 5 Kage no RPCS3 0.0.44-20769 com OpenGL e firmware 4.93. A captura a 30 FPS inclui som e as leituras do emulador adicionadas na edição. Em 28 amostras, a mediana foi 59,56 FPS e o intervalo foi de 28,77 a 60,67 FPS. O mínimo ocorreu perto de 23,5 s. Não houve teste em console físico.
+
+## ❌ Próximas verificações
+
+Comparar os demais mapas com as respectivas execuções originais, completar as camadas móveis e as referências sonoras, verificar escala de colisões e investigar as quedas de desempenho. A reprodução exata do motor exige uma implementação compatível comprovada ou acesso ao código original. Instruções de compilação em ps3/README.md.
+
+---
+
 # Battle Climax 0.5 • HUD e áudio
 
 ## ✔️ Teste dos mapas da versão 0.4

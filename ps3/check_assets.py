@@ -1,0 +1,33 @@
+"""Check converted UI, viewport limits, player assets and audio lengths."""
+from pathlib import Path
+import gzip
+import struct
+import sys
+from PIL import Image
+
+d=Path(sys.argv[1])
+assert len(gzip.decompress((d/'tiles.gz').read_bytes()))==199*53*29*4
+assert len(gzip.decompress((d/'ui.gz').read_bytes()))==(50*29*3+99*99)*4
+for i in range(29):
+    with Image.open(d/f's{i}.jpg') as a:
+        a.load()
+        assert a.size==(1920,1080)
+    floor,left,width,top,height,lo,hi,x0,x1,follow,threshold,tension,p1,p2=struct.unpack('>14i',(d/f'y{i}').read_bytes())
+    assert 0<floor<720 and width>=1280 and height>=720 and 0<lo<=hi
+    assert x0<=0<=x1 and -640<p1<0<p2<640
+    if i==13: assert (floor,hi,p1,p2)==(600,700,-450,450)
+ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
+assert len(ids)==125
+clips=0
+for i in ids:
+    assert len(gzip.decompress((d/f'h{i}.gz').read_bytes()))==480*138*4
+    with gzip.open(d/f'a{i}.gz') as f:
+        f.read(292*14*4)
+        for _ in range(2):
+            f.read(4)
+            for j in range(3):
+                n=struct.unpack('>I',f.read(4))[0]
+                assert n<=8000 and len(f.read(n*2))==n*2
+                clips+=bool(n)
+        assert not f.read()
+print('29 stages, 125 portraits,',clips,'nonempty audio clips')

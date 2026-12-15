@@ -70,11 +70,11 @@ def sequences(d,s,f):
 
 
 def sounds(body,snd,common):
-    # PlaySnd before HitDef. Ignore unrelated controller values and group 0 voices.
+    # PlaySnd can follow HitDef in the file. Ignore unrelated controller values and group 0 voices.
     blocks=re.split(r'(?m)^\s*\[state\b',body)
     swings=[]
     for b in blocks:
-        if re.search(r'(?m)^\s*type\s*=\s*hitdef\b',b): break
+
         if not re.search(r'(?m)^\s*type\s*=\s*playsnd\b',b): continue
         for src,g,n in re.findall(r'(?m)^\s*value\s*=\s*([sf]?)\s*(\d+)\s*,\s*(\d+)',b):
             if g=='0' and src!='f': continue
@@ -93,7 +93,7 @@ def export(root,out,slots):
     d=root/'data/MugenClimax'
     s=SFF(d/'fightHD.sff')
     bg=Image.new('RGBA',(1280,164))
-    for key in [(11,1),(11,0),(11,2)]:
+    for key in [(11,0),(11,2)]:
         im,x,y=s.sprite(key)
         bg.alpha_composite(im,(640-x,89-y) if key==(11,1) else (-x,-y))
     with gzip.open(out/'hud.gz','wb') as f:
@@ -122,6 +122,11 @@ def export(root,out,slots):
         if not (out/f'p{i}.gz').exists(): continue
         folder=root/'chars'/line.split('\t')[1]
         name=names[64*i:64*i+64].split(b'\0')[0].decode().upper()
+        for definition in sorted(folder.glob('*.[dD][eE][fF]')):
+            match=re.search(r'(?im)^\s*displayname\s*=\s*"([^"]+)"',definition.read_text('latin1'))
+            if match:
+                name=match[1].upper()
+                break
         text=Image.new('RGBA',(1800,70))
         x=0
         for c in name:
@@ -149,7 +154,16 @@ def export(root,out,slots):
                         break
                 power=re.search(r'(?m)^\s*poweradd\s*=\s*(\d+)',body)
                 f.write(struct.pack('>I',min(int(power[1]),1000) if power else 0))
-                for field,sound in zip(('swing','hit','guard'),sounds(body,snd,common)):
+                cues=sounds(body,snd,common)
+                # Some attacks assign the HitDef to a helper, not the parent.
+                for ctrl in re.split(r'(?m)^\s*\[state\b',body):
+                    if not re.search(r'(?m)^\s*type\s*=\s*helper\b',ctrl): continue
+                    target=re.search(r'(?m)^\s*stateno\s*=\s*(\d+)\s*$',ctrl)
+                    if not target: continue
+                    child=sounds(states.get(target[1],''),snd,common)
+                    for j in (1,2):
+                        if cues[j] is None: cues[j]=child[j]
+                for field,sound in zip(('swing','hit','guard'),cues):
                     if sound is None: print('unresolved',i,state,field)
                     elif not sound: print('silent',i,state,field)
                     data=pcm(sound) if sound else b''

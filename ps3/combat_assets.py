@@ -78,7 +78,9 @@ def arena(path):
     s=SFF(next(p for p in path.parent.iterdir() if p.name.lower()==file))
     w,h=nums(data,'localcoord',(320,240))[:2]
     floor=nums(data,'zoffset',(int(h*.85),))[0]
-    im=Image.new('RGB',(w,h),(59,93,135))
+    info=data.split('[stageinfo]')[-1].split('[')[0]
+    hires=nums(info,'hires',(0,))[0] and 'xscale' not in info
+    im=Image.new('RGB',(w*2,h*2),(59,93,135))
     n=0
     for part in re.split(r'(?m)^\s*\[',data):
         if not part.startswith('bg') or re.search(r'trans\s*=\s*sub',part): continue
@@ -92,9 +94,13 @@ def arena(path):
         try: layer,x,y=s.sprite(key)
         except (ValueError,KeyError,IndexError,OSError): continue
         dx,dy=(nums(part,'start',())+(0,0))[:2]
-        left=w//2+dx-x
+        if hires:
+            layer=layer.resize((max(1,layer.width//2),max(1,layer.height//2)),Image.Resampling.LANCZOS)
+            x,y,dx,dy=x//2,y//2,dx//2,dy//2
+        left=im.width//2+dx-x
+        dy+=im.height//2-h//2
         if nums(part,'tile',(0,))[0]: left=left%layer.width-layer.width
-        for px in range(left,w,layer.width):
+        for px in range(left,im.width,layer.width):
             if re.search(r'trans\s*=\s*add',part):
                 glow=Image.new('RGB',im.size)
                 glow.paste(layer,(px,dy-y),layer)
@@ -105,9 +111,7 @@ def arena(path):
             n+=1
             if not nums(part,'tile',(0,))[0]: break
     if not n: raise ValueError('empty arena')
-    if im.getpixel((w//2,h-1))==(59,93,135):
-        im=im.crop((0,0,w,next((y+1 for y in range(h-1,0,-1) if im.getpixel((w//2,y))!=(59,93,135)),h)))
-    return im.resize((1280,720)),max(360,min(690,round(floor*720/h)))
+    return im,w,h,floor
 
 
 if __name__=='__main__':
@@ -120,10 +124,3 @@ if __name__=='__main__':
             print('FAIL',i,name,repr(e))
             continue
         (out/f'p{i}.gz').write_bytes(gzip.compress(raw,6,mtime=0))
-    for i,name in enumerate(slots[135:]):
-        try: im,y=arena(root/name)
-        except Exception as e:
-            print('STAGE',i,name,repr(e))
-            continue
-        im.save(out/f's{i}.jpg',quality=86)
-        (out/f'y{i}').write_bytes(struct.pack('>I',y))
