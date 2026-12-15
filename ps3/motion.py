@@ -42,8 +42,9 @@ def motion(folder,clips):
             if selected: chosen=selected[0]
             else: raise ValueError('no grounded attack')
         selected.append(chosen)
-    from routes import routes,activations
+    from routes import routes,activations,branches,script
     selected,edges,costs,extra=routes(folder,states,clips,selected)
+    extra.extend(branches(folder,states,clips,selected))
     for i,n in enumerate(selected):
         values.extend(hit_values(states[str(n)],i) if n else [0]*4)
     values.extend(selected)
@@ -60,7 +61,8 @@ def motion(folder,clips):
         if h.get('type')=='poweradd' and h.get('trigger1')=='1' and h.get('value','').isdigit():
             charge=min(100,int(h['value']))
     masks=[activations(states[str(n)]) if n else 0 for n in selected]
-    return struct.pack('>109i',*values,*edges,*costs,charge,*masks),[eligible[k] for k in selected[:2]]+extra
+    scripts=[v for n in selected for v in script(n,states,selected)]
+    return struct.pack('>344i',*values,*edges,*costs,charge,*masks,*scripts),[eligible[k] for k in selected[:2]]+extra
 
 
 def hit_values(body,strong):

@@ -1,0 +1,22 @@
+"""Compare every available fighter with Madara at five spacings, both directions."""
+import gzip
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+
+d=Path(sys.argv[1])
+src=Path(__file__).resolve().parent
+def actor(i):
+    raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
+    count=sum(struct.unpack_from('>19I',raw,4))
+    return (d/f'm{i}.bin').read_bytes()+raw[:80+276*count]
+with tempfile.TemporaryDirectory() as tmp:
+    exe=Path(tmp)/'roster'
+    subprocess.run(['gcc','-O2','-std=c11','-fsanitize=undefined',src/'test_roster.c',src/'menu.c','-lz','-o',exe],check=True)
+    data=bytearray(actor(100))
+    for i in range(134):
+        if (d/f'p{i}.gz').exists():
+            data.extend(struct.pack('>I',i)+actor(i))
+    subprocess.run([exe],input=data,check=True)

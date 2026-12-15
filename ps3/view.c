@@ -149,16 +149,16 @@ static void hud(void) {
 
 typedef struct { int off,w,h,x,y,time,add; } SparkFrame;
 typedef struct { int target,x,y,dir,n; SparkFrame frames[16]; } Spark;
-static Spark sparks[134][6];
-static Pixel sparkPixels[3300000];
+static Spark sparks[134][13];
+static Pixel sparkPixels[6000000];
 static int load_sparks(void) {
     gzFile f=gzopen(ROOT "sparks.gz","rb");
     unsigned size,count;
     if(!f) return 0;
-    int ok=read_all(f,&size,4) && size<=sizeof sparkPixels && read_all(f,&count,4) && count<=804;
+    int ok=read_all(f,&size,4) && size<=sizeof sparkPixels && read_all(f,&count,4) && count<=1742;
     for(unsigned i=0;ok && i<count;i++) {
         unsigned id,k;
-        if(!read_all(f,&id,4)||id>=134||!read_all(f,&k,4)||k>=6) {ok=0;break;}
+        if(!read_all(f,&id,4)||id>=134||!read_all(f,&k,4)||k>=13) {ok=0;break;}
         Spark *s=&sparks[id][k];
         ok=read_all(f,s,20) && s->n>0 && s->n<=16 && read_all(f,s->frames,s->n*sizeof(SparkFrame));
         for(int j=0;ok && j<s->n;j++) {

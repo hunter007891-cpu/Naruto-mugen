@@ -64,3 +64,61 @@ def activations(body):
                 mask|=1<<(int(m[1])-1)
         return mask
     return 0
+
+
+def branches(folder,states,clips,picks):
+    cmd='\n'.join(p.read_text('latin1') for p in folder.glob('*.[cC][mM][dD]'))
+    cmd=re.sub(';[^\n]*','',cmd.lower())
+    aerial=any(fields(c).get('value')=='600' and re.search(r'statetype\s*=\s*a\b',c)
+               and 'command' in c for c in re.split(r'(?m)^\s*\[state\b',cmd))
+    extra=[]
+    for n in (310,320,410,420,600,610,620):
+        b=states.get(str(n),'')
+        h=fields(b.split('[')[0])
+        anim=h.get('anim','').split('+var(')[0].strip()
+        a=int(anim) if anim.isdigit() else -1
+        frames=clips.get(a,[])
+        if n in picks or (n>=600 and not aerial) or h.get('type')!=('a' if n>=600 else 's') or not (
+                0<len(frames)<=36 and any(f[5] for f in frames) and
+                re.search(r'(?m)^\s*type\s*=\s*hitdef\b',b) and
+                re.search(r'(?m)^\s*damage\s*=\s*[1-9]\d*\s*(?:,|$)',b)):
+            a=-1
+        picks.append(n if a>=0 else 0)
+        extra.append(a)
+    return extra
+
+
+def script(n,states,picks):
+    # Signed links distinguish MoveContact from MoveHit. Times are one-based
+    # so zero can represent a missing controller in the runtime.
+    edges=[0,0,0]
+    warp=dx=dy=turn=velocity=vx=vy=0
+    for c in re.split(r'(?m)^\s*\[state\b',states.get(str(n),''))[1:]:
+        h=fields(c)
+        kind=h.get('type')
+        if kind=='changestate' and h.get('value','').isdigit():
+            target=int(h['value'])
+            if not target or target not in picks or target==n or target>=1000: continue
+            if (n>=600)!=(target>=600): continue
+            if 'helper(' in c or not re.search(r'\bmove(hit|contact)\b',c): continue
+            for key in re.findall(r'command\s*=\s*"([abc])"',c):
+                edges['abc'.index(key)]=(picks.index(target)+1)*(-1 if 'movecontact' in c else 1)
+        when=re.fullmatch(r'time\s*=\s*(\d+)',h.get('trigger1',''))
+        if not when: continue
+        if 'triggerall' in h and not (n==620 and re.fullmatch(r'prevstateno\s*=\s*610',h['triggerall'])): continue
+        t=int(when[1])+1
+        if kind=='posadd':
+            m=re.fullmatch(r'p2bodydist\s+x\s*\+\s*(\d+)',h.get('x',''))
+            if m:
+                warp=t
+                dx=int(m[1])*4
+                y=re.fullmatch(r'p2bodydist\s+y\s*-\s*(\d+)',h.get('y',''))
+                dy=-4*int(y[1]) if y else 0
+        if kind=='turn': turn=t
+        if kind=='velset' and (t>1 or n>=600):
+            try:
+                x,y=[round(float(h.get(k,'0'))*4000) for k in ('x','y')]
+            except ValueError: continue
+            if max(abs(x),abs(y))<=200000: velocity,vx,vy=t,x,y
+    if not warp or not turn: warp=turn=0
+    return edges+[warp,dx,dy,turn,velocity,vx,vy]

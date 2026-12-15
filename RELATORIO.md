@@ -1,3 +1,27 @@
+# Battle Climax 0.12 | NMBC00012
+
+## Combos e variantes
+
+Conferi a sequência de 103 a 111 segundos do vídeo fornecido e os CMD e CNS das 134 entradas. A [tabela de combos](COMBOS.md) separa as referências nos arquivos originais, os estados convertidos e os resultados dos testes. A [tabela de golpes](GOLPES.md) lista os atalhos terrestres e custos. Nove personagens não apresentaram uma pose inicial utilizável no conversor.
+
+Em Naruto Kurama, X seguido de Quadrado duas vezes permite passar pelos estados 200, 310 e 320. Os dois últimos usam PosAdd no ciclo 4 e Turn no ciclo 5. No ar há uma sequência de 600 para 610 e 620. Madara também possui esses três estados aéreos, com deslocamentos diferentes. A [sequência de imagens](Combos.jpg) mostra a troca de lado perto de 18 segundos e o combo aéreo entre 20 e 21 segundos na captura do RPCS3.
+
+O port guarda a próxima entrada por até sete ciclos de simulação e aceita o comando durante a pausa de impacto. X, Quadrado e Triângulo selecionam continuações a, b e c quando reconhecidas. O deslocamento usa a posição e as larguras dos lutadores. Se não houver espaço atrás do adversário, a troca é suprimida. O conversor agora preserva quadros invisíveis de transição das novas ações. A CPU pode variar a continuação e atacar na descida do salto.
+
+## Cobertura e testes
+
+Em simulação nativa com os dados exportados, 125 lutadores enfrentaram Madara parado. Testei os dois lados e cinco distâncias. Dos 125, 113 acertaram pelo menos um golpe em sequência iniciada no ar, 105 conectaram dois ou mais e 68 chegaram a pelo menos três. Para as trocas de lado também testei aberturas alternativas e três continuações mistas. Dos 17 personagens com instruções de reposicionamento e giro convertidas, 13 acertaram após a mudança de lado. Os quatro sem confirmação foram Sasuke (entrada 19), Hanzo, MaskedMan e Tobi War. Um resultado zero indica ausência de acerto nas situações testadas. A gravação do emulador cobre Naruto Kurama contra Madara.
+
+- O teste C de contatos validou 3.304 pares de limites nas duas orientações em 1.111 espaços de golpe. A verificação de recursos encontrou 928 efeitos para 118 personagens e 3.292 referências de áudio não vazias. O banco voices.pcm elimina cópias idênticas dos sons. O teste de câmera passou nas 6.960 amostras das 29 arenas.
+- Reutilizei PSL1GHT, zlib, stb, Python, Pillow, FFmpeg, PulseAudio e Xvfb. Reconverti os recursos com combat_assets.py, hud.py, pack_audio.py e sparks.py. Compilei com bash ps3/build.sh --reuse. O PKG de 92.612.528 bytes contém PARAM.SFO, ICON0.PNG e EBOOT.BIN. SHA-256 `6e31670dbfac07203d99e74fa8b6b67616591526fdf0011ba91c78039edf4b4f`.
+- RPCS3 0.0.44-20769, firmware 4.93 e OpenGL em 720p. O instalador confirmou sucesso, avisou “Missing 46896 bytes” e abortou ao encerrar. Os recursos de entrada coincidiram com os da instalação. O EBOOT instalado executou o treino gravado. No MP4 de 38 segundos a 30 FPS, as 38 amostras do emulador tiveram mediana de 59,805 FPS, máximo de 60,64 e mínimo de 32,52 no menu.
+
+## Limitações
+
+O conversor reconhece um subconjunto de MoveHit, MoveContact, PosAdd, Turn, VelSet e AnimElem. A janela de entrada e os atalhos são adaptações. Ainda faltam as condições completas de script, outras rotas aéreas, clones, projéteis, transformações, animações de fundo e validação em console físico. Doze ações incompletas foram descartadas. Há especiais em 45 personagens, supers em 41 e recarga em 107. A prioridade seguinte é conferir as quatro trocas sem acerto confirmado e as transições que dependem de Helper.
+
+---
+
 # Battle Climax 0.11 | NMBC00011
 
 ## Câmera e ritmo da partida

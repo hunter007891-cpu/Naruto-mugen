@@ -14,10 +14,10 @@ int main(void) {
     q->motion.sx=q->motion.sy=1000;
     q->frames[0].nh=1;
     for(int i=0;i<125;i++) {
-        int meta[109];
-        for(int j=0;j<109;j++) meta[j]=word();
+        int meta[344];
+        for(int j=0;j<344;j++) meta[j]=word();
         memcpy(&p->motion,meta,sizeof meta);
-        for(int k=0;k<6;k++) {
+        for(int k=0;k<13;k++) {
             int n=word(),active=0;
             int state=k<2?LIGHT+k:EXTRA1+k-2;
             p->count[state]=n;

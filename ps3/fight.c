@@ -5,7 +5,7 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
-_Static_assert(sizeof(game.p[0].motion)==109*4,"motion record size");
+_Static_assert(sizeof(game.p[0].motion)==344*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load(Actor *p,int id) {
     char path[128];
@@ -18,7 +18,7 @@ static int load(Actor *p,int id) {
     snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
-    int n=0,ok=gzread(f,p,52)==52 && p->scale && p->scale<=5 && p->count[0];
+    int n=0,ok=gzread(f,p,80)==80 && p->scale && p->scale<=5 && p->count[0];
     for(int i=0;ok && i<ACTIONS;i++) {
         p->first[i]=n;
         if(p->count[i]>36) ok=0;
@@ -32,11 +32,16 @@ static int load(Actor *p,int id) {
     f=gzopen(path,"rb");
     if(!f) return 0;
     ok=gzread(f,p->name,sizeof p->name)==sizeof p->name;
-    for(int i=0;ok && i<18;i++) {
+    FILE *bank=fopen(ROOT "voices.pcm","rb");
+    if(!bank) {gzclose(f);return 0;}
+    for(int i=0;ok && i<39;i++) {
+        uint32_t offset;
         if(i%3==0) ok=gzread(f,p->gain+i/3,4)==4;
         ok=ok && gzread(f,p->length+i,4)==4 && p->length[i]<=8000 &&
-            gzread(f,p->clips[i],2*p->length[i])==2*p->length[i];
+            gzread(f,&offset,4)==4 && !fseek(bank,offset,SEEK_SET) &&
+            fread(p->clips[i],2,p->length[i],bank)==p->length[i];
     }
+    fclose(bank);
     gzclose(f);
     if(!ok) return 0;
     for(int i=0;i<ACTIONS;i++) {
@@ -56,7 +61,7 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
-    p->blocked=p->buffered=0;
+    p->warped=p->bufferTime=p->blocked=p->buffered=0;
     int k=move_index(state);
     if(k>=0) p->vx=p->dir*p->motion.impact[k].speed;
     p->state=state;p->index=p->first[state];
@@ -103,16 +108,44 @@ int begin_fight(Menu *m,int second) {
     m->screen=FIGHT;
     return 1;
 }
+static void queue_button(Actor *p,int key) {
+    int button=key&OK?1:key&RANDOM?2:key&HELP?3:0;
+    if(button) {p->buffered=button;p->bufferTime=7;}
+}
+static void choreography(Actor *p,int k) {
+    Actor *other=p==game.p?game.p+1:game.p;
+    int t=p->elapsed+1;
+    if(p->motion.script[k].warp==t) {
+        int gap=p->motion.script[k].dx-p->motion.front-other->motion.front;
+        int min=p->motion.front+other->motion.rear;
+        if(gap<min) gap=min;
+        int target=other->x+p->dir*gap;
+        if(target>=p->motion.rear && target<=1280-p->motion.rear) {
+            p->x=target;p->subX=p->vx=0;p->warped=1;
+            if(p->motion.script[k].dy) {
+                p->y=other->y+p->motion.script[k].dy;
+                p->subY=p->y*1000;p->vy=0;
+            }
+        }
+    }
+    if(p->warped && p->motion.script[k].turn==t) p->dir=-p->dir;
+    if(p->motion.script[k].velocity==t) {
+        p->vx=p->dir*p->motion.script[k].vx;
+        if(k>=10) p->vy=p->motion.script[k].vy;
+    }
+}
 static int strike(Actor *p,int k) {
-    if(k<0 || k>=6) return 0;
+    if(k<0 || k>=13) return 0;
     int state=k<2?LIGHT+k:EXTRA1+k-2;
-    int cost=k>=4?p->motion.cost[k-4]:0;
+    int cost=(k==4 || k==5)?p->motion.cost[k-4]:0;
     if(!p->count[state] || cost>p->power) return 0;
     p->power-=cost;
     if(!cost) p->power+=p->gain[k];
     if(p->power>9000) p->power=9000;
     p->cue=1+3*k;
     action(p,state);
+    if(k>=10) p->vy=0;
+    choreography(p,k);
     return 1;
 }
 static void advance(Actor *p,int key,int held,int dir) {
@@ -132,11 +165,17 @@ static void advance(Actor *p,int key,int held,int dir) {
     }
     int a=p->state;
     int current=move_index(a);
-    if(current>=0 && current<4 && p->spent && (p->buffered || (key&OK))) {
-        int edge=p->motion.edge[current];
-        if(edge && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) return;
+    if(current>=0) {
+        queue_button(p,key);
+        if(p->spent && p->buffered) {
+            int edge=p->motion.script[current].link[p->buffered-1];
+            if(!edge && current<4 && p->buffered==1) edge=p->motion.edge[current];
+            if(edge && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) return;
+        }
+        if(p->bufferTime && !--p->bufferTime) p->buffered=0;
     }
     p->elapsed++;
+    if(current>=0) choreography(p,current);
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
@@ -147,6 +186,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
+    if(p->y<0 && (key&(OK|RANDOM|HELP)) && strike(p,10)) return;
     if(!p->y && !p->vy) {
         int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
         if(strike(p,k)) return;
@@ -247,10 +287,23 @@ static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,i
     if(a->cooldown) a->cooldown--;
     if(a->state>=LIGHT) {
         a->hold=0;
-        if(a->spent && (roll>>24)<40+level*14) *key=OK;
+        if(a->spent && (roll>>24)<70+level*15) {
+            int k=move_index(a->state);
+            if(k>=0) {
+                int first=(roll>>8)%3;
+                for(int j=0;j<3;j++) {
+                    int slot=(first+j)%3;
+                    if(a->motion.script[k].link[slot]) {*key=slot==0?OK:slot==1?RANDOM:HELP;break;}
+                }
+            }
+        }
         return;
     }
-    if(a->y || a->vy) {*held=a->tactic;return;}
+    if(a->y || a->vy) {
+        *held=a->tactic;
+        if(a->y<0 && gap<95 && abs(a->y-b->y)<180 && a->vy>=0) *key=OK;
+        return;
+    }
     if(a->hold && !(a->tactic==forward && gap<18) && !(a->tactic==back && room<100)) {
         a->hold--;
         *held=a->tactic;
@@ -290,7 +343,7 @@ static int update(Menu *m,int *key,int *held) {
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
             Actor *a=game.p+i;
-            if(a->spent && (key[i]&OK)) a->buffered=1;
+            if(a->spent) queue_button(a,key[i]);
             if(a->steps) {
                 int move=a->shift/a->steps;
                 a->x=bound_position(a->x+move,width(a,-1),1280-width(a,1));
@@ -315,7 +368,7 @@ static int update(Menu *m,int *key,int *held) {
         }
         advance(p+i,k,h,d);
     }
-    separate(p,dir);
+    separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
     int damage[2],recoil[2]={0};
     damage[0]=contact(p+1,p,recoil);
     damage[1]=contact(p,p+1,recoil+1);

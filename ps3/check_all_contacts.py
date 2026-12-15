@@ -14,11 +14,11 @@ for i in range(134):
     if not path.exists(): continue
     stream.extend((root/f'm{i}.bin').read_bytes())
     raw=gzip.decompress(path.read_bytes())
-    counts=struct.unpack_from('>12I',raw,4)
-    for state in (4,5,8,9,10,11):
+    counts=struct.unpack_from('>19I',raw,4)
+    for state in (4,5,*range(8,19)):
         stream.extend(struct.pack('>I',counts[state]))
         for j in range(sum(counts[:state]),sum(counts[:state+1])):
-            off=52+276*j
+            off=80+276*j
             n=struct.unpack_from('>h',raw,off+16)[0]
             stream.extend(struct.pack('>I',n))
             for h in range(n):

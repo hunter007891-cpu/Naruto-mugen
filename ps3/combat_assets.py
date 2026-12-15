@@ -12,7 +12,8 @@ def actions(path):
     clips={}
     for part in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',path.read_text('latin1'))[1:]:
         if not re.match(r'\d+',part): continue
-        frames=clips[int(re.match(r'\d+',part)[0])]=[]
+        number=int(re.match(r'\d+',part)[0])
+        frames=clips[number]=[]
         defaults={}
         boxes={}
         for line in part.splitlines():
@@ -25,10 +26,11 @@ def actions(path):
             elif re.match(r'clsn[12]\s*\[',line):
                 b=list(map(int,re.findall(r'-?\d+',line.partition('=')[2])))
                 if len(b)==4: boxes.setdefault(int(line[4]),[]).append(b)
-            elif re.match(r'\d+\s*,',line):
+            elif re.match(r'-?\d+\s*,',line):
                 f=line.split(',')
                 try: g,i,x,y,t=map(int,f[:5])
                 except ValueError: continue
+                if g<0 and (t<1 or number not in (310,320,410,420,600,610,620)): continue
                 if t: frames.append(((g,i),x,y,t,'h' in (f+[''])[5],boxes.get(1,defaults.get(1,[])),boxes.get(2,defaults.get(2,[]))))
                 boxes={}
     return clips
@@ -47,6 +49,10 @@ def fighter(folder,sprites):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
+                if key[0]<0:
+                    if key not in cache:
+                        cache[key]=(len(pixels),1,1,0,0)
+                        pixels.extend(bytes(4))
                 if key not in cache:
                     try: im,ax,ay=s.sprite(key)
                     except (ValueError,KeyError,OSError,IndexError): continue
@@ -70,16 +76,20 @@ def fighter(folder,sprites):
         if len(counts)>=8 and a!=-1 and (len(frames)!=len(clips[a]) or not any(struct.unpack_from('>h',f,16)[0] for f in frames)):
             print('skipped incomplete move',folder.name,a)
             frames=[]
-            meta=list(struct.unpack('>109i',movement))
+            meta=list(struct.unpack('>344i',movement))
             k=len(counts)-6
-            meta[35+k]=0
+            meta[63+k]=0
+            for slot in range(13):
+                for button in range(3):
+                    j=214+10*slot+button
+                    if slot==k or abs(meta[j])==k+1: meta[j]=0
             for j in range(4):
-                if j==k or abs(meta[96+j])==k+1: meta[96+j]=0
-            movement=struct.pack('>109i',*meta)
+                if j==k or abs(meta[194+j])==k+1: meta[194+j]=0
+            movement=struct.pack('>344i',*meta)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))
-    return movement,struct.pack('>13I',scale,*counts)+b''.join(records)+pixels
+    return movement,struct.pack('>20I',scale,*counts)+b''.join(records)+pixels
 
 
 def arena(path):

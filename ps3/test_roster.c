@@ -1,0 +1,86 @@
+// Native simulation using the same big-endian motion and AIR data as PS3.
+#include "fight.c"
+#include <assert.h>
+#include <stddef.h>
+
+static unsigned word(FILE *f,int n) {
+    unsigned value=0;
+    while(n--) {
+        int c=fgetc(f);
+        assert(c!=EOF);
+        value=value*256+c;
+    }
+    return value;
+}
+static void decode(Actor *p,FILE *f) {
+    int meta[344];
+    for(int j=0;j<344;j++) meta[j]=word(f,4);
+    memcpy(&p->motion,meta,sizeof meta);
+    p->scale=word(f,4);
+    int count=0;
+    for(int j=0;j<ACTIONS;j++) {
+        p->first[j]=count;
+        p->count[j]=word(f,4);
+        count+=p->count[j];
+    }
+    assert(count<=36*ACTIONS && p->count[0]);
+    for(int j=0;j<count;j++) {
+        Frame *r=p->frames+j;
+        r->offset=word(f,4);
+        short v[136];
+        for(int x=0;x<136;x++) v[x]=word(f,2);
+        memcpy(&r->w,v,sizeof v);
+    }
+}
+static void reset(int dir,int gap) {
+    for(int i=0;i<2;i++) {
+        Actor *a=game.p+i;
+        memset(&a->fighter,0,offsetof(Actor,first)-offsetof(Actor,fighter));
+        a->dir=i?-dir:dir;
+        a->hp=a->trail=10000;a->power=9000;
+        a->x=640+(i?1:-1)*dir*gap/2;
+        a->y=a->vy=a->flash=0;
+        action(a,IDLE);
+    }
+    game.hitstop=game.over=game.delay=0;game.second=1;
+}
+int main(void) {
+    Menu m={.mode=VERSUS,.screen=FIGHT};
+    int held[2]={0};
+    decode(game.p+1,stdin);
+    for(int i=0;i<125;i++) {
+        int id=word(stdin,4);
+        Actor *a=game.p;
+        decode(a,stdin);
+        int best[4]={0},flipped=0;
+        for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35)
+        for(int route=0;route<4;route++) for(int delay=0;delay<3;delay++) {
+            reset(dir,gap);
+            for(int t=0;t<130;t++) {
+                int k=route==3?(t==0?UP:t==delay*2+1?OK:0):t==0?OK:0;
+                if(a->spent && game.hitstop && !a->buffered) k=route==1?RANDOM:route==2?HELP:OK;
+                update(&m,(int[]){k,0},held);
+                if(a->combo>best[route]) best[route]=a->combo;
+                if(a->warped && a->spent && a->dir!=dir && a->combo>=2) flipped=1;
+                assert(a->x>=0 && a->x<=1280 && a->index<36*ACTIONS);
+            }
+        }
+        // Try alternative starters and mixed follow-ups for back attacks.
+        for(int start=0;start<5 && !flipped;start++)
+        for(int seq=0;seq<27 && !flipped;seq++)
+        for(int gap=120;gap<=240 && !flipped;gap+=60) {
+            reset(1,gap);
+            int buttons[]={OK,RANDOM,HELP};
+            for(int t=0;t<160;t++) {
+                int k=t==0?(start==4?UP:buttons[start<3?start:2]):0;
+                held[0]=t==0 && start==3?DOWN:0;
+                if(start==4 && t==2) k=OK;
+                if(a->spent && game.hitstop && !a->buffered && a->combo>=1 && a->combo<=3)
+                    k=buttons[(seq/(a->combo==1?1:a->combo==2?3:9))%3];
+                update(&m,(int[]){k,0},held);
+                if(a->warped && a->spent && a->dir!=1 && a->combo>=2) flipped=1;
+            }
+        }
+        printf("%d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped);
+    }
+}

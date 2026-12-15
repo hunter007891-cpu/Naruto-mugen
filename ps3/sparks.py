@@ -17,7 +17,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     folder=root/'chars'/line.split('\t')[1]
     meta=out/f'm{i}.bin'
     if not meta.exists(): continue
-    actions=struct.unpack_from('>6i',meta.read_bytes(),140)
+    actions=struct.unpack_from('>13i',meta.read_bytes(),63*4)
     _,states=cns(folder)
     sff=SFF(max(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     air=max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size).read_text('latin1')
@@ -58,7 +58,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
             except (ValueError,KeyError,IndexError,OSError):
                 continue
 print(len(covered),len(records),len(atlas))
-assert records and len(atlas)<=13200000
+assert records and len(atlas)<=24000000
 with gzip.open(out/'sparks.gz','wb') as fp:
     fp.write(struct.pack('>II',len(atlas),len(records)))
     for r in records: fp.write(struct.pack('>'+str(len(r))+'i',*r))

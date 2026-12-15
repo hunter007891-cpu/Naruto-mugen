@@ -20,23 +20,23 @@ ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
 assert len(ids)==125
 clips=0
 for i in ids:
-    motion=struct.unpack('>109i',(d/f'm{i}.bin').read_bytes())
+    motion=struct.unpack('>344i',(d/f'm{i}.bin').read_bytes())
     assert 0<min(motion[:4]) and motion[4]<0<motion[5]
-    assert 0<=motion[41]<=1000
+    assert 0<=motion[76]<=1000
     if i==7:
-        assert motion[36]==210 and motion[17]==12
-        assert motion[46:50]==(-16000,-16000,4000,2)
-        assert motion[71:76]==(-16000,-8000,0,87,5)
+        assert motion[64]==210 and motion[17]==12
+        assert motion[81:85]==(-16000,-16000,4000,2)
+        assert motion[134:139]==(-16000,-8000,0,87,5)
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
-    counts=struct.unpack_from('>12I',raw,4)
-    assert 0<len(raw)-52-276*sum(counts)<=8000000
-    for action in (4,5,8,9,10,11):
+    counts=struct.unpack_from('>19I',raw,4)
+    assert 0<len(raw)-80-276*sum(counts)<=8000000
+    for action in (4,5,*range(8,19)):
         k=action-4 if action<6 else action-6
-        assert bool(counts[action])==bool(motion[35+k])
+        assert bool(counts[action])==bool(motion[63+k])
         if not counts[action]: continue
         active=False
         for j in range(sum(counts[:action]),sum(counts[:action+1])):
-            off=52+276*j
+            off=80+276*j
             na,nh=struct.unpack_from('>hh',raw,off+16)
             assert 0<=na<=16 and 0<=nh<=16
             if i==7 and action==5 and j==sum(counts[:5])+3:
@@ -49,21 +49,22 @@ for i in ids:
     assert len(gzip.decompress((d/f'h{i}.gz').read_bytes()))==480*138*4
     with gzip.open(d/f'a{i}.gz') as f:
         f.read(292*14*4)
-        for _ in range(6):
+        for _ in range(13):
             f.read(4)
             for j in range(3):
                 n=struct.unpack('>I',f.read(4))[0]
-                assert n<=8000 and len(f.read(n*2))==n*2
+                offset=struct.unpack(">I",f.read(4))[0]
+                assert n<=8000 and offset+2*n<=(d/"voices.pcm").stat().st_size
                 clips+=bool(n)
         assert not f.read()
 print('29 stages, 125 portraits,',clips,'nonempty audio clips')
 with gzip.open(d/'sparks.gz') as fx:
     size,count=struct.unpack('>II',fx.read(8))
-    assert 0<size<=13200000 and 0<count<=804
+    assert 0<size<=24000000 and 0<count<=1742
     seen=set()
     for _ in range(count):
         actor,k,target,x,y,facing,n=struct.unpack('>7i',fx.read(28))
-        assert actor in ids and 0<=k<6 and 1<=n<=16 and (actor,k) not in seen
+        assert actor in ids and 0<=k<13 and 1<=n<=16 and (actor,k) not in seen
         assert target in (0,1) and facing in (-1,1)
         seen.add((actor,k))
         for _ in range(n):
