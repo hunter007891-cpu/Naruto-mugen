@@ -1,0 +1,197 @@
+# Battle Climax 0.4 para PS3
+
+## ✔️ HUD, seleção e áudio
+
+A seleção inicia o combate ao confirmar a arena ou concluir a equipe nos modos com sorteio automático. Vida e tempo ficam em Opções. O rodapé de instruções e os painéis desenhados para a versão 0.3 foram retirados da luta.
+
+A versão 0.4 usa as posições da seção Lifebar de MugenClimax/fightHD.def, as imagens de fightHD.sff para vida, dano recente, energia, início e fim da luta, as fontes VPHD_Time e VPHD_Power e a fonte de nomes EVE_KOF.fnt. O acesso ao vídeo de referência do YouTube retornou HTTP 403. A referência usada foi o material fornecido no RAR.
+
+O conversor ps3/hud.py lê estados 200 e 210 dos CNS e procura os efeitos de movimento, contato e defesa nos bancos SND. Em Naruto Kid, os dois golpes indicam S5,6 para movimento, S1,6 para impacto e S4,1 para defesa. O som de confirmação do menu foi retirado dos impactos. Cada lutador ativo mantém seis clipes PCM mono de 16 kHz em memória, com duração máxima de meio segundo. A mistura no CellAudio usa o volume de efeitos. A captura contém os sinais de movimento e impacto, verificados por correlação com os clipes convertidos.
+
+## ✔️ Build e teste
+
+Reutilizei o ambiente PSL1GHT e RPCS3 descrito no histórico, sem instalar outro SDK. Extraí os arquivos CNS, SND, fontes e imagens adicionais com unrar. A conversão usa Python, NumPy e Pillow. A compilação PPU e o empacotamento geraram NMBC00004 com PARAM.SFO, ICON0.PNG padrão e USRDIR. Instruções em ps3/README.md. O ZIP inclui release, fontes, dependências de desenho e descompressão, hud.log e dados da captura. Os testes de ps3/check.sh passaram.
+
+O instalador headless do RPCS3 confirmou a instalação e avisou sobre 33.655 bytes no cálculo do tamanho total. Comparei os arquivos com a árvore de empacotamento. O EBOOT instalado tem 16 bytes zero adicionais ao fim e o restante é idêntico. Executei esse EBOOT no RPCS3 0.0.44-20769 com firmware 4.93, OpenGL e 720p. A gravação mostra Versus, seleção, TrainingField, luta entre Naruto Kid e Sasuke Kid e encerramento. O vídeo de 25 segundos inclui áudio e a leitura de FPS do emulador. Nas 25 amostras, a mediana foi 59,92 FPS e o intervalo foi de 53,79 a 60,31 FPS. A gravação usa 30 quadros por segundo.
+
+O PKG de 96.688.400 bytes foi baixado do GitHub e comparado com o arquivo local. SHA-256 do pacote
+
+`8c039b6653f6fac48c8c454b5c0380da63831bc05ef77f9507c014792578dd96`
+
+## 🟡 Limitações
+
+O HUD usa quadros estáticos dos avisos de início e fim. Faltam animações completas, retratos, pontuação e contagem de rounds. A energia usa poweradd simples. O tempo conserva a contagem do protótipo. Não houve alteração da lógica de golpes com base no vídeo. Dos 750 clipes previstos para 125 lutadores, 108 entradas sem referência resolvida usaram efeitos do banco de Naruto Kid, incluindo 68 movimentos, 20 impactos e 20 defesas. O teste gravado cobre uma dupla.
+
+## ❌ Próximos testes
+
+Validar o HUD contra a execução original, completar os eventos de PlaySnd e HitDef, resolver os nove personagens pendentes e testar a instalação e o desempenho no PS3 físico. As limitações anteriores de especiais, cenários e modos de equipe permanecem.
+
+---
+
+# Battle Climax 0.3 • protótipo de combate no PS3
+
+## ✔️ Entrega e verificação
+
+O PKG NMBC00003 contém PARAM.SFO, ICON0.PNG padrão do PSL1GHT e USRDIR com EBOOT.BIN. Tem 91.849.984 bytes. O arquivo publicado no GitHub foi baixado e comparado byte a byte com o pacote instalado.
+
+SHA-256 do PKG `de276dbf59cf1a0a57d62604db7b3c5a830a7970978c764d6c2f346017a61e4a`
+
+O RPCS3 0.0.44-20769, com firmware 4.93 e OpenGL, registrou instalação bem-sucedida. Também avisou sobre diferença de 26.666 bytes no tamanho total declarado e abortou ao encerrar o instalador headless. A comparação recursiva do diretório instalado com build/pkg não encontrou arquivo ausente ou diferente. Em outra execução, iniciei o EBOOT instalado e joguei Versus com Naruto Kid e Sasuke Kid em TrainingField.
+
+O vídeo de 25 segundos mostra menu, seleção, transição para a arena, salto, trocas de ataques, dano e vitória. A captura real a 30 quadros/s usa Xvfb, xdotool, FFmpeg e PulseAudio. O texto sobreposto vem do título da janela do emulador. Nas 25 amostras do trecho publicado, a mediana foi 56,27 FPS, com mínimo de 22,58 e máximo de 61,11. A queda mais forte ocorreu durante a luta, perto de 20,4 s. A medição inclui o custo de gravar na nuvem. Não comprova 60 FPS estáveis nem desempenho no console.
+
+## ✔️ Implementação e ferramentas
+
+Reutilizei os recursos extraídos do RAR fornecido, o SDK livre PSL1GHT, seu compilador PPU, ferramentas SELF e PKG, o RPCS3 e o ambiente de captura descritos no histórico abaixo. Acrescentei zlib 1.3.1 e stb_image com revisões fixadas em ps3/build.sh. O conversor usa Python e Pillow. FFmpeg converteu a música de TrainingField para PCM mono de 24 kHz e 16 bits. Essa faixa toca em todas as lutas. O impacto reutiliza um som da interface.
+
+As telas e sequências do menu são lidas em gzip. Retratos e cenários usam JPEG com perdas. O carregamento mantém dois espaços fixos de 7 MB para pixels dos lutadores, sobrescritos nas trocas. A PPU compõe o quadro a 1280×720 e transfere a imagem ao RSX com buffers alternados. O áudio é lido em blocos. A versão 0.2 ocupava cerca de 412 MiB. A 0.3 cabe em um único arquivo no GitHub.
+
+O teste ps3/check.sh passou nos percursos do menu e incluiu uma luta sintética com colisão, aplicação única de dano, defesa espelhada, pausa e saída. Os arquivos amostras.txt e steps03.txt no ZIP documentam o teste gravado. As instruções de compilação estão em ps3/README.md.
+
+## 🟡 Compatibilidade parcial
+
+- 125 dos 134 personagens tiveram dados convertidos. O teste gravado cobre uma dupla. Foram compostos 29 cenários estáticos. Camadas, escala, transparência e alinhamento do chão podem divergir.
+- O conversor guarda até 36 quadros por ação e seis caixas por tipo por quadro. Reaproveita duração, eixos, espelhamento horizontal e Clsn1/Clsn2 quando disponíveis. Há ações substitutas, caixas aproximadas e escala inteira derivada da pose inicial. A lógica de dano, gravidade, guarda, recuo e CPU é própria. O relógio depende dos quadros executados.
+- Nove slots sem pose inicial compatível ficam fora do sorteio e da confirmação. São Shukaku, Matatabi, Isobu, Son Goku, Saiken, Chomei, Gyuki, Datara e Gedo Mazou.
+- Os modos compartilham a luta 1 contra 1. Há substituição por reservas, treino com opções de alvo e espectador com CPU. O menu ainda permite formações simultâneas que se comportam por turnos. A campanha e a sobrevivência não avançam por vários combates. O segundo controle físico não foi validado.
+
+## ❌ Pendências
+
+Implementar os comandos CMD, estados CNS, especiais, projéteis, IA e sons individuais, validar cada lutador, completar equipes simultâneas e cooperação, restaurar animações e músicas dos estágios e medir o custo de composição para migrar o desenho de sprites ao RSX. Nenhuma tarefa foi enviada às SPUs nesta versão. Investigar o aviso de tamanho do PKG e testar em PS3 físico antes de afirmar compatibilidade.
+
+---
+
+# Histórico das versões anteriores
+
+# Port MUGEN para PS3
+
+## Diagnóstico inicial
+
+O repositório remoto começou vazio. O proxy respondeu HTTP 403 ao tentar abrir o Google Drive e baixar o projeto. O conteúdo e as permissões do arquivo continuam desconhecidos.
+
+O FFmpeg está disponível. RPCS3, ppu-gcc e spu-gcc não foram encontrados no PATH. A máquina não expõe /dev/dri. É preciso validar o renderizador antes de interpretar métricas do emulador.
+
+## Próximas verificações
+
+1. Obter o pacote completo, calcular SHA-256 e inventariar personagens, estágios, telas, scripts e áudio. Identificar versão, resolução, frequência lógica e disponibilidade do código da engine.
+2. Avaliar compatibilidade com PSL1GHT. Se houver apenas um executável de PC e dados, avaliar uma engine compatível e documentar divergências.
+3. Comparar comandos, colisões, IA e tempo de animação com a referência. Medir memória, tempo por quadro e carregamento. Mapear o DualShock 3 e avaliar uso de RSX e SPUs com base nas medições.
+4. Para cada build funcional, registrar o código e instruções, PKG com PARAM.SFO e ICON0.PNG, vídeo real do pacote instalado no RPCS3 com menu, seleção, carregamento e luta, e relatório com métricas e limitações.
+
+Ainda não há build, teste de execução ou medição de FPS.
+
+## Ambiente de compilação verificado
+
+Na raiz do checkout em Debian 13 x86-64, execute `bash tools/setup.sh`, depois `source tools/env.sh` em cada terminal. O script usa /workspace/scratch para os arquivos locais. Os hashes SHA-256 e URLs estão em tools/downloads. O APT valida os índices Debian para libelf-dev, flex e bison.
+
+A toolchain ps3dev com PPU GCC 13.2.0 e o PSL1GHT 045c225d compilaram o exemplo oficial samples/input/padtest em ELF PowerPC de 64 bits big-endian e SELF. A repetição do script terminou com sucesso. As ferramentas sfo e pkg estão instaladas. O exemplo testa o processo de compilação e não contém dados do jogo.
+
+O RPCS3 0.0.44-20769-33afa21f respondeu a `cd /workspace/scratch && HOME=$PWD squashfs-root/AppRun --headless --version`. A sessão sem display X não permitiu validar a interface gráfica. O emulador emitiu aviso sobre o limite de memória bloqueada. Ainda não foram validados firmware, controles, vídeo ou execução de PKG.
+
+A rede ainda bloqueia o Drive. Os domínios de visualização e download foram incluídos no rascunho do ambiente. O link do arquivo permanece fora do repositório.
+
+## Validação gráfica e inventário
+
+✔️ O RPCS3 abriu a janela de boas-vindas no Xvfb. Após a instalação, execute `bash tools/virtual.sh` para iniciar em tela virtual sem acesso TCP. O script imprime o número do display. O FFmpeg gravou [a interface inicial](evidencias/rpc-ui.mp4) em H.264, 1280×720, 20 quadros em 2 s. Houve aviso de captura X11. O ffprobe confirmou a contagem e o primeiro quadro foi decodificado e conferido. A taxa de captura de 10 Hz não mede o desempenho da emulação.
+
+🟡 A tentativa de iniciar padtest.elf em modo headless parou com “Firmware is missing”. O proxy recusou o acesso à página da Sony e ao download do Drive (HTTP 403). O rascunho da nuvem inclui os domínios necessários para novas tentativas. A disponibilidade do arquivo continua desconhecida.
+
+✔️ Para um arquivo ZIP, use Python 3.11+ e execute `python3 tools/inventory.py arquivo.zip > /tmp/inventario.json`. O inventário registra SHA-256, extensões, caminhos e tamanho descompactado declarado, sem validar o conteúdo binário. Um teste com dados sintéticos passou em `python3 -B -m unittest discover -s tools`, incluindo a rejeição de pacote sem SFF. O formato real ainda precisa ser confirmado.
+
+❌ Sem dados do jogo ou firmware, ainda não há port funcional, PKG do jogo, vídeo de luta ou métricas de desempenho.
+
+## Resultado após a liberação da rede
+
+✔️ Download completo do RAR5 de 3.741.186.952 bytes. O teste integral do UnRAR passou. O inventário em evidencias/inventario.json registra o SHA-256 e 2.617 caminhos, incluindo diretórios. Foram encontrados 197 SFF, 142 SND, 139 AIR, 138 CMD, 817 CNS e 222 DEF. O pacote original permanece em /workspace/scratch/game.bin, fora do Git por tamanho. O inventário não substitui o arquivo.
+
+✔️ O readme indica MUGEN 1.1 Beta 1. O perfil DirectX usa 1280×720 e GameSpeed 60 na seção Config. A cadeia de configuração é data/mugen.cfg → data/systemHD.def → data/selectHD.def e data/MugenClimax/fightHD.def. A grade tem 15 linhas e 9 colunas. Os três EXE são de Windows. Não foi localizado código da engine em C, C++, Pascal ou Go. A execução no PS3 exige uma implementação compatível.
+
+🟡 O leitor em src/roster.c compila para PPU e foi executado no Linux. Lê o primeiro campo de cada entrada, preserva ordem e normaliza barras. Não interpreta parâmetros de luta. A conferência sem distinção de caixa encontrou as 134 definições de personagens, uma posição aleatória e 29 de 30 cenários configurados. A verificação retorna 1 porque stages/Hidden Leaf Village Reconstruction.def está ausente. Manter o aviso e evitar carregar essa entrada até recuperar o cenário. A integridade do RAR não garante que o autor incluiu todos os arquivos.
+
+Para reproduzir na raiz do projeto após instalar as dependências, use Bash com Python 3.11 ou superior.
+
+```bash
+source tools/env.sh
+rar=/workspace/scratch/game.bin
+python3 tools/rar_inventory.py "$rar" > /tmp/inventory.json
+unrar-nonfree p -inul "$rar" '*/data/selectHD.def' > /tmp/selectHD.def
+ppu-gcc -Wall -Werror -c src/roster.c -o /tmp/roster.o
+gcc -Wall -Werror -DROSTER_CLI src/roster.c -o /tmp/roster
+/tmp/roster < /tmp/selectHD.def | python3 tools/check_roster.py /tmp/inventory.json
+```
+
+✔️ O firmware oficial 4.93 passou na comparação MD5 com o identificador da URL da Sony. O RPCS3 registrou instalação bem-sucedida e abortou ao encerrar o instalador (134). Na abertura seguinte, padtest.elf executou com OpenGL Mesa llvmpipe em Xvfb. A janela de boas-vindas cobriu parte do exemplo. Não houve teste físico de controle. O firmware permanece local.
+
+❌ Ainda não há execução do jogo, pacote instalável, vídeo de luta ou medição de FPS do port. A compilação do leitor produziu um objeto PowerPC, sem engine de combate ou renderização.
+
+## Análise estática do executável Windows
+
+Os três arquivos EXE do RAR são PE32 com quatro seções e sem dados após a última seção. Nenhum contém a assinatura EVB seguida de byte zero usada pelo evbunpack. O site do EnigmaVBUnpacker retornou HTTP 403. O código da alternativa evbunpack foi consultado, sem executar o extrator. Para descompilação foi utilizado o Ghidra 12.2 com Temurin JDK 25, ambos conferidos por SHA-256.
+
+Reprodução no ambiente Linux x86-64 a partir da raiz do repositório, depois da instalação das dependências do projeto e com o RAR presente.
+
+```bash
+bash tools/ghidra.sh
+source tools/env.sh
+mkdir -p /workspace/scratch/exes
+unrar-nonfree e -o- /workspace/scratch/game.bin '*.exe' /workspace/scratch/exes/
+bash tools/decompile.sh '/workspace/scratch/exes/Naruto MUGEN Battle Climax 2018.exe'
+```
+
+O script imprime a pasta do projeto Ghidra, com run.log e pseudo.c. A entrada principal tem SHA-256 3071c3657a4848754ecc2fbbf45c1269f9527b81cfd3d3a6a76e08e627d0e922. A análise é estática. O pseudocódigo contém inferências, chamadas específicas do Windows e referências sem símbolos de depuração. Não pode ser compilado diretamente com PSL1GHT.
+
+O Ghidra exportou 2.411 funções em 154.716 linhas. Uma função (004c0cc0) ficou indisponível. Há 909 linhas com WARNING e o log registra leitura incompleta na análise de 00456350. O arquivo contém seis referências textuais a mugen.cfg. A correspondência funcional com o jogo ainda não foi testada. A saída da engine de terceiros e o projeto Ghidra ficaram no ambiente local. O repositório contém os scripts de reprodução. Os executáveis 3v3 e 4v4 passaram apenas pela inspeção de formato.
+
+## Revisão da função 004c0cc0
+
+✔️ O Ghidra exportou a função ausente em uma segunda análise do projeto salvo. O limite passou de 30 para 180 segundos, com 64 MiB de saída e até 200 mil instruções por função. O processo de descompilação ultrapassou 50 segundos. A primeira execução não registrou a causa exata da falha.
+
+A rotina consulta a versão do OpenGL via glGetString(GL_VERSION) e contém 377 nomes distintos de extensões GL. Para o port, essas consultas dependem do backend gráfico. A rotina não implementa a lógica de combate.
+
+Para repetir apenas a correção sobre a exportação antiga, execute `bash tools/retry.sh /workspace/scratch/analysis.QfuCbj`. O script abre o projeto em modo de leitura, preserva pseudo.c e produz pseudo-completo.c. Exige a mesma ordem de endereços, sem duplicatas nem funções indisponíveis. As próximas exportações completas já usam os limites novos.
+
+✔️ Resultado local de 156.324 linhas com os mesmos 2.412 endereços únicos. SHA-256 de pseudo-completo.c `1ec88e90d5752d3fd9d0cb9b02ad114512344ca363074a405b77174a096467e9`.
+
+🟡 Restam 909 linhas com WARNING. A cobertura das funções identificadas não comprova equivalência de comportamento nem recupera nomes, tipos, comentários e estrutura do projeto original. Nenhuma build do jogo foi gerada nesta revisão.
+
+## Demonstração PS3 0.1 · menu e seleção
+
+**Escopo verificado.** Projeto nativo em C para PPU com PSL1GHT. O PKG NMBC00001 inclui PARAM.SFO, o ícone padrão do SDK, EBOOT.BIN e três arquivos de recursos. SHA-256 do pacote testado `b68c8205ee7f3a994db59810e7968460d500c99effad53fe6e9b83d6db1916d6`. Instruções de compilação e controles em [ps3/README.md](ps3/README.md).
+
+**Adaptação.** A ferramenta de conversão lê PCX em SFF v1 e o subconjunto PNG e RLE8 de SFF v2 usado pelo tema. O leitor do elenco preserva 134 posições e uma opção aleatória. A grade usa retratos 9000,0 e os painéis laterais usam regiões diferentes do atlas 9000,1. A primeira versão misturava partes do atlas. A segunda foi testada com os recortes corrigidos. Há 11 opções visuais e 13 quadros da ação 106 com durações em ordem de bytes da PPU. A composição do fundo é estática. As outras ações de abertura, interpolação e rolagem ainda não foram implementadas.
+
+**Memória e vídeo.** Pré-composição em XRGB antes do empacotamento. A PPU lê uma página e um painel lateral de cada vez, usando cerca de 4,42 MiB para essas duas áreas. Dois buffers RSX de 1280×720 consomem 7,03 MiB adicionais. Esses valores não incluem o espaço reservado pelo auxiliar RSX ou pelo sistema. Durante uma tela estática, apenas os dois primeiros flips após a mudança copiam a página para os buffers. A troca reduz cópias em tempo de execução e aumenta o tamanho do pacote para cerca de 332 MiB. O emulador registra upload de superfície da CPU. Sem shaders próprios ou SPUs nesta etapa.
+
+**Teste no RPCS3.** O instalador headless registrou sucesso e aviso de diferença de 362 bytes no total, depois abortou na finalização com código 134. Os três arquivos gráficos, SFO e ícone instalados correspondem aos originais. O EBOOT instalado tem o mesmo prefixo completo e 48 bytes adicionais. A causa do aviso permanece em investigação. A execução foi iniciada pelo EBOOT instalado. O teste percorreu o menu, abriu a grade, movimentou os dois cursores, confirmou as escolhas e voltou ao menu. Captura X11 com aviso inicial de leitura, conferida visualmente e decodificada com FFmpeg. Em 17 segundos há 506 quadros H.264 e uma trilha de legendas. Nas 16 leituras do título da janela, o RPCS3 indicou 46,83 a 60,54 FPS, mediana 59,885, via OpenGL llvmpipe. Esses valores não medem o combate ou o hardware físico.
+
+**Pendências.** Sem luta, carregamento de cenários, som, IA, controles simultâneos, opções funcionais ou teste em console. Saída limitada a 720p. O código é uma implementação nova para o tema fornecido. O pseudocódigo Windows não foi compilado. Próxima etapa de compatibilidade é ler a ação de espera dos lutadores e seus dados de colisão para testar a transição da seleção à arena.
+
+## Versão 0.2 • menu, modos e configurações
+
+O pacote BattleClimax-Menu-0.2.pkg usa o identificador NMBC00002 e a tela 1280×720. O SFO gerado pelo SDK indica versão interna 01.00. O ícone é o padrão do PSL1GHT. O SHA-256 do PKG testado é `a58237a70195fd7909d9a12c3fbb1cbc1483c6c3bfb66984d968ed35c5cf340b`. A instalação da versão 0.1 pode permanecer separada. Consulte [instruções e controles](ps3/README.md).
+
+### O que a versão entrega
+
+✔️ O menu permite entrar nas onze opções do tema. Os nove modos levam à preparação da partida, com regras de seleção, sorteios e resumo. A seleção usa os 134 personagens e a posição aleatória. Estão disponíveis as 29 referências de arenas encontradas. No Versus, Team Versus, treino e espectador, a escolha da arena é manual. Nos outros modos ela é automática. É possível desfazer escolhas e recomeçar. O menu de saída permite cancelar ou fechar.
+
+✔️ Opções tem 13 ajustes, dois mapeamentos de oito comandos, teste de controles, padrões, carregar, salvar e voltar. O arquivo de 34 bytes inclui identificação, versão, limites validados, duas permutações de botões e verificação XOR. O teste gravou dificuldade 2/8 e a leitura automática manteve o valor ao reiniciar. A gravação mostra a restauração dos padrões e nova gravação no perfil de teste.
+
+✔️ Som de navegação do grupo 100 do system.snd e músicas MENU.mp3 e select.mp3. FFmpeg converte para PCM de 16 bits big endian, mono, 24 kHz para as músicas e 48 kHz para os efeitos. O misturador usa CellAudio a 48 kHz com os dois canais iguais, duplicação de amostras de música e um efeito por vez. O áudio está sujeito às limitações desta conversão. A máquina não tinha dispositivo de som utilizável. PulseAudio forneceu a saída virtual Game e o vídeo gravou o monitor desse dispositivo.
+
+🟡 As ações 100 a 106 e 150 a 156 foram adaptadas especificamente para o tema. O conversor usa as durações das entradas e trata deslocamento, escala e transparência nos trechos conhecidos. As sequências usam 44 e 34 quadros lógicos. Há rolagem no título e engrenagens nas opções. A composição, as posições e as interpolações são aproximações. Não foi feita comparação quadro a quadro com o executável Windows. Há camadas estáticas, recortes de retratos pré-calculados e dicas de botões que podem divergir após remapeamento.
+
+### Implementação e desempenho
+
+A versão acrescenta menus em C, leitor SFF com LZ5 e sprites vinculados, processamento de recursos com Python, NumPy e Pillow e texto de interface com DejaVu Sans Mono Bold. A primeira tentativa de transferência genérica travou antes do menu. O pacote final usa rsxSetTransferImage, duas áreas alternadas de 4 MiB mapeadas na memória principal e dois buffers de vídeo de 1280×720. O programa evita reenviar telas imóveis depois de atualizar os dois buffers. As animações usam blocos horizontais de pixels alterados e a seleção mantém em memória apenas os painéis laterais atuais. Os arquivos de recursos ocupam cerca de 412 MiB em disco. O log ainda indica upload de superfície pela CPU no emulador. A composição continua na PPU e não foram implementados shaders ou rotinas de SPU.
+
+O instalador headless do RPCS3 0.0.44-20769 com firmware 4.93 registrou sucesso, mas avisou sobre 922 bytes de diferença no total e abortou na finalização (134). A comparação confirmou arquivos de dados, SFO e ícone idênticos. O EBOOT instalado preserva os 119.568 bytes originais e contém 32 bytes adicionais. O aviso permanece sem explicação definitiva. A execução gravada usou o EBOOT instalado pelo pacote final.
+
+A captura de 76,73 s inclui 2.299 quadros H.264, som AAC e legendas opcionais com leituras reais do título da janela. O FFmpeg emitiu um aviso inicial de captura X11. A reprodução foi verificada por decodificação integral, inspeção de quadros e medição de áudio. As [76 amostras](evidencias/menu02/fps02.txt) ficaram entre 43,06 e 60,53 FPS, mediana de 59,49. O backend foi OpenGL llvmpipe. A captura tem alvo de 30 quadros por segundo. As leituras de emulação dizem respeito ao menu e à seleção e não demonstram 60 FPS constantes no PS3.
+
+### Verificação e limites
+
+✔️ O roteiro [capture.sh](ps3/capture.sh) percorreu os nove modos, ajuda, opções, mapeamentos, teste dos botões, restauração, salvar, carregar, cancelar saída e retorno ao início com teclado emulado. Depois da gravação, confirmar a saída encerrou o programa. Os testes em [check.sh](ps3/check.sh) verificaram os fluxos, limites, retorno, troca de botões e rejeição de um arquivo truncado, além de cinco testes Python. O teste independente test_view.c em PowerPC64 big endian no QEMU confirmou as durações e renderizou as telas iniciais. O teste do programa para PS3 foi feito no RPCS3.
+
+🟡 A leitura dos dois controles foi implementada, mas o teste usou somente um teclado emulado, em sequência. Não há validação com dois DualShock 3 físicos. As formações e ajustes de luta são parâmetros de preparação. Os dois modos cooperativos compartilham o mesmo percurso de seleção.
+
+❌ Não existe simulação da luta nesta versão. Não há carregamento gráfico da arena, golpes, IA, progressão de Arcade ou sobrevivência, revezamento em combate, execução de treino ou partida automática. A tela final identifica essa limitação. O vídeo mostra a interface executada, sem gameplay de luta. O próximo passo técnico é integrar o carregamento de um cenário, os estados de espera e os colisores dos dois lutadores.
