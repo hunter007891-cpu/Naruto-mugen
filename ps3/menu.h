@@ -1,0 +1,31 @@
+#ifndef MENU_H
+#define MENU_H
+#include <stdint.h>
+enum Mode { ARCADE, VERSUS, TEAM_ARCADE, TEAM_VS, COOP, SURVIVAL, SURV_COOP,
+            TRAINING, WATCH, OPTIONS, EXIT_GAME };
+enum Screen { HOME, RULES, PICK, STAGE, READY, SETTINGS, MAPPING, TEST_PAD, EXIT_CONFIRM };
+enum Key { UP=1, DOWN=2, LEFT=4, RIGHT=8, OK=16, BACK=32, RANDOM=64, HELP=128,
+           PREV=256, NEXT=512, FAST_LEFT=1024, FAST_RIGHT=2048, START=4096,
+           SELECT=8192, L3=16384, R3=32768 };
+enum Setting { DIFF, LIFE, TIME, SPEED, VS_LIFE, LOSE, SOUND, MASTER, MUSIC, EFFECT,
+               MOTION, REPEAT, ANALOG, MAP1, MAP2, TEST, DEFAULTS, LOAD, SAVE, RETURN };
+enum { SINGLE, SIMUL, TURNS };
+typedef struct {
+    uint8_t value[MAP1], map[2][8];
+} Settings;
+typedef struct {
+    int screen,mode,row,player,side,team[2],count[2],filled[2],picks[2][4],cursor[2];
+    int stage,training,watch,help,status,quit;
+    unsigned seed;
+    Settings cfg;
+} Menu;
+void defaults(Settings *);
+int valid(const Settings *);
+int move_menu(Menu *, int);
+int member_count(const Menu *,int);
+int cpu_opponent(int);
+int control_owner(const Menu *);
+int settings_file(Settings *,const char *,int);
+extern const char *modes[], *buttons[], *setting_names[];
+extern const int limit[];
+#endif

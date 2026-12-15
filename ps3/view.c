@@ -1,0 +1,307 @@
+#include "view.h"
+#include "paths.h"
+#include <stdio.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+typedef uint32_t Pixel;
+typedef struct { int x,y,w,h; Pixel *image; } Sprite;
+enum { FW=374,FH=636, INK=0x09162b, PANEL=0x152d4b, WHITE=0xffffff,
+       GOLD=0xffd139, AQUA=0x6becff, PINK=0xff6363 };
+static Pixel (*screen)[W], background[H][W],face[2][FH][FW];
+static unsigned char glyph[95][30][15],mask[H][W],overlay[H][W];
+static Sprite art[7];
+static FILE *titles,*faces,*intro,*motion,*reveal,*sequence;
+static unsigned remaining;
+static int cached=-1, portraits[2]={-1,-1};
+static char names[135][64],stages[29][64];
+
+static int read_all(FILE *f,void *dst,size_t n) {
+    return f && fread(dst,1,n,f)==n;
+}
+int init_view(void) {
+    titles=fopen(ROOT "title.bin","rb");
+    faces=fopen(ROOT "faces.bin","rb");
+    intro=fopen(ROOT "intro.bin","rb");
+    reveal=fopen(ROOT "reveal.bin","rb");
+    sequence=intro;
+    motion=fopen(ROOT "motion.bin","rb");
+    if(!reveal || !titles || !faces || !read_all(sequence,&remaining,4) || remaining>100 ||
+       !read_all(motion,mask,sizeof mask)) return 0;
+    FILE *f=fopen(ROOT "letters.bin","rb");
+    if(!read_all(f,glyph,sizeof glyph)) return 0;
+    fclose(f);
+    f=fopen(ROOT "names.bin","rb");
+    if(!read_all(f,names,sizeof names) || !read_all(f,stages,sizeof stages)) return 0;
+    fclose(f);
+    fseek(motion,sizeof mask*12,SEEK_SET);
+    for(int i=0;i<7;i++) {
+        Sprite *s=art+i;
+        if(!read_all(motion,s,16) || s->w<=0 || s->w>W || s->h<=0 || s->h>H) return 0;
+        size_t n=4*s->w*s->h;
+        s->image=malloc(n);
+        if(!s->image || !read_all(motion,s->image,n)) return 0;
+    }
+    return 1;
+}
+void close_view(void) {
+    for(int i=0;i<7;i++) free(art[i].image);
+    fclose(reveal);fclose(titles);fclose(faces);fclose(intro);fclose(motion);
+}
+int start_reveal(void) {
+    sequence=reveal;
+    rewind(sequence);
+    cached=-1;
+    memset(background,0,sizeof background);
+    return read_all(sequence,&remaining,4) && remaining<=100;
+}
+int animate_intro(Pixel *dst) {
+    if(!remaining) return 0;
+    unsigned n;
+    if(!read_all(sequence,&n,4) || n>W*H) return 0;
+    for(unsigned i=0;i<n;i++) {
+        unsigned off,len;
+        if(!read_all(sequence,&off,4)||!read_all(sequence,&len,4)||off>=W*H||len>W*H-off) return 0;
+        if(!read_all(sequence,((Pixel *)background)+off,len*4)) return 0;
+    }
+    memcpy(dst,background,sizeof background);
+    remaining--;
+    return 1;
+}
+static Pixel blend(Pixel a,Pixel b,unsigned alpha) {
+    if(!alpha) return a;
+    if(alpha>=255) return b;
+    unsigned inv=256-alpha;
+    return ((((a&0xff00ff)*inv+(b&0xff00ff)*alpha)>>8)&0xff00ff) |
+           ((((a&0xff00)*inv+(b&0xff00)*alpha)>>8)&0xff00);
+}
+static void box(int x,int y,int w,int h,Pixel c) {
+    for(int i=y;i<y+h && i<H;i++) for(int j=x;j<x+w && j<W;j++)
+        if(i>=0 && j>=0) screen[i][j]=c;
+}
+static void label(int x,int y,Pixel c,const char *fmt,...) {
+    char buf[128];
+    va_list args; va_start(args,fmt);
+    vsnprintf(buf,sizeof buf,fmt,args);va_end(args);
+    if(x<0) x=(W-15*(int)strlen(buf))/2;
+    for(const char *p=buf;*p;p++,x+=15) {
+        int k=*p-32;
+        if(k<0 || k>=95) continue;
+        for(int r=0;r<30;r++) for(int j=0;j<15;j++) {
+            if((unsigned)(y+r)>=H || (unsigned)(x+j)>=W) continue;
+            Pixel *pixel=&screen[y+r][x+j];
+            *pixel=blend(*pixel,c,glyph[k][r][j]);
+        }
+    }
+}
+static void footer(const char *hint) {
+    box(0,676,W,44,INK);label(-1,684,WHITE,"%s",hint);
+}
+static void banner(const char *title) {
+    box(0,0,W,54,INK);box(0,51,W,3,GOLD);label(-1,10,GOLD,"%s",title);
+}
+static void scroll(int index,int offset,int dy) {
+    Sprite *s=art+index;
+    int span=index==4?s->w:W;
+    int x0=((s->x+offset)%span+span)%span;
+    for(int y=0;y<s->h;y++) {
+        int row=y+s->y+dy;
+        if((unsigned)row>=H) continue;
+        for(int j=0;j<s->w;j++) {
+            Pixel p=s->image[y*s->w+j];
+            if(!(p>>24)) continue;
+            for(int x=(x0+j)%span;x<W;x+=span) {
+                if(overlay[row][x] || (index!=4 && mask[row][x])) continue;
+                screen[row][x]=blend(screen[row][x],p,p>>24);
+            }
+        }
+    }
+}
+static void gear(int index,int cx,int angle,int period,int scale) {
+    Sprite *s=art+index;
+    double theta=angle*6.283185307/period;
+    int co=cos(theta)*1024*scale,si=sin(theta)*1024*scale;
+    int radius=190/scale;
+    for(int y=-radius;y<=radius;y++) for(int x=-radius;x<=radius;x++) {
+        if((unsigned)(cx+x)>=W) continue;
+        int u=((co*x-si*y)>>10)+s->w/2,v=((si*x+co*y)>>10)+s->h/2;
+        if((unsigned)u>=(unsigned)s->w || (unsigned)v>=(unsigned)s->h) continue;
+        Pixel p=s->image[v*s->w+u];
+        Pixel *dst=&screen[210+y][cx+x];
+        *dst=blend(*dst,p,p>>24);
+    }
+}
+static void hints(const Menu *m, int player) {
+    const uint8_t *b=m->cfg.map[player];
+    char text[120];
+    snprintf(text,sizeof text,"%s  Confirmar     %s  Voltar     %s  Sortear     %s  Ajuda",
+            buttons[b[0]],buttons[b[1]],buttons[b[2]],buttons[b[3]]);
+    footer(text);
+}
+static void options(const Menu *m,int sound_ok) {
+    const uint8_t *v=m->cfg.value;
+    static const char *repeat[]={"Lenta","Normal","Rapida"};
+    char values[MAP1][20];
+    for(int i=0;i<MAP1;i++) snprintf(values[i],20,"%s",v[i]?"Sim":"Nao");
+    snprintf(values[DIFF],20,"%d / 8",v[DIFF]+1);
+    snprintf(values[LIFE],20,"%d%%",30+10*v[LIFE]);
+    snprintf(values[TIME],20,"%d",v[TIME]==11?999:v[TIME]==10?99:10*v[TIME]);
+    if(!v[TIME]) strcpy(values[TIME],"Infinito");
+    snprintf(values[SPEED],20,"%+d",v[SPEED]-9);
+    snprintf(values[VS_LIFE],20,"%d%%",v[VS_LIFE]*10+50);
+    for(int i=MASTER;i<=EFFECT;i++) snprintf(values[i],20,"%d%%",5*v[i]);
+    strcpy(values[REPEAT],repeat[v[REPEAT]]);
+    banner("OPCOES    /    SISTEMA E CONTROLES");
+    for(int i=0;i<=RETURN;i++) {
+        int x=34+613*(i/10),y=110+47*(i%10);
+        int selected=i==m->row;
+        box(x,y,597,43,selected?GOLD:PANEL);
+        label(x+12,y+6,selected?INK:WHITE,"%s",setting_names[i]);
+        if(i<MAP1) label(x+420,y+6,selected?INK:AQUA,"< %s >",values[i]);
+        else label(x+547,y+6,selected?INK:AQUA,">");
+    }
+    box(34,593,1210,55,INK);
+    const char *hint=m->row<=LOSE?"Regra salva para a luta. Combate ainda indisponivel.":
+        "Use Salvar para manter os ajustes ao sair.";
+    if(!sound_ok && m->row>=SOUND && m->row<=EFFECT) hint="Saida de audio indisponivel";
+    if(m->status) hint=m->status==1?"Padroes restaurados":m->status==2?"Configuracao salva":
+        m->status==3?"Configuracao carregada":"Erro ao salvar ou carregar";
+    label(-1,604,AQUA,"%s",hint);
+    footer("Cima/Baixo  Navegar    Esquerda/Direita  Alterar    L2/R2  Coluna    O  Voltar");
+}
+static const char *types[]={"Individual","Simultaneo","Revezamento"};
+static const char *dummy[]={"Parado","Guarda","CPU","Controle 2"};
+static void rules(const Menu *m) {
+    banner(modes[m->mode]);box(220,190,840,318,INK);
+    if(m->mode==TRAINING || m->mode==WATCH) {
+        label(-1,243,AQUA,m->mode==TRAINING?"COMPORTAMENTO DO ADVERSARIO":"CPU  VS  CPU");
+        if(m->mode==TRAINING) label(-1,350,GOLD,"<  %s  >",dummy[m->training]);
+        else label(-1,350,GOLD,"<  Nivel CPU  %d  >",1+m->watch);
+    } else {
+        label(-1,222,AQUA,"FORMACAO DAS EQUIPES");
+        for(int i=0;i<2;i++) {
+            box(251,294+i*72,778,54,m->row==i?GOLD:PANEL);
+            label(-1,306+i*72,m->row==i?INK:WHITE,"Equipe %d    < %-12s >     %d lutador(es)",
+                  i+1,types[m->team[i]],member_count(m,i));
+        }
+    }
+    footer("Direcional  Alterar    L1/R1  Tamanho da equipe    X  Selecionar    O  Voltar");
+}
+static void selection(const Menu *m) {
+    for(int i=0;i<2;i++) {
+        if(m->screen==PICK && i>m->side) break;
+        int active=m->screen==PICK && m->side==i;
+        int n=m->filled[i],slot=active?m->cursor[i]:m->picks[i][n-1];
+        if(slot<134) {
+            if(portraits[i]!=slot) {
+                fseek(faces,(2*slot+i)*sizeof face[i],SEEK_SET);
+                portraits[i]=read_all(faces,face[i],sizeof face[i])?slot:-1;
+            }
+            if(portraits[i]==slot) for(int y=0;y<FH;y++)
+                memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
+        }
+        int x=391+57*(slot%9),y=72+35*(slot/9);
+        Pixel c=i?AQUA:GOLD;
+        box(x-4,y-4,51,4,c);box(x-4,y+21,51,4,c);
+        box(x-4,y,4,21,c);box(x+43,y,4,21,c);
+        if(n>1 || member_count(m,i)>1) {
+            box(10+899*i,529,361,143,INK);
+            for(int j=0;j<n;j++) label(16+899*i,534+j*33,c,"%d %.20s",j+1,names[m->picks[i][j]]);
+        }
+    }
+    char msg[90];
+    if(m->screen==PICK) {
+        snprintf(msg,sizeof msg,"%s   /   EQUIPE %d   /   %d DE %d    -    %.30s",modes[m->mode],
+                 1+m->side,1+m->filled[m->side],member_count(m,m->side),names[m->cursor[m->side]]);
+        hints(m,control_owner(m));
+    } else if(m->screen==STAGE) {
+        snprintf(msg,sizeof msg,"%s   /   ARENA   %02d DE 29",modes[m->mode],m->stage+1);
+        footer("Direcional  Arena    Quadrado  Sortear    X  Confirmar    O  Voltar");
+    } else {
+        snprintf(msg,sizeof msg,"%s   /   %s    VS    %s",modes[m->mode],m->mode==WATCH?"CPU":"P1",
+                 cpu_opponent(m->mode)||m->mode==WATCH?"CPU":m->mode==TRAINING?dummy[m->training]:"P2");
+        box(375,257,530,178,INK);
+        label(-1,269,GOLD,"SELECAO CONCLUIDA");
+        label(-1,313,WHITE,"Vida %d%%   Velocidade %+d",30+10*m->cfg.value[LIFE],m->cfg.value[SPEED]-9);
+        label(-1,350,AQUA,"Nivel %d   Tempo %d",1+(m->mode==WATCH?m->watch:m->cfg.value[DIFF]),
+              m->cfg.value[TIME]==11?999:m->cfg.value[TIME]==10?99:m->cfg.value[TIME]*10);
+        label(-1,392,WHITE,"Combate ainda indisponivel");
+        footer("X  Nova selecao    Select  Menu    O  Voltar");
+    }
+    banner(msg);
+    if(m->screen!=PICK) {
+        box(375,602,530,61,INK);label(-1,617,GOLD,"< %.30s >",stages[m->stage]);
+    }
+}
+static void controls(const Menu *m,const int *pads) {
+    const char *actions[]={"Confirmar","Cancelar","Sortear","Ajuda","Anterior","Proximo","Salto -","Salto +"};
+    box(237,93,806,534,INK);
+    if(m->screen==MAPPING) {
+        banner("MAPEAMENTO   /   ESQUERDA E DIREITA TROCAM DOIS BOTOES");
+        label(-1,114,AQUA,"CONTROLE %d",1+m->player);
+        for(int i=0;i<8;i++) {
+            box(263,165+i*52,754,48,i==m->row?GOLD:PANEL);
+            label(303,174+i*52,m->row==i?INK:WHITE,"%-28s < %-10s >",actions[i],
+                  buttons[m->cfg.map[m->player][i]]);
+        }
+        footer("Cima/Baixo  Acao    Esquerda/Direita  Botao    Start  Voltar");
+    } else if(m->screen==TEST_PAD) {
+        banner("TESTE DOS DOIS CONTROLES");
+        const char *keys[]={"Cima","Baixo","Esq","Dir","X","O","Quadrado","Triangulo",
+                            "L1","R1","L2","R2","Start","Select","L3","R3"};
+        for(int i=0;i<2;i++) {
+            label(305+406*i,121,AQUA,"CONTROLE %d",i+1);
+            for(int k=0;k<16;k++) {
+                int active=pads[i]&(1<<k);
+                int x=256+400*i+180*(k/8),y=176+52*(k%8);
+                box(x,y,173,47,active?GOLD:PANEL);
+                label(x+10,y+8,active?INK:WHITE,"%s",keys[k]);
+            }
+        }
+        footer("Pressione os botoes    Select  Voltar");
+    } else {
+        banner("COMANDOS   /   MENU");
+        for(int i=0;i<8;i++)
+            label(265,127+i*51,WHITE,"%-15s   P1 %-10s    P2 %-10s",actions[i],
+                buttons[m->cfg.map[0][i]],buttons[m->cfg.map[1][i]]);
+        label(-1,536,GOLD,"Select  Opcoes      Start  Confirmar");
+        label(-1,575,AQUA,"L3  Som      R3  Animacoes");
+        footer("Qualquer botao para voltar");
+    }
+}
+void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
+    screen=(Pixel (*)[W])dst;
+    int index=m->screen==HOME||m->screen==EXIT_CONFIRM?m->mode:
+        (m->screen>=PICK && m->screen<=READY?12:11);
+    if(index!=cached) {
+        fseek(titles,index*sizeof background,SEEK_SET);
+        if(!read_all(titles,background,sizeof background)) memset(background,0,sizeof background);
+        if(index<11) {
+            fseek(motion,(index+1)*sizeof mask,SEEK_SET);
+            read_all(motion,overlay,sizeof overlay);
+        }
+        cached=index;
+    }
+    memcpy(screen,background,sizeof background);
+    int t=m->cfg.value[MOTION]?tick%128000:0;
+    if(index==11 && !m->help && m->screen!=TEST_PAD && m->screen!=MAPPING) {
+        gear(5,50,t,700,1);gear(5,1230,-t,700,1);
+        gear(6,50,-t,300,2);gear(6,1230,t,300,2);
+    }
+    if(m->help || m->screen==MAPPING || m->screen==TEST_PAD) {controls(m,pads);return;}
+    switch(m->screen) {
+    case HOME:
+        scroll(0,t*13/10,0);scroll(1,t*8/10,0);scroll(2,t,0);scroll(3,t*11/10,0);
+        scroll(0,t*7/10,330);scroll(1,t*95/100,330);scroll(4,-t,0);
+        hints(m,0);
+        break;
+    case EXIT_CONFIRM:
+        box(270,247,740,213,INK);label(-1,288,GOLD,"SAIR DO JOGO?");
+        label(-1,369,WHITE,"X  Confirmar      O  Cancelar");break;
+    case SETTINGS:options(m,sound_ok);break;
+    case RULES:rules(m);break;
+    default:selection(m);break;
+    }
+}

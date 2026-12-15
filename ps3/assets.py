@@ -31,8 +31,10 @@ class SFF:
             return
         table, count, self.pal, _, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
         self.index = {}
+        self.keys = []
         for i in range(count):
             rec = struct.unpack_from('<HHHHhhHBBIIHH', self.b, table + 28*i)
+            self.keys.append(rec[:2])
             self.index[rec[:2]] = rec[2:]
 
     def sprite(self, key):
@@ -47,6 +49,10 @@ class SFF:
                 off = nxt
             raise KeyError(key)
         w,h,x,y,link,fmt,depth,off,size,pal,flags = self.index[key]
+        if size==0:
+            if self.keys[link]==key:
+                raise ValueError('recursive sprite link')
+            return self.sprite(self.keys[link])[0],x,y
         off += self.shared if flags & 1 else self.data
         data = self.b[off+4:off+size]
         if fmt in (10,12):
@@ -56,6 +62,9 @@ class SFF:
             if fmt == 12:
                 return im.convert('RGBA'), x,y
             im = Image.frombytes('P',(w,h),im.tobytes())
+        elif fmt == 4:
+            from theme import lz5
+            im = Image.frombytes("P",(w,h),lz5(data,w*h))
         elif fmt == 2:
             im = Image.frombytes('P',(w,h),rle8(data,w*h))
         else:
@@ -76,31 +85,28 @@ class SFF:
 def build(root, dest):
     data = root/'data'
     system = SFF(data/'systemHD.sff')
-    font = SFF(data/'MugenClimax/Main_Menu.sff')
     def layer(canvas, key, dx=0, dy=0):
         im,x,y = system.sprite(key)
         canvas.alpha_composite(im,(640-x+dx,dy-y))
 
-    def write(im):
-        out.write(im.convert('RGB').tobytes('raw','XRGB'))
-
-    with (dest/'pages.bin').open('wb') as out:
+    from theme import build_theme, intro
+    build_theme(data,dest)
+    with (dest/'title.bin').open('ab') as out:
         base = Image.new('RGBA',(1280,720),'black')
-        for key in [(2,0),(1,4),(1,5),(1,6),(1,7)]:
-            layer(base,key)
-        for i in [4,5]:
-            layer(base,(1,i),0,330)
-        for key in [(2,1),(2,2),(2,3),(3,0)]:
-            layer(base,key)
-        for i in range(11):
-            page = base.copy()
-            page.alpha_composite(font.sprite((0,65+i))[0])
-            write(page)
         grid = Image.new('RGBA',base.size,'black')
         for i in (1,2,10,11,3,4,5,6):
             layer(grid,(0,i))
         chars = {p.name.lower():p for p in (root/'chars').iterdir()}
-        names = [line.split('\t')[1] for line in sys.stdin.read().splitlines() if line.startswith('C\t')]
+        entries = [line.split('\t') for line in sys.stdin.read().splitlines()]
+        names = [n for kind,n in entries if kind=='C']
+        stages = [Path(n).stem for kind,n in entries if kind=='S' and
+                  Path(n).stem!='Hidden Leaf Village Reconstruction']
+        if len(stages)!=29:
+            raise ValueError('unexpected stage list')
+        with (dest/'names.bin').open('wb') as labels:
+            for n in names+stages:
+                name = n.removeprefix('G6_').replace('_',' ')
+                labels.write(struct.pack('64s',name.encode('ascii')[:63]))
         if len(names)!=135 or names[-1].lower()!='randomselect':
             raise ValueError('unexpected roster')
         portraits = []
@@ -111,7 +117,7 @@ def build(root, dest):
             im = archive.sprite((9000,0))[0]
             portraits.append(files[0])
             grid.alpha_composite(im.resize((43,21)),(391+57*(i%9),72+35*(i//9)))
-        write(grid)
+        out.write(grid.convert('RGB').tobytes('raw','XRGB'))
         with (dest/'faces.bin').open('wb') as faces:
             for path in portraits:
                 im,x,y = SFF(path).sprite((9000,1))
@@ -121,19 +127,6 @@ def build(root, dest):
                     panel.alpha_composite(im,(origin-start-x,-y))
                     faces.write(panel.convert('RGB').tobytes('raw','XRGB'))
         print('roster',len(names))
-    text = (data/'systemHD.def').read_text('latin1')
-    action = re.split(r'(?i)\[begin action 106\]',text)[1].split('[')[0]
-    with (dest/'intro.bin').open('wb') as out:
-        for line in action.splitlines():
-            if not line.startswith('7,'):
-                continue
-            group,index,x,y,ticks = map(int,line.split(',')[:5])
-            page = base.copy()
-            page.alpha_composite(font.sprite((0,65))[0])
-            layer(page,(group,index),x,y)
-            out.write(struct.pack('>I',ticks))
-            write(page)
-
-
+        intro(system,(data/'systemHD.def').read_text('latin1'),grid,dest/'reveal.bin',True)
 if __name__ == '__main__':
     build(Path(sys.argv[1]),Path(sys.argv[2]))

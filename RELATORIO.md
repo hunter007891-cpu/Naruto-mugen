@@ -100,3 +100,33 @@ Para repetir apenas a correção sobre a exportação antiga, execute `bash tool
 **Teste no RPCS3.** O instalador headless registrou sucesso e aviso de diferença de 362 bytes no total, depois abortou na finalização com código 134. Os três arquivos gráficos, SFO e ícone instalados correspondem aos originais. O EBOOT instalado tem o mesmo prefixo completo e 48 bytes adicionais. A causa do aviso permanece em investigação. A execução foi iniciada pelo EBOOT instalado. O teste percorreu o menu, abriu a grade, movimentou os dois cursores, confirmou as escolhas e voltou ao menu. Captura X11 com aviso inicial de leitura, conferida visualmente e decodificada com FFmpeg. Em 17 segundos há 506 quadros H.264 e uma trilha de legendas. Nas 16 leituras do título da janela, o RPCS3 indicou 46,83 a 60,54 FPS, mediana 59,885, via OpenGL llvmpipe. Esses valores não medem o combate ou o hardware físico.
 
 **Pendências.** Sem luta, carregamento de cenários, som, IA, controles simultâneos, opções funcionais ou teste em console. Saída limitada a 720p. O código é uma implementação nova para o tema fornecido. O pseudocódigo Windows não foi compilado. Próxima etapa de compatibilidade é ler a ação de espera dos lutadores e seus dados de colisão para testar a transição da seleção à arena.
+
+## Versão 0.2 • menu, modos e configurações
+
+O pacote BattleClimax-Menu-0.2.pkg usa o identificador NMBC00002 e a tela 1280×720. O SFO gerado pelo SDK indica versão interna 01.00. O ícone é o padrão do PSL1GHT. O SHA-256 do PKG testado é `a58237a70195fd7909d9a12c3fbb1cbc1483c6c3bfb66984d968ed35c5cf340b`. A instalação da versão 0.1 pode permanecer separada. Consulte [instruções e controles](ps3/README.md).
+
+### O que a versão entrega
+
+✔️ O menu permite entrar nas onze opções do tema. Os nove modos levam à preparação da partida, com regras de seleção, sorteios e resumo. A seleção usa os 134 personagens e a posição aleatória. Estão disponíveis as 29 referências de arenas encontradas. No Versus, Team Versus, treino e espectador, a escolha da arena é manual. Nos outros modos ela é automática. É possível desfazer escolhas e recomeçar. O menu de saída permite cancelar ou fechar.
+
+✔️ Opções tem 13 ajustes, dois mapeamentos de oito comandos, teste de controles, padrões, carregar, salvar e voltar. O arquivo de 34 bytes inclui identificação, versão, limites validados, duas permutações de botões e verificação XOR. O teste gravou dificuldade 2/8 e a leitura automática manteve o valor ao reiniciar. A gravação mostra a restauração dos padrões e nova gravação no perfil de teste.
+
+✔️ Som de navegação do grupo 100 do system.snd e músicas MENU.mp3 e select.mp3. FFmpeg converte para PCM de 16 bits big endian, mono, 24 kHz para as músicas e 48 kHz para os efeitos. O misturador usa CellAudio a 48 kHz com os dois canais iguais, duplicação de amostras de música e um efeito por vez. O áudio está sujeito às limitações desta conversão. A máquina não tinha dispositivo de som utilizável. PulseAudio forneceu a saída virtual Game e o vídeo gravou o monitor desse dispositivo.
+
+🟡 As ações 100 a 106 e 150 a 156 foram adaptadas especificamente para o tema. O conversor usa as durações das entradas e trata deslocamento, escala e transparência nos trechos conhecidos. As sequências usam 44 e 34 quadros lógicos. Há rolagem no título e engrenagens nas opções. A composição, as posições e as interpolações são aproximações. Não foi feita comparação quadro a quadro com o executável Windows. Há camadas estáticas, recortes de retratos pré-calculados e dicas de botões que podem divergir após remapeamento.
+
+### Implementação e desempenho
+
+A versão acrescenta menus em C, leitor SFF com LZ5 e sprites vinculados, processamento de recursos com Python, NumPy e Pillow e texto de interface com DejaVu Sans Mono Bold. A primeira tentativa de transferência genérica travou antes do menu. O pacote final usa rsxSetTransferImage, duas áreas alternadas de 4 MiB mapeadas na memória principal e dois buffers de vídeo de 1280×720. O programa evita reenviar telas imóveis depois de atualizar os dois buffers. As animações usam blocos horizontais de pixels alterados e a seleção mantém em memória apenas os painéis laterais atuais. Os arquivos de recursos ocupam cerca de 412 MiB em disco. O log ainda indica upload de superfície pela CPU no emulador. A composição continua na PPU e não foram implementados shaders ou rotinas de SPU.
+
+O instalador headless do RPCS3 0.0.44-20769 com firmware 4.93 registrou sucesso, mas avisou sobre 922 bytes de diferença no total e abortou na finalização (134). A comparação confirmou arquivos de dados, SFO e ícone idênticos. O EBOOT instalado preserva os 119.568 bytes originais e contém 32 bytes adicionais. O aviso permanece sem explicação definitiva. A execução gravada usou o EBOOT instalado pelo pacote final.
+
+A captura de 76,73 s inclui 2.299 quadros H.264, som AAC e legendas opcionais com leituras reais do título da janela. O FFmpeg emitiu um aviso inicial de captura X11. A reprodução foi verificada por decodificação integral, inspeção de quadros e medição de áudio. As [76 amostras](evidencias/menu02/fps02.txt) ficaram entre 43,06 e 60,53 FPS, mediana de 59,49. O backend foi OpenGL llvmpipe. A captura tem alvo de 30 quadros por segundo. As leituras de emulação dizem respeito ao menu e à seleção e não demonstram 60 FPS constantes no PS3.
+
+### Verificação e limites
+
+✔️ O roteiro [capture.sh](ps3/capture.sh) percorreu os nove modos, ajuda, opções, mapeamentos, teste dos botões, restauração, salvar, carregar, cancelar saída e retorno ao início com teclado emulado. Depois da gravação, confirmar a saída encerrou o programa. Os testes em [check.sh](ps3/check.sh) verificaram os fluxos, limites, retorno, troca de botões e rejeição de um arquivo truncado, além de cinco testes Python. O teste independente test_view.c em PowerPC64 big endian no QEMU confirmou as durações e renderizou as telas iniciais. O teste do programa para PS3 foi feito no RPCS3.
+
+🟡 A leitura dos dois controles foi implementada, mas o teste usou somente um teclado emulado, em sequência. Não há validação com dois DualShock 3 físicos. As formações e ajustes de luta são parâmetros de preparação. Os dois modos cooperativos compartilham o mesmo percurso de seleção.
+
+❌ Não existe simulação da luta nesta versão. Não há carregamento gráfico da arena, golpes, IA, progressão de Arcade ou sobrevivência, revezamento em combate, execução de treino ou partida automática. A tela final identifica essa limitação. O vídeo mostra a interface executada, sem gameplay de luta. O próximo passo técnico é integrar o carregamento de um cenário, os estados de espera e os colisores dos dois lutadores.

@@ -1,0 +1,59 @@
+#include "menu.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc,char **argv) {
+    assert(argc==2);
+    for(int mode=0;mode<OPTIONS;mode++) {
+        Menu m={.mode=mode,.seed=42};
+        defaults(&m.cfg);
+        move_menu(&m,OK);
+        if(m.screen==RULES) {
+            move_menu(&m,RIGHT);
+            move_menu(&m,NEXT);
+            move_menu(&m,OK);
+        }
+        assert(m.screen==PICK);
+        move_menu(&m,LEFT);
+        assert(m.cursor[0]==8);
+        for(int i=0;i<8 && m.screen==PICK;i++) {
+            move_menu(&m,RANDOM);
+            move_menu(&m,OK);
+        }
+        assert(m.filled[0]==member_count(&m,0) && m.filled[1]==member_count(&m,1));
+        if(m.screen==STAGE) {
+            move_menu(&m,RIGHT); move_menu(&m,OK);
+        }
+        assert(m.screen==READY && m.stage>=0 && m.stage<29);
+        move_menu(&m,BACK);
+        for(int i=0;i<12 && m.screen!=HOME;i++) move_menu(&m,BACK);
+        assert(m.screen==HOME);
+        puts(modes[mode]);
+    }
+    Menu m={0};
+    defaults(&m.cfg);
+    move_menu(&m,SELECT);
+    assert(m.screen==SETTINGS);
+    for(int row=0;row<MAP1;row++) {
+        int old=m.cfg.value[row];
+        for(int j=0;j<limit[row];j++) move_menu(&m,RIGHT);
+        assert(old==m.cfg.value[row] && valid(&m.cfg));
+        move_menu(&m,DOWN);
+    }
+    for(int i=0;i<2;i++) {
+        move_menu(&m,OK);assert(m.screen==MAPPING && m.player==i);
+        move_menu(&m,RIGHT);assert(valid(&m.cfg) && m.cfg.map[i][0]==1);
+        move_menu(&m,START);move_menu(&m,DOWN);
+    }
+    move_menu(&m,OK);assert(m.screen==TEST_PAD);
+    move_menu(&m,SELECT);assert(m.screen==SETTINGS);
+    assert(settings_file(&m.cfg,argv[1],1));
+    Settings loaded;
+    assert(settings_file(&loaded,argv[1],0) && !memcmp(&loaded,&m.cfg,sizeof loaded));
+    FILE *f=fopen(argv[1],"wb");fputs("invalid",f);fclose(f);
+    assert(!settings_file(&loaded,argv[1],0) && !memcmp(&loaded,&m.cfg,sizeof loaded));
+    move_menu(&m,BACK);move_menu(&m,DOWN);move_menu(&m,OK);
+    assert(m.screen==EXIT_CONFIRM);move_menu(&m,OK);assert(m.quit);
+    puts("settings, mapping, file, exit OK");
+}

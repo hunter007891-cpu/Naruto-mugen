@@ -1,103 +1,109 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <malloc.h>
+#include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+#include <time.h>
 #include <io/pad.h>
 #include <sysutil/sysutil.h>
 #include "rsxutil.h"
+#include "view.h"
+#include "sound.h"
+#include "paths.h"
 
-#define ROOT "/dev_hdd0/game/NMBC00001/USRDIR/"
-enum { W=1280, H=720, FW=374, FH=636 };
-static u32 page[H][W], face[FH][FW];
 static int running=1;
 static void event(u64 status,u64 arg,void *data) {
     if(status==SYSUTIL_EXIT_GAME) running=0;
 }
-static int load(FILE *f,int index,void *dst,size_t size) {
-    return !fseek(f,index*size,SEEK_SET) && fread(dst,size,1,f)==1;
-}
-static void portrait(int player,int slot,FILE *f) {
-    if(slot==134 || !load(f,2*slot+player,face,sizeof face)) return;
-    for(int y=0;y<FH;y++)
-        memcpy(&page[54+y][player?906:0],face[y],sizeof face[y]);
-
-}
-static void cursor(int slot,u32 color) {
-    int left=391+57*(slot%9), top=72+35*(slot/9);
-    for(int y=-4;y<25;y++) for(int x=-4;x<47;x++)
-        if(y<0 || y>=21 || x<0 || x>=43) page[top+y][left+x]=color;
+static int poll_pad(int player,const Menu *m,int *raw) {
+    static int age[2];
+    padData p={0};
+    int last=*raw;
+    if(ioPadGetData(player,&p)!=0) *raw=0;
+    else if(p.len>0) {
+        *raw=p.BTN_UP | p.BTN_DOWN<<1 | p.BTN_LEFT<<2 | p.BTN_RIGHT<<3 |
+             p.BTN_CROSS<<4 | p.BTN_CIRCLE<<5 | p.BTN_SQUARE<<6 | p.BTN_TRIANGLE<<7 |
+             p.BTN_L1<<8 | p.BTN_R1<<9 | p.BTN_L2<<10 | p.BTN_R2<<11 |
+             p.BTN_START<<12 | p.BTN_SELECT<<13 | p.BTN_L3<<14 | p.BTN_R3<<15;
+        if(m->cfg.value[ANALOG] && p.len>=8) {
+            if(p.ANA_L_H<50) *raw|=LEFT;
+            if(p.ANA_L_H>205) *raw|=RIGHT;
+            if(p.ANA_L_V<50) *raw|=UP;
+            if(p.ANA_L_V>205) *raw|=DOWN;
+        }
+    }
+    int edge=*raw & ~last;
+    if(last!=*raw || !(*raw&15)) age[player]=0;
+    else if(++age[player]>=21 && !(age[player]%(10-3*m->cfg.value[REPEAT]))) edge|=*raw&15;
+    int key=edge&0xf00f;
+    for(int i=0;i<8;i++) if(edge&(OK<<m->cfg.map[player][i])) key|=OK<<i;
+    return key;
 }
 int main(void) {
-    FILE *pages=fopen(ROOT "pages.bin","rb"), *faces=fopen(ROOT "faces.bin","rb");
-    FILE *intro=fopen(ROOT "intro.bin","rb");
-    if(!pages || !faces || !intro) return 1;
+    Menu m={0};
+    defaults(&m.cfg);
+    settings_file(&m.cfg,ROOT "menu.cfg",0);
+    m.seed=(unsigned)time(NULL);
+    if(!init_view()) return 1;
     void *host=memalign(1024*1024,HOST_SIZE);
     if(!host) return 2;
     gcmContextData *ctx=initScreen(host,HOST_SIZE);
     rsxBuffer buffers[2];
     u16 w,h;
     if(!ctx || !getResolution(&w,&h) || w!=W || h!=H) return 3;
-    for(int i=0;i<2;i++) if(!makeBuffer(&buffers[i],W,H,i)) return 4;
-    ioPadInit(1);
+    // Alternate staging areas so the PPU never modifies a pending DMA source.
+    const u32 stride=4*1024*1024;
+    u32 *staging=memalign(1024*1024,stride*2),offset;
+    if(!staging || gcmMapMainMemory(staging,stride*2,&offset)!=0) return 4;
+    for(int i=0;i<2;i++) if(!makeBuffer(&buffers[i],W,H,i)) return 5;
+    ioPadInit(2);
     sysUtilRegisterCallback(0,event,NULL);
-    int menu=0, state=0, slot[2]={0,8}, prev=0, id=0, dirty=1, flipped=0;
-    unsigned ticks=0,frame=0,refresh=0;
-    while(running) {
+    int sound_ok=sound_init();
+    int pads[2]={0},id=0,flipped=0,intro=m.cfg.value[MOTION],refresh=2;
+    unsigned tick=0;
+    while(running && !m.quit) {
         sysUtilCheckCallback();
-        padData p={0};
-        int key=0;
-        if(ioPadGetData(0,&p)==0 && p.len>0) {
-            int held=p.BTN_UP | p.BTN_DOWN<<1 | p.BTN_LEFT<<2 | p.BTN_RIGHT<<3 |
-                     (p.BTN_CROSS || p.BTN_START)<<4 | p.BTN_CIRCLE<<5;
-            key=held & ~prev;
-            prev=held;
+        int old[2]={pads[0],pads[1]};
+        int k1=poll_pad(0,&m,pads),k2=poll_pad(1,&m,pads+1);
+        int k=k1?k1:k2;
+        if(m.screen==PICK && (k1 || k2)) {
+            padInfo info={0};
+            if(!ioPadGetInfo(&info) && info.connected>=2)
+                k=control_owner(&m)?k2:k1;
         }
-        if(key) {
-            frame=13; ticks=0; dirty=1;
-            int dx=!!(key&8)-!!(key&4), dy=!!(key&2)-!!(key&1);
-            if(key&32) {
-                if(state) state--;
-                else running=0;
-            } else if(!state) {
-                menu=(menu+11+dy+dx)%11;
-                if(key&16) {
-                    if(menu==10) running=0;
-                    else state=1;
-                }
-            } else if(state<=2) {
-                int *s=&slot[state-1];
-                *s=((*s/9+dy+15)%15)*9+(*s%9+dx+9)%9;
-                if(key&16) {
-                    if(*s==134) *s=rand()%134;
-                    state++;
-                }
+        int effect=-1;
+        if(m.screen==TEST_PAD && (old[0]!=pads[0]||old[1]!=pads[1])) refresh=2;
+        if(k) {
+            intro=0;refresh=2;
+            int prev_screen=m.screen;
+            effect=move_menu(&m,k);
+            if(m.screen==PICK && (prev_screen==HOME || prev_screen==RULES || prev_screen==READY)
+                && m.cfg.value[MOTION]) intro=start_reveal();
+            if(m.status==SAVE || m.status==LOAD) {
+                int save=m.status==SAVE;
+                m.status=settings_file(&m.cfg,ROOT "menu.cfg",save)?(save?2:3):-1;
             }
         }
-        if(!ticks && frame<13) {
-            if(fread(&ticks,4,1,intro)!=1 || !ticks || fread(page,sizeof page,1,intro)!=1) break;
-            frame++; dirty=0; refresh=2;
-        }
-        if(dirty) {
-            if(!load(pages,state?11:menu,page,sizeof page)) break;
-            for(int i=0;i<2 && i<state;i++) {
-                portrait(i,slot[i],faces);
-                cursor(slot[i],i?0xff24dfff:0xffff3030);
+        sound_update(&m,effect);
+        u32 *dst=staging+id*(stride/4);
+        int changed=intro && animate_intro(dst);
+        if(!changed) {
+            intro=0;
+            int moving=m.cfg.value[MOTION] && !m.help &&
+                       (m.screen==HOME || m.screen==RULES || m.screen==SETTINGS);
+            if(refresh || moving) {
+                render(dst,&m,tick,pads,sound_ok);
+                if(refresh) refresh--;
+                changed=1;
             }
-            dirty=0; refresh=2;
-        }
-        if(ticks && !--ticks && frame==13) dirty=1;
-        if(refresh) {
-            memcpy(buffers[id].ptr,page,sizeof page);
-            refresh--;
         }
         if(flipped) waitFlip();
+        if(changed) rsxSetTransferImage(ctx,GCM_TRANSFER_MAIN_TO_LOCAL,buffers[id].offset,W*4,0,0,
+                                        offset+id*stride,W*4,0,0,W,H,4);
         if(!flip(ctx,id)) break;
-        flipped=1; id^=1;
+        flipped=1;id^=1;tick++;
     }
     if(flipped) waitFlip();
-    ioPadEnd();
-    sysUtilUnregisterCallback(0);
-    fclose(pages); fclose(faces); fclose(intro);
-    return running?5:0;
+    sound_end();close_view();ioPadEnd();sysUtilUnregisterCallback(0);
+    gcmUnmapIoAddress(offset);free(staging);
+    return running && !m.quit?6:0;
 }
