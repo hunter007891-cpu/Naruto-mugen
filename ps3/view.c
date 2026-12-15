@@ -450,7 +450,11 @@ static void battle(const Menu *m) {
         cached=20+m->stage;
     }
     camera(changed || !game.ticks);
-    memcpy(screen,background,sizeof background);
+    int shake=game.shake?(game.shake%2?3:-3):0;
+    if(!shake) memcpy(screen,background,sizeof background);
+    else for(int y=0;y<H;y++)
+        memcpy(screen[y],background[clamp(y-shake,0,H-1)],sizeof background[0]);
+    ground+=shake;
     for(int i=0;i<2;i++) {
         int x=project(game.p[i].x);
         for(int j=-7;j<=7;j++) for(int k=-60;k<=60;k++)
@@ -468,6 +472,7 @@ static void battle(const Menu *m) {
     int front=priority[0]>priority[1]?0:1;
     draw_actor(game.p+(1-front));
     draw_actor(game.p+front);
+    ground-=shake;
     hud();
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {

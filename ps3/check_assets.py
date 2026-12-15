@@ -20,12 +20,13 @@ ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
 assert len(ids)==125
 clips=0
 for i in ids:
-    motion=struct.unpack('>30i',(d/f'm{i}.bin').read_bytes())
+    motion=struct.unpack('>40i',(d/f'm{i}.bin').read_bytes())
     assert 0<min(motion[:4]) and motion[4]<0<motion[5]
     assert 0<=motion[21]<=1000
     if i==7:
         assert motion[20]==210 and motion[17]==12
-        assert motion[26:]==(-16000,-16000,4000,2)
+        assert motion[26:30]==(-16000,-16000,4000,2)
+        assert motion[35:]==(-16000,-8000,0,87,5)
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
     counts=struct.unpack_from('>8I',raw,4)
     assert 0<len(raw)-36-276*sum(counts)<=8000000

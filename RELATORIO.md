@@ -1,3 +1,36 @@
+# Battle Climax 0.9 | NMBC00009
+
+## Correção do punho
+
+No estado 210 de G6_Naruto_Bijuu o quadro 200,11 mede 128 por 60 e começa em x = -20. O eixo escolhido entre a faixa preta e os dedos fica em torno de x = 87 em coordenadas locais. É uma adaptação visual solicitada, ausente no HitDef. A caixa original de ataque continua de x = 12 até 105. Quando há contato terrestre sem defesa mais perto do que o eixo escolhido, o defensor se afasta em quatro ciclos durante a pausa de 12 ciclos. Na escala desse Naruto, em contato de perto com 120 pixels de distância, o espaço entre os eixos passa a 348 pixels antes do deslizamento. O recuo normal de 16 pixels no primeiro ciclo e o atrito continuam depois da pausa. O ajuste respeita a borda da arena e nunca puxa de volta um alvo distante. Ele não se aplica ao bloqueio, ao alvo no ar ou aos outros ataques.
+
+## Dados e efeitos
+
+- O conversor lê os dois componentes de air.velocity e o componente vertical de ground.velocity. Em 247 dos 250 ataques convertidos há movimento aéreo diferente de zero após aplicar os padrões. Em caso de expressão sem suporte, X usa a velocidade terrestre e Y usa zero. Durante a trajetória aérea não se aplica atrito de chão.
+- O tremor segue envshake.time em 218 golpes com duração positiva. A amplitude aproximada é de três pixels para cima e para baixo. O HUD permanece fixo.
+- ps3/check.sh passou nos testes de alinhamento nos dois sentidos, duração do tremor, velocidade aérea, pausa, defesa, alcance, parede e salto. ps3/check_assets.py validou dados de 125 personagens, 29 cenários e 745 clipes. A cobertura visual desta versão se limita ao confronto gravado.
+
+## Ambiente
+
+Reutilizei PSL1GHT, zlib, stb, Python, Pillow, FFmpeg, PulseAudio, Xvfb e RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL. Reconverti os lutadores pelo combat_assets.py e compilei com bash ps3/build.sh --reuse. O instalador registrou sucesso, aviso “Missing 46852 bytes” e abortou ao encerrar. A comparação encontrou todos os recursos de entrada idênticos no jogo instalado, além de PARAM.SFO, ICON0.PNG e EBOOT.BIN. Iniciei o executável instalado em 720p.
+
+SHA-256 do PKG `6a0fec60bb77bc961a2a94909aeadc051bb7f7a8cd790e3a46d5d051ec72f564`.
+
+## Desempenho e limites
+
+A primeira tentativa de captura caiu a 14,25 FPS e os comandos automatizados abriram outra tela. Repeti o teste após reiniciar o emulador. Na gravação publicada de 28 segundos a 30 FPS, as amostras do RPCS3 ficaram assim.
+
+| Intervalo | Mínimo | Mediana | Máximo |
+|---|---:|---:|---:|
+| Menu, seleção e transição (0 a 14 s) | 50,74 | 59,87 | 60,59 |
+| Entrada e luta (14 a 28 s) | 54,57 | 59,70 | 60,18 |
+
+[Sequência do golpe aos 15 segundos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-09/Contato.jpg). O primeiro contato ainda pode ocorrer no braço. O ajuste desloca o alvo para o punho durante a pausa.
+
+Continuam parciais a reação no ar, a compatibilidade CMD e CNS, múltiplos acertos, especiais, IA, efeitos, sons, câmera e HUD. Faltam animações dos fundos, nove personagens, 60 FPS sustentados e validação no PS3 físico.
+
+---
+
 # Battle Climax 0.8 | PS3 • NMBC00008
 
 ## Contato do soco estendido

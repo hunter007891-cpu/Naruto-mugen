@@ -48,7 +48,11 @@ def motion(folder,clips):
     values.append(round(1000*min(1,max(0,number('stand.friction',.85)))))
     for n in selected:
         values.extend(impact(states[str(n)]))
-    return struct.pack('>30i',*values),[eligible[k] for k in selected]
+    for n in selected:
+        # Visual alignment requested for the extended fist only (AIR axis +87).
+        anchor=87 if folder.name=='G6_Naruto_Bijuu' and n==210 and eligible[n]==210 else 0
+        values.extend(reaction(states[str(n)],anchor))
+    return struct.pack('>40i',*values),[eligible[k] for k in selected]
 
 
 def hit_values(body,strong):
@@ -77,3 +81,19 @@ def impact(body):
                 and 'x' in b and re.fullmatch(r'time\s*=\s*0',b.get('trigger1',''))
                 and not any(k.startswith('trigger') and k!='trigger1' for k in b)),0)
     return ground,guard,speed,fixed(blocks[0].get('sprpriority','0'))//4000
+
+
+def reaction(body,anchor):
+    blocks=[fields(b) for b in re.split(r'(?m)^\s*\[state\b',body)]
+    hit=next(b for b in blocks if b.get('type')=='hitdef')
+    def fixed(key,index,default):
+        try:
+            v=float(hit[key].split(',')[index])
+            if -100<=v<=100: return round(v*4000)
+        except (KeyError,IndexError,ValueError): pass
+        return default
+    def duration(key):
+        v=hit.get(key,'')
+        return min(90,int(v)) if v.isdigit() else 0
+    return (fixed('air.velocity',0,impact(body)[0]),fixed('air.velocity',1,0),
+            fixed('ground.velocity',1,0),anchor,duration('envshake.time'))

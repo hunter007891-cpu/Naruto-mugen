@@ -76,7 +76,7 @@ static int enter(Menu *m,int i,int slot) {
     gzclose(f);
     if(!ok) return 0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
-    p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
+    p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     action(p,IDLE);
     return 1;
 }
@@ -93,7 +93,7 @@ int begin_fight(Menu *m,int second) {
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
     game.time=m->mode==TRAINING?0:TIMER_TICKS*(t==11?999:t==10?99:10*t);
-    game.endTick=game.paused=game.over=game.clock=game.hitstop=0;
+    game.endTick=game.paused=game.over=game.clock=game.shake=game.hitstop=0;
     game.delay=INTRO_TICKS;game.second=second;
     if(!ok || !enter(m,0,0) || !enter(m,1,0)) return 0;
     m->screen=FIGHT;
@@ -112,7 +112,7 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->subX+=p->vx;
         p->x+=p->subX/1000;
         p->subX%=1000;
-        p->vx=(int64_t)p->vx*p->motion.friction/1000;
+        if(!p->y && !p->vy) p->vx=(int64_t)p->vx*p->motion.friction/1000;
     }
     int a=p->state;
     p->elapsed++;
@@ -164,6 +164,20 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
                 if(q->state==GUARD) return p->motion.hit[k].chip;
+                if(q->y<0) {
+                    *recoil=-p->dir*p->motion.reaction[k].airX;
+                    q->vy=p->motion.reaction[k].airY;
+                } else {
+                    q->vy=p->motion.reaction[k].launch;
+                    int anchor=p->motion.reaction[k].anchor*p->motion.sx/1000;
+                    int gap=(q->x-p->x)*p->dir;
+                    if(anchor && gap>=0 && gap<anchor && pause>0) {
+                        q->shift=p->dir*(anchor-gap);
+                        q->steps=pause<4?pause:4;
+                    }
+                }
+                if(game.shake<p->motion.reaction[k].shake)
+                    game.shake=p->motion.reaction[k].shake;
                 q->stun=p->motion.hit[k].stun;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
@@ -194,7 +208,17 @@ static void separate(Actor *p,int dir) {
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {game.delay--;return -1;}
     for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
+    if(game.shake) game.shake--;
     if(game.hitstop) {
+        for(int i=0;i<2;i++) {
+            Actor *a=game.p+i;
+            if(a->steps) {
+                int move=a->shift/a->steps;
+                a->x=bound_position(a->x+move,width(a,-1),1280-width(a,1));
+                a->shift-=move;
+                a->steps--;
+            }
+        }
         game.hitstop--;
         if(game.time && !--game.time) game.over=1;
         return -1;
@@ -225,6 +249,7 @@ static int update(Menu *m,int *key,int *held) {
 
             if(a->state!=GUARD) action(a,HURT);
             a->vx=recoil[i];
+            a->subX=0;
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;
             if(a->hp<=0) {
                 a->hp=0;action(a,KO);

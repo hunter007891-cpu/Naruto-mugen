@@ -75,6 +75,25 @@ int main(void) {
     for(int i=0;i<10;i++) timed_fight(&m,0,0,held,50000);
     assert(game.ticks==before+30);
     assert(!a->y && a->x-b->x>=104);
+    for(int side=-1;side<=1;side+=2) {
+        a->x=640;b->x=640+side*120;
+        a->motion.reaction[0].anchor=87;
+        a->motion.reaction[0].shake=5;
+        assert(step_fight(&m,OK,0,held)==1);
+        for(int i=0;i<4;i++) step_fight(&m,0,0,held);
+        assert(b->x==640+side*348 && game.shake==1);
+        step_fight(&m,0,0,held);
+        assert(b->x==640+side*364 && !game.shake);
+        for(int i=0;i<24;i++) step_fight(&m,0,0,held);
+    }
+    a->x=400;b->x=520;b->y=-20;b->subY=-20000;
+    a->motion.reaction[0].airX=-12000;
+    a->motion.reaction[0].airY=-8000;
+    assert(step_fight(&m,OK,0,held)==1);
+    assert(b->vy==-8000 && b->vx==12000 && !b->steps);
+    for(int i=0;i<5;i++) step_fight(&m,0,0,held);
+    assert(b->x==532 && b->y==-28);
+    puts("Mirrored fist alignment, shake and air velocity OK");
     puts("Reach boundary, queued input, corner, jump crossover and fixed timestep OK");
     puts("AIR hit, single damage, mirrored guard, pause and exit OK");
 }

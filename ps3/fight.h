@@ -14,15 +14,15 @@ typedef struct {
     uint32_t pixels[2000000];
     uint32_t portrait[240*138],name[292*14],gain[2],length[6];
     int16_t clips[6][8000];
-    struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[2]; int attack[2],friction; struct {int ground,guard,speed,priority;} impact[2]; } motion;
-    int vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
+    struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[2]; int attack[2],friction; struct {int ground,guard,speed,priority;} impact[2]; struct {int airX,airY,launch,anchor,shake;} reaction[2]; } motion;
+    int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
     int first[8],active[8],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
 } Actor;
 typedef struct {
     Actor p[2];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int ticks,pending[2],fraction;
-    int floor,life,time,paused,over,endTick,delay,clock,hitstop,second;
+    int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
 } Fight;
 extern Fight game;
 int begin_fight(Menu *m,int second);
