@@ -1,0 +1,24 @@
+# Mugen Battle Clímax 0.14 para PS3
+
+Protótipo de combate 1 contra 1. Consulte a [tabela dos 134 personagens](GOLPES.md) para ver golpes e custos disponíveis em cada seleção.
+
+[Veja as variantes e os resultados de cada lutador](COMBOS.md). Com Naruto Kurama, perto do centro da arena, acerte X e continue com Quadrado duas vezes durante os impactos para trocar de lado. Para a sequência aérea, pule bem perto do oponente e toque X três vezes, acompanhando os acertos.
+
+No treino, escolha Naruto The Last para testar com energia cheia. Toque X de novo durante o impacto para continuar a sequência. Quadrado usa o segundo ataque. Triângulo e Baixo + Triângulo acionam os ataques adicionais disponíveis. L1 usa o especial e R1 usa o super. Segure L2 para carregar energia quando houver suporte. Esses atalhos são do port.
+
+No XMB, procure **Mugen Battle Clímax** (NMBC00014). A seleção inclui 134 entradas. As nove recuperadas usam a pose 3450 e ainda têm movimentos limitados.
+
+
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-14/BattleClimax-0.14.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-14/Combate.mp4)
+- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-14/Camera.jpg)
+- [Ver as 29 arenas testadas no RPCS3 na versão 0.7](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-07/maps07)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-14/Fonte-0.14.zip)
+- [Relatório técnico](RELATORIO.md)
+- [Controles e compilação](ps3/README.md)
+
+No RPCS3, instale o PKG e execute Mugen Battle Clímax em 720p ou 1080p. A imagem interna de 720p é ampliada pelo RSX em 1080p. Em Versus, confirme os dois personagens, confirme a arena para iniciar a luta diretamente. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
+
+O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. Não houve teste em console físico.
+
+No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00014/USRDIR/startup.txt`, se o arquivo existir.
