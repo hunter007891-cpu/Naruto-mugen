@@ -1,3 +1,29 @@
+# Battle Climax 0.13 | NMBC00013
+
+## Inicialização e vídeo
+
+✔️ Reproduzi no RPCS3 a saída da 0.12 em 1920×1080 com código 3. O programa exigia exatamente 1280×720. Isso pode explicar a volta ao XMB no Super Slim. Na 0.13 os buffers seguem a resolução informada pelo sistema. O jogo continua renderizando em 1280×720. Em 720p usa DMA direto e em 1080p usa ampliação bilinear pelo RSX. Removi o buffer de profundidade sem uso no desenho 2D. A troca de resolução preserva as coordenadas de colisão.
+
+✔️ Reutilizei PSL1GHT, compilador PPU, ferramentas de PKG, recursos convertidos, RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL, Xvfb, PulseAudio e FFmpeg. Compilei com `bash ps3/build.sh --reuse`. Instalei o PKG e executei o EBOOT instalado até a luta em [720p](Tela720.png) e [1080p](Tela1080.png). O instalador sem interface indicou sucesso, mas avisou sobre uma diferença de 48.384 bytes e abortou ao encerrar. A comparação de todos os recursos em release com os instalados não revelou divergências.
+
+🟡 O Super Slim precisa de suporte a homebrew. Não testei em hardware físico. Se a saída persistir, confira a última etapa gravada em `/dev_hdd0/game/NMBC00013/USRDIR/startup.txt`. A ausência do arquivo também pode indicar que o executável nem entrou em main ou que a escrita falhou. Outras resoluções permanecem sem validação.
+
+## Câmera e desempenho
+
+✔️ O zoom do cenário agora respeita a área útil acima e abaixo do piso, separadamente do zoom dos lutadores. O piso permanece alinhado. A arena 13 exclui a descontinuidade a partir da linha 940. Os testes de limites passaram em 6.960 passos nas 29 arenas. Conferi visualmente os saltos e o afastamento na arena 13 nesta versão.
+
+🟡 O vídeo de 40 segundos mostra menu, seleção e luta no modo Espectador. A captura a 30 quadros por segundo inclui amostras do título do RPCS3. Entre 18 e 40 segundos, 22 amostras variaram de 18,33 a 47,32 FPS com mediana de 37,93. O desempenho inclui o custo da gravação. Falta medir no console e otimizar para 60 FPS estáveis.
+
+## Combate
+
+✔️ Corrigi a troca de lado junto à borda, a temporização vertical, estados intermediários e quadros invisíveis. Tobi War agora respeita pausas independentes de 10 e 20 ciclos para atacante e defensor. Sasuke Indra, Hanzo, MaskedMan e Tobi War completaram as quatro rotas pendentes. As 17 rotas importadas conectaram em simulação nativa contra Madara parado.
+
+✔️ Passaram os testes de lógica, recursos e 3.332 verificações de contato espelhadas. Entre 125 lutadores simulados, 105 conseguiram pelo menos dois acertos aéreos e 70 chegaram a três ou mais. Consulte [combos](COMBOS.md) e [golpes](GOLPES.md).
+
+🟡 O protótipo ainda tem regras próprias. Há especiais em 45 entradas e supers em 41. Os testes não cobrem todas as combinações de adversários. Faltam poses iniciais utilizáveis em nove entradas e a execução integral dos estados originais do MUGEN.
+
+---
+
 # Battle Climax 0.12 | NMBC00012
 
 ## Combos e variantes

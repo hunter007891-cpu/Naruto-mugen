@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.12
+# Combos e variantes por personagem • 0.13
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -13,10 +13,10 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Naruto_4_Tails | 11600, 600, ifelse(statetype = a,1280,1200), ifelse(statetype = a,330,1000) | 11610, 11620 | 310, 410 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — |
 | G6_Naruto_Sennin | 1600, 600, ifelse(statetype = a,1280,1200) | — | 310, 320, 410 | 600, 610 | — | 2 | 3 | 2 | 2 | — |
 | G6_Naruto_KCM2 | 11600, 330, 600, ifelse(statetype = a,1280,1200), ifelse(statetype = a,1480,1400) | 11210, 11220, 11410, 11610, 11620 | 310, 410 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — |
-| G6_Naruto_Bijuu | 600 | 310, 320, 610, 620 | 310, 320, 410, 420 | 600, 610, 620 | 310, 320, 610, 620 | 2 | 3 | 2 | 3 | sim |
-| G6_Naruto_Rikudou | 600 | 610, 620, 621 | 310, 410 | 600, 610, 620 | 610, 620 | 2 | 2 | 2 | 3 | sim |
+| G6_Naruto_Bijuu | 600 | 310, 320, 610, 620 | 310, 320, 410, 420 | 600, 610, 620 | 310, 320, 610, 620 | 2 | 3 | 3 | 3 | sim |
+| G6_Naruto_Rikudou | 600 | 610, 620, 621 | 310, 415, 410 | 600, 610, 620 | 610, 620 | 2 | 2 | 3 | 3 | sim |
 | G6_Naruto_The_Last | 2600, 3301, 600 | 2420, 420 | 410 | 600, 610 | — | 2 | 1 | 2 | 2 | — |
-| Naruto Nanadaime | 1280, 1680, 1780, 2600, 2818, 2830, 2860, 600 | 2220, 2822 | 410, 420 | 600, 610 | — | 2 | 1 | 2 | 2 | — |
+| Naruto Nanadaime | 1280, 1680, 1780, 2600, 2818, 2830, 2860, 600 | 2220, 2822 | 410, 420 | 600, 610 | — | 1 | 1 | 2 | 2 | — |
 | G6_Sasuke_Kid | 15600, 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1380,1300), ifelse(statetype = a,17180,17100), ifelse(statetype = a,17280,17200) | 15220, 17301 | 410, 420 | 600, 610, 620 | — | 3 | 1 | 3 | 2 | — |
 | G6_Sasuke_Kid_CS2 | 15600, 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1380,1300), ifelse(statetype = a,17180,17100), ifelse(statetype = a,17280,17200) | 15220, 17301 | 410, 420 | 600, 610, 620 | — | 3 | 1 | 3 | 2 | — |
 | G6_Sasuke_Hebi | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200) | — | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 1 | 3 | — |
@@ -25,7 +25,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Sasuke_Akatsuki | 600, ifelse(statetype = a,1180,1100) | — | 420 | 600, 610 | — | 2 | 1 | 1 | 2 | — |
 | G6_Sasuke_Taka | 600, 630, ifelse(statetype = a,1180,1100) | — | 310, 320, 410, 420 | 600, 610 | — | 3 | 3 | 3 | 2 | — |
 | G6_Sasuke_War | 600, 630, ifelse(statetype = a,1180,1100) | — | 310, 320 | 600, 610 | — | 3 | 3 | 2 | 2 | — |
-| Sasuke Indra | 600, 630, 640 | 230 | 310, 410 | 600, 610, 620 | 230 | 4 | 2 | 2 | 3 | — |
+| Sasuke Indra | 600, 630, 640 | 230 | 310, 410 | 600, 610, 620 | 230 | 4 | 2 | 2 | 3 | sim |
 | G6_Sasuke_The_Last | 1800, 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1470,1400) | 1080, 1800 | 420 | 600, 610 | — | 1 | 1 | 1 | 2 | — |
 | Sasuke_BTM | 600, 620 | 210, 220, 230, 610 | 320, 410, 420 | 600, 610 | 210, 610 | 2 | 1 | 1 | 1 | sim |
 | G6_Sakura | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200), ifelse(statetype = a,1580,1500) | — | 410, 420 | 600, 610, 620 | — | 3 | 1 | 2 | 3 | — |
@@ -34,15 +34,15 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Kakashi_Kid | 600, ifelse(statetype = a,1080,1000) | — | 310, 320, 410, 420 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — |
 | G6_Kakashi_Sharingan | 600 | 1501 | 310, 410 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — |
 | kakashi | 600 | 2101 | 310, 410, 420 | 600, 610, 620 | — | 2 | 2 | 3 | 3 | — |
-| G6_Yamato | 309, ifelse(statetype = a,503,500) | — | — | — | — | 2 | 1 | 1 | 0 | — |
+| G6_Yamato | 309, ifelse(statetype = a,503,500) | — | — | — | — | 3 | 1 | 1 | 0 | — |
 | G6_Might_Guy | 15600, 600 | 610, 620, 15310, 15610, 15620 | 410 | 600, 610, 620 | 610, 620 | 4 | 1 | 2 | 3 | sim |
 | G6_Might_Guy_8_Gates | 15600, 600 | 610, 620, 15310, 15610, 15620 | 410 | 600, 610, 620 | 610, 620 | 4 | 1 | 2 | 3 | sim |
 | G6_Asuma | 600, ifelse(statetype = a,1280,1200) | — | 310, 320, 410, 420 | 600, 610, 620 | — | 3 | 1 | 3 | 3 | — |
 | Kurenai | 600, ifelse(statetype = a,1280,1200) | 1801 | 310, 410, 420 | 600, 610, 620 | — | 4 | 1 | 2 | 2 | — |
-| G6_Rock Lee | 600 | 1500 | 310, 410, 420 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — |
+| G6_Rock Lee | 600 | 1500 | 310, 415, 410, 420 | 600, 610, 620 | — | 3 | 2 | 3 | 3 | — |
 | Tenten | 1080, 600 | — | 320, 410 | — | — | 1 | 1 | 1 | 0 | — |
 | G6_Neji | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1180,1100), ifelse(statetype = a,1480,1400) | — | 310, 410, 420 | 600, 610 | — | 3 | 1 | 3 | 2 | — |
-| G6_Shikamaru | 1380, 600 | — | 310, 320, 410 | 600, 610, 620 | — | 4 | 3 | 2 | 2 | — |
+| G6_Shikamaru | 1380, 600 | — | 310, 320, 410 | 600, 610, 620 | — | 4 | 3 | 2 | 3 | — |
 | G6_Ino | 600, ifelse(statetype = a,1280,1200) | — | 410, 420 | 600, 610, 620 | — | 4 | 1 | 2 | 2 | — |
 | Choji | 1280, 2600, 600 | — | 410, 420 | 600, 610, 620 | — | 3 | 1 | 2 | 3 | — |
 | G6_Kiba | 600 | — | 310, 320, 410 | 600, 610, 620 | — | 2 | 1 | 1 | 2 | — |
@@ -57,7 +57,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Jiraiya_Sennin | 15600, 3001, 600 | 15320 | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — |
 | Hashirama | 600, 800, 900 | — | 310, 420 | 600, 610 | — | 2 | 2 | 1 | 2 | — |
 | G6_Hashirama_Sennin | 600 | — | 310, 420 | 600, 610 | — | 2 | 2 | 1 | 2 | — |
-| G6_Tobirama | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 1 | 2 | — |
+| G6_Tobirama | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 1 | 3 | — |
 | Hiruzen | 600 | — | 310, 320, 410 | 600, 610, 620 | — | 2 | 3 | 2 | 3 | — |
 | Minato | 600 | 215 | 310, 320, 410, 420 | 600, 610 | 215 | 1 | 1 | 1 | 2 | sim |
 | G6_Minato_Jonin | 600 | 1301, 215, 330 | 310, 320, 410, 420 | 600, 610 | 215 | 1 | 1 | 1 | 2 | sim |
@@ -71,7 +71,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Kabuto | 600, ifelse(statetype = a,1280,1200) | 1501, 420, 3210, 3250 | 410, 420 | 600, 610, 620 | 420 | 3 | 1 | 3 | 3 | sim |
 | Kabuto | 2600, 600 | — | 410 | 600, 610 | — | 1 | 1 | 2 | 2 | — |
 | G6_Kabuto_Sennin | 600 | — | 310, 410, 420 | 600, 610, 620 | — | 3 | 2 | 3 | 3 | — |
-| J'War Orochimaru | 221 | — | — | — | — | 2 | 1 | 1 | 0 | — |
+| J'War Orochimaru | 221 | — | — | — | — | 12 | 1 | 1 | 0 | — |
 | G6_Juugo | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200) | — | 410 | 600, 610, 620 | — | 3 | 1 | 2 | 3 | — |
 | G6_Karin | 600 | — | 410 | 600, 610, 620 | — | 4 | 1 | 1 | 3 | — |
 | G6_Suigetsu | 1580, 600 | — | 410, 420 | 600, 610, 620 | — | 4 | 1 | 3 | 2 | — |
@@ -81,11 +81,11 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Hiruko | 600, ifelse(statetype = a,1580,1500) | 1580 | 310 | 600, 610, 620 | — | 3 | 2 | 1 | 3 | — |
 | G6_Sasori | 600 | — | — | 600, 610, 620 | — | 3 | 1 | 1 | 3 | — |
 | G6_Hidan | 600, ifelse(statetype = a,1180,1100) | — | 410, 420 | 600, 610, 620 | — | 2 | 1 | 3 | 3 | — |
-| G6_Kakuzu | 600 | — | 410, 420 | 600, 610 | — | 2 | 1 | 2 | 2 | — |
+| G6_Kakuzu | 600 | — | 410, 420 | 600, 610 | — | 3 | 1 | 2 | 2 | — |
 | G6_Pain | 600, ifelse(statetype = a,1080,1000) | — | 410 | — | — | 1 | 1 | 1 | 0 | — |
 | G6_Konan | 1480, 600 | — | — | 600, 610, 620 | — | 4 | 1 | 1 | 2 | — |
-| G6_Mifune | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200) | 1300 | 410, 420 | 600, 610, 620 | — | 3 | 1 | 1 | 3 | — |
-| G6_Hanzo | 600, ifelse(statetype = a,1280,1200) | 1703, 1704, 320 | 310, 320, 410 | 600, 610, 620 | 320 | 3 | 3 | 2 | 3 | — |
+| G6_Mifune | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200) | 1300 | 415, 410, 420 | 600, 610, 620 | — | 3 | 1 | 1 | 3 | — |
+| G6_Hanzo | 600, ifelse(statetype = a,1280,1200) | 1703, 1704, 320 | 310, 320, 410 | 600, 610, 620 | 320 | 3 | 3 | 2 | 3 | sim |
 | G6_Chiyo_Baa | 600 | — | — | 600, 610, 620 | — | 3 | 1 | 1 | 3 | — |
 | Kimimaro | 2600, 600 | — | 310, 410 | 600, 610, 620 | — | 1 | 2 | 2 | 3 | — |
 | G6_Zabuza | 600, ifelse(statetype = a,1580,1500) | 3225 | 410, 420 | 600, 610, 620 | — | 4 | 3 | 1 | 3 | — |
@@ -95,17 +95,17 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Itachi_Edo | 600 | — | 410 | 600, 610 | — | 2 | 1 | 2 | 2 | — |
 | G6_Danzo | 600, ifelse(statetype = a,1180,1000) | — | 410, 420 | 600, 610, 620 | — | 4 | 1 | 3 | 3 | — |
 | Obito_Zetsu | 1120, 600 | 310, 320 | 310, 320, 410 | 600, 610, 620 | 310, 320 | 3 | 1 | 1 | 3 | sim |
-| G6_MaskedMan | 3001, 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1180,1100) | 420, 620 | 310, 410, 420 | 600, 610 | 420 | 2 | 2 | 2 | 2 | — |
-| G6_Tobi | 600, ifelse(statetype = a,17080,17000) | 1500, 423 | 310, 320, 410, 420 | 600, 610, 620 | — | 4 | 2 | 3 | 3 | — |
-| G6_Tobi_War | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1480,1400) | 320, 330, 610, 620 | 310, 320, 410 | 600 | 320 | 3 | 2 | 2 | 1 | — |
+| G6_MaskedMan | 3001, 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1180,1100) | 420, 620 | 310, 415, 410, 420 | 600, 610 | 420 | 2 | 2 | 4 | 2 | sim |
+| G6_Tobi | 600, ifelse(statetype = a,17080,17000) | 1500, 423 | 310, 320, 410, 420 | 600, 610, 620 | — | 4 | 3 | 3 | 3 | — |
+| G6_Tobi_War | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1480,1400) | 320, 330, 610, 620 | 310, 320, 410 | 600 | 320 | 3 | 3 | 2 | 1 | sim |
 | G6_Obito | 600, ifelse(statetype = a,1080,1000) | 210, 420, 430, 620 | 310, 410, 420 | 600, 610 | 210, 420 | 2 | 3 | 2 | 2 | sim |
 | G6_Obito_Rikudou | 2600, 600 | 210, 420, 430, 620, 2220 | 310, 410, 420 | 600, 610, 620 | 210, 420, 620 | 2 | 3 | 2 | 2 | sim |
 | Yugito | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — |
 | Yagura | 600, ifelse(statetype = a,1180,1100) | — | 310 | 600, 610, 620 | — | 1 | 2 | 1 | 3 | — |
-| Han | 600 | — | 410 | 600, 610, 620 | — | 4 | 1 | 2 | 1 | — |
+| Han | 600 | — | 415, 410 | 600, 610, 620 | — | 4 | 1 | 3 | 1 | — |
 | G6_Utakata | 600, ifelse(statetype = a,1080,1000) | — | — | 600, 610 | — | 3 | 1 | 1 | 2 | — |
 | Fuu | 600, 610, 620 | — | 410, 420 | 610, 620 | — | 1 | 1 | 1 | 0 | — |
-| G6_Killer_Bee | 11600, 600 | 1301 | 310, 320, 410, 420 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — |
+| G6_Killer_Bee | 11600, 600 | 1301 | 310, 320, 410, 420 | 600, 610, 620 | — | 4 | 3 | 2 | 3 | — |
 | G6_Madara | 3001, 600 | — | 310, 410 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — |
 | Madara | 2600, 600, 630, 640 | — | 310, 410 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — |
 | SK'Madara Rikudou | 1050, 110, 111, 1150, 300 | — | — | — | — | 1 | 1 | 1 | 0 | — |
@@ -122,7 +122,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Mitsuki | 600, ifelse(statetype = a,1280,1200) | — | 310, 410 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — |
 | SK'Konohamaru Sensei Re-work | 1020, 110, 111, 1120, 1220, 1320, 600 | — | — | 600, 610, 620 | — | 3 | 1 | 1 | 3 | — |
 | Chocho | 2600, 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200), ifelse(statetype = a,3180,3100) | — | 310, 320, 410, 420 | 600, 610, 620 | — | 2 | 1 | 3 | 3 | — |
-| inojin | 600, ifelse(statetype = a,1480,1400) | — | 310, 410, 420 | 600, 610, 620 | — | 2 | 3 | 2 | 3 | — |
+| inojin | 600, ifelse(statetype = a,1480,1400) | — | 310, 410, 420 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — |
 | Hagoromo_Otsutsuki | 600, 610, 620, 630, 640 | — | 310, 410 | — | — | 2 | 1 | 1 | 0 | — |
 | hamura_Otsutsuki | 600, 610 | — | 310, 410 | 600 | — | 2 | 1 | 1 | 1 | — |
 | Ashura_Otsutsuki | 600 | — | 310, 410 | 600, 610, 620 | — | 2 | 1 | 1 | 3 | — |

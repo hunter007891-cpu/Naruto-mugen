@@ -40,29 +40,71 @@ static int poll_pad(int player,const Menu *m,int *raw) {
     for(int i=0;i<8;i++) if(edge&(OK<<m->cfg.map[player][i])) key|=OK<<i;
     return key;
 }
+static void startup(const char *step,unsigned w,unsigned h) {
+    FILE *log=fopen(ROOT "startup.txt","w");
+    if(log) {
+        fprintf(log,"Battle Climax 0.13 | %s | %ux%u\n",step,w,h);
+        fclose(log);
+    }
+}
+
+// Keep simulation, UI and camera in 720p coordinates. Scale only the final blit.
+static void present(gcmContextData *ctx,rsxBuffer *out,u32 source) {
+    if(out->width==W && out->height==H) {
+        rsxSetTransferImage(ctx,GCM_TRANSFER_MAIN_TO_LOCAL,out->offset,W*4,0,0,
+                            source,W*4,0,0,W,H,4);
+        return;
+    }
+    gcmTransferScale scale={0};
+    gcmTransferSurface surface={0};
+    scale.conversion=GCM_TRANSFER_CONVERSION_TRUNCATE;
+    scale.operation=GCM_TRANSFER_OPERATION_SRCCOPY;
+    scale.format=GCM_TRANSFER_SCALE_FORMAT_X8R8G8B8;
+    scale.clipW=scale.outW=out->width;
+    scale.clipH=scale.outH=out->height;
+    scale.ratioX=rsxGetFixedSint32((float)W/out->width);
+    scale.ratioY=rsxGetFixedSint32((float)H/out->height);
+    scale.inW=W;scale.inH=H;scale.pitch=W*4;
+    scale.origin=GCM_TRANSFER_ORIGIN_CORNER;
+    scale.interp=GCM_TRANSFER_INTERPOLATOR_LINEAR;
+    scale.offset=source;
+    surface.format=GCM_TRANSFER_SURFACE_FORMAT_A8R8G8B8;
+    surface.pitch=out->width*4;
+    surface.offset=out->offset;
+    rsxSetTransferScaleMode(ctx,GCM_TRANSFER_MAIN_TO_LOCAL,GCM_TRANSFER_SURFACE);
+    rsxSetTransferScaleSurface(ctx,&scale,&surface);
+}
+
 int main(void) {
     Menu m={0};
     defaults(&m.cfg);
     settings_file(&m.cfg,ROOT "menu.cfg",0);
     m.seed=(unsigned)time(NULL);
+    startup("recursos",0,0);
     if(!init_view()) return 1;
+    startup("memoria RSX",0,0);
     void *host=memalign(1024*1024,HOST_SIZE);
     if(!host) return 2;
     gcmContextData *ctx=initScreen(host,HOST_SIZE);
     rsxBuffer buffers[2];
-    u16 w,h;
-    if(!ctx || !getResolution(&w,&h) || w!=W || h!=H) return 3;
+    u16 w=0,h=0;
+    startup("video",0,0);
+    if(!ctx || !getResolution(&w,&h) || !w || !h) return 3;
+    startup("DMA",w,h);
     // Alternate staging areas so the PPU never modifies a pending DMA source.
     const u32 stride=4*1024*1024;
     u32 *staging=memalign(1024*1024,stride*2),offset;
     if(!staging || gcmMapMainMemory(staging,stride*2,&offset)!=0) return 4;
-    for(int i=0;i<2;i++) if(!makeBuffer(&buffers[i],W,H,i)) return 5;
+    startup("buffers",w,h);
+    for(int i=0;i<2;i++) if(!makeBuffer(&buffers[i],w,h,i)) return 5;
+    startup("controle e audio",w,h);
     ioPadInit(2);
     sysUtilRegisterCallback(0,event,NULL);
     int sound_ok=sound_init();
     int pads[2]={0},id=0,flipped=0,intro=m.cfg.value[MOTION],refresh=2;
     unsigned tick=0;
     uint64_t lastTime=0;
+    startup("primeiro quadro",w,h);
     while(running && !m.quit) {
         sysUtilCheckCallback();
         int old[2]={pads[0],pads[1]};
@@ -116,9 +158,9 @@ int main(void) {
             }
         }
         if(flipped) waitFlip();
-        if(changed) rsxSetTransferImage(ctx,GCM_TRANSFER_MAIN_TO_LOCAL,buffers[id].offset,W*4,0,0,
-                                        offset+id*stride,W*4,0,0,W,H,4);
-        if(!flip(ctx,id)) break;
+        if(changed) present(ctx,&buffers[id],offset+id*stride);
+        if(!flip(ctx,id)) {startup("falha no flip",w,h);break;}
+        if(!flipped) startup("executando",w,h);
         flipped=1;id^=1;tick++;
     }
     if(flipped) waitFlip();

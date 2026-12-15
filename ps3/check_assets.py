@@ -20,7 +20,7 @@ ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
 assert len(ids)==125
 clips=0
 for i in ids:
-    motion=struct.unpack('>344i',(d/f'm{i}.bin').read_bytes())
+    motion=struct.unpack('>357i',(d/f'm{i}.bin').read_bytes())
     assert 0<min(motion[:4]) and motion[4]<0<motion[5]
     assert 0<=motion[76]<=1000
     if i==7:

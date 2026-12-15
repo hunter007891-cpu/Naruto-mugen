@@ -13,8 +13,8 @@ static unsigned word(FILE *f,int n) {
     return value;
 }
 static void decode(Actor *p,FILE *f) {
-    int meta[344];
-    for(int j=0;j<344;j++) meta[j]=word(f,4);
+    int meta[357];
+    for(int j=0;j<357;j++) meta[j]=word(f,4);
     memcpy(&p->motion,meta,sizeof meta);
     p->scale=word(f,4);
     int count=0;

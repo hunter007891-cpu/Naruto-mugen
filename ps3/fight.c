@@ -5,7 +5,7 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
-_Static_assert(sizeof(game.p[0].motion)==344*4,"motion record size");
+_Static_assert(sizeof(game.p[0].motion)==357*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load(Actor *p,int id) {
     char path[128];
@@ -82,7 +82,7 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
-    p->fighter=m->picks[i][slot];p->fxAge=p->tactic=p->hold=p->cooldown=0;
+    p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     if(m->mode==TRAINING) p->power=9000;
@@ -120,7 +120,10 @@ static void choreography(Actor *p,int k) {
         int min=p->motion.front+other->motion.rear;
         if(gap<min) gap=min;
         int target=other->x+p->dir*gap;
-        if(target>=p->motion.rear && target<=1280-p->motion.rear) {
+        // Limit the destination to the stage, retaining clearance behind P2.
+        if(target<p->motion.rear) target=p->motion.rear;
+        if(target>1280-p->motion.rear) target=1280-p->motion.rear;
+        if((target-other->x)*p->dir>=min) {
             p->x=target;p->subX=p->vx=0;p->warped=1;
             if(p->motion.script[k].dy) {
                 p->y=other->y+p->motion.script[k].dy;
@@ -131,7 +134,7 @@ static void choreography(Actor *p,int k) {
     if(p->warped && p->motion.script[k].turn==t) p->dir=-p->dir;
     if(p->motion.script[k].velocity==t) {
         p->vx=p->dir*p->motion.script[k].vx;
-        if(k>=10) p->vy=p->motion.script[k].vy;
+        if(k>=10 || p->warped) p->vy=p->motion.script[k].vy;
     }
 }
 static int strike(Actor *p,int k) {
@@ -232,6 +235,9 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 p->cue=3*k+(q->state==GUARD?3:2);
                 p->blocked=q->state==GUARD;
                 int pause=p->motion.hit[k].pause;
+                int extra=p->motion.extraPause[k];
+                if(extra>0) q->freeze=extra;
+                if(extra<0) {p->freeze=-extra;pause+=extra;}
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
                 if(q->state==GUARD) return p->motion.hit[k].chip;
@@ -358,6 +364,11 @@ static int update(Menu *m,int *key,int *held) {
     Actor *p=game.p;
     int dir=p[0].x<p[1].x?1:-1;
     for(int i=0;i<2;i++) {
+        if(p[i].freeze) {
+            p[i].freeze--;
+            if(p[i].spent) queue_button(p+i,key[i]);
+            continue;
+        }
         int d=i?-dir:dir,k=key[i],h=held[i];
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];

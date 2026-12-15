@@ -62,7 +62,8 @@ def motion(folder,clips):
             charge=min(100,int(h['value']))
     masks=[activations(states[str(n)]) if n else 0 for n in selected]
     scripts=[v for n in selected for v in script(n,states,selected)]
-    return struct.pack('>344i',*values,*edges,*costs,charge,*masks,*scripts),[eligible[k] for k in selected[:2]]+extra
+    pauses=[pause_difference(states[str(n)]) if n else 0 for n in selected]
+    return struct.pack('>357i',*values,*edges,*costs,charge,*masks,*scripts,*pauses),[eligible[k] for k in selected[:2]]+extra
 
 
 def hit_values(body,strong):
@@ -107,3 +108,12 @@ def reaction(body,anchor):
         return min(90,int(v)) if v.isdigit() else 0
     return (fixed('air.velocity',0,impact(body)[0]),fixed('air.velocity',1,0),
             fixed('ground.velocity',1,0),anchor,duration('envshake.time'))
+
+
+def pause_difference(body):
+    for block in re.split(r'(?m)^\s*\[state\b',body):
+        h=fields(block)
+        if h.get('type')!='hitdef': continue
+        m=re.fullmatch(r'(\d+)\s*,\s*(\d+)',h.get('pausetime',''))
+        return min(60,int(m[2]))-min(60,int(m[1])) if m else 0
+    return 0

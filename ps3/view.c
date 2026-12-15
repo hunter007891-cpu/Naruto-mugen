@@ -397,18 +397,18 @@ static Pixel panorama[AH][AW];
 static int zoom,center,ground;
 static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
 static int project(int x) {return 640+(x-center)*zoom/1000;}
-static void camera(int reset) {
+static void camera(int reset,int stage) {
     int lastZ=zoom,lastX=center,lastY=ground;
     if(reset || !game.paused) follow_fighters(&game,reset,&zoom,&center,&ground);
     if(!reset && lastZ==zoom && lastX==center && lastY==ground) return;
+    Backdrop bg=backdrop(&game,stage,zoom,center,ground);
     int column[W];
     for(int x=0;x<W;x++) {
-        int u=(center-640-game.stage.left)*1000+(x-640)*1000000/zoom;
+        int u=(bg.x-640-game.stage.left)*1000+(x-640)*1000000/bg.zoom;
         column[x]=clamp((int)((int64_t)u*AW/(game.stage.width*1000)),0,AW-1);
     }
     for(int y=0;y<H;y++) {
-        int v=(y-ground)*1000000/zoom-game.stage.top*1000;
-        Pixel *row=panorama[clamp((int)((int64_t)v*AH/(game.stage.height*1000)),0,AH-1)];
+        Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,y),bg.lo,bg.hi-1)];
         for(int x=0;x<W;x++) background[y][x]=row[column[x]];
     }
 }
@@ -474,7 +474,7 @@ static void battle(const Menu *m) {
         if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
         cached=20+m->stage;
     }
-    camera(changed || !game.ticks);
+    camera(changed || !game.ticks,m->stage);
     int shake=game.shake?(game.shake%2?3:-3):0;
     if(!shake) memcpy(screen,background,sizeof background);
     else for(int y=0;y<H;y++)

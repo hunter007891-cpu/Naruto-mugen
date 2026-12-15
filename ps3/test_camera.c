@@ -25,6 +25,9 @@ int main(void) {
             g.p[1].y=t>=160 && t<205?-360:0;
             follow_fighters(&g,!t,&z,&x,&y);
             assert(z>0 && y<=720);
+            Backdrop bg=backdrop(&g,stage,z,x,y);
+            assert(backdrop_row(&g,bg,y,0)>=bg.lo);
+            assert(backdrop_row(&g,bg,y,719)<bg.hi);
             for(int i=0;i<2;i++) {
                 int px=640+(g.p[i].x-x)*z/1000;
                 assert(px>=60*z/1000 && px<=1280-60*z/1000);

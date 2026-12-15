@@ -30,7 +30,7 @@ def actions(path):
                 f=line.split(',')
                 try: g,i,x,y,t=map(int,f[:5])
                 except ValueError: continue
-                if g<0 and (t<1 or number not in (310,320,410,420,600,610,620)): continue
+                if g<0 and (t<1 or number not in (230,310,320,410,415,420,600,610,620,1704)): continue
                 if t: frames.append(((g,i),x,y,t,'h' in (f+[''])[5],boxes.get(1,defaults.get(1,[])),boxes.get(2,defaults.get(2,[]))))
                 boxes={}
     return clips
@@ -76,7 +76,7 @@ def fighter(folder,sprites):
         if len(counts)>=8 and a!=-1 and (len(frames)!=len(clips[a]) or not any(struct.unpack_from('>h',f,16)[0] for f in frames)):
             print('skipped incomplete move',folder.name,a)
             frames=[]
-            meta=list(struct.unpack('>344i',movement))
+            meta=list(struct.unpack('>357i',movement))
             k=len(counts)-6
             meta[63+k]=0
             for slot in range(13):
@@ -85,7 +85,7 @@ def fighter(folder,sprites):
                     if slot==k or abs(meta[j])==k+1: meta[j]=0
             for j in range(4):
                 if j==k or abs(meta[194+j])==k+1: meta[194+j]=0
-            movement=struct.pack('>344i',*meta)
+            movement=struct.pack('>357i',*meta)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))

@@ -73,6 +73,8 @@ def branches(folder,states,clips,picks):
                and 'command' in c for c in re.split(r'(?m)^\s*\[state\b',cmd))
     extra=[]
     for n in (310,320,410,420,600,610,620):
+        if n==320 and "415" in states and re.search(r"(?m)^\s*value\s*=\s*415\s*$",states.get("410","")) and "hitdef" not in states.get("320",""):
+            n=415
         b=states.get(str(n),'')
         h=fields(b.split('[')[0])
         anim=h.get('anim','').split('+var(')[0].strip()

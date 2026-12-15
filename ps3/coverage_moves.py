@@ -6,7 +6,7 @@ import sys
 
 root=Path(sys.argv[1])
 totals=Counter()
-print('''# Golpes da versão 0.12
+print('''# Golpes da versão 0.13
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
@@ -18,7 +18,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     if not path.exists():
         print(f'| {name} | indisponível | — | — | — | — | — | — |')
         continue
-    m=struct.unpack('>344i',path.read_bytes())
+    m=struct.unpack('>357i',path.read_bytes())
     ids=m[63:76]
     k=0
     chain=str(ids[k])

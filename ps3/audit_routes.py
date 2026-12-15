@@ -8,7 +8,7 @@ from motion import cns,fields
 root,out,results=map(Path,sys.argv[1:])
 tests={int(s.split()[0]):list(map(int,s.split()[1:])) for s in results.read_text().splitlines()}
 assert len(tests)==125
-print('''# Combos e variantes por personagem • 0.12
+print('''# Combos e variantes por personagem • 0.13
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -32,7 +32,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
           and re.search(r'p2bodydist\s+x\s*\+',c) and re.search(r'type\s*=\s*turn\b',c)]
     row=[name,fmt(sorted(set(air))),fmt(turn)]
     if i in tests:
-        m=struct.unpack('>344i',(out/f'm{i}.bin').read_bytes())
+        m=struct.unpack('>357i',(out/f'm{i}.bin').read_bytes())
         ids=m[63:76]
         row.extend([fmt(ids[6:10]),fmt(ids[10:]),fmt(n for j,n in enumerate(ids) if m[217+10*j])])
         row.extend(map(str,tests[i][:4]))
