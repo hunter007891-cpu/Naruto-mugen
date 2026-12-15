@@ -1,0 +1,139 @@
+"""Convert the supplied HD theme to XRGB pages for the Cell PPU."""
+import io
+import re
+import struct
+import sys
+from pathlib import Path
+from PIL import Image
+
+
+def rle8(data, size):
+    result = bytearray()
+    stream = iter(data)
+    for b in stream:
+        if b & 0xc0 == 0x40:
+            result.extend([next(stream)] * (b & 63))
+        else:
+            result.append(b)
+        if len(result) > size:
+            raise ValueError("RLE overflow")
+    if len(result) != size:
+        raise ValueError("short RLE")
+    return bytes(result)
+
+
+class SFF:
+    def __init__(self, path):
+        self.b = path.read_bytes()
+        if self.b[:12] != b'ElecbyteSpr\0' or self.b[15] not in (1,2):
+            raise ValueError(path)
+        if self.b[15] == 1:
+            return
+        table, count, self.pal, _, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
+        self.index = {}
+        for i in range(count):
+            rec = struct.unpack_from('<HHHHhhHBBIIHH', self.b, table + 28*i)
+            self.index[rec[:2]] = rec[2:]
+
+    def sprite(self, key):
+        if self.b[15] == 1:
+            count,off = struct.unpack_from('<II',self.b,20)
+            for _ in range(count):
+                nxt,length,x,y,g,i = struct.unpack_from('<IIhhHH',self.b,off)
+                if (g,i) == key:
+                    im = Image.open(io.BytesIO(self.b[off+32:off+32+length]))
+                    im.info['transparency'] = 0
+                    return im.convert('RGBA'),x,y
+                off = nxt
+            raise KeyError(key)
+        w,h,x,y,link,fmt,depth,off,size,pal,flags = self.index[key]
+        off += self.shared if flags & 1 else self.data
+        data = self.b[off+4:off+size]
+        if fmt in (10,12):
+            im = Image.open(io.BytesIO(data))
+            if im.size != (w,h):
+                raise ValueError(key)
+            if fmt == 12:
+                return im.convert('RGBA'), x,y
+            im = Image.frombytes('P',(w,h),im.tobytes())
+        elif fmt == 2:
+            im = Image.frombytes('P',(w,h),rle8(data,w*h))
+        else:
+            raise ValueError((key,fmt))
+        for _ in range(32):
+            link,offset,length = struct.unpack_from('<HII',self.b,self.pal+16*pal+6)
+            if length:
+                break
+            pal = link
+        if not length:
+            raise ValueError('missing palette')
+        colors = self.b[self.data+offset:self.data+offset+length]
+        im.putpalette(colors,'RGBA')
+        im.info['transparency'] = 0
+        return im.convert('RGBA'),x,y
+
+
+def build(root, dest):
+    data = root/'data'
+    system = SFF(data/'systemHD.sff')
+    font = SFF(data/'MugenClimax/Main_Menu.sff')
+    def layer(canvas, key, dx=0, dy=0):
+        im,x,y = system.sprite(key)
+        canvas.alpha_composite(im,(640-x+dx,dy-y))
+
+    def write(im):
+        out.write(im.convert('RGB').tobytes('raw','XRGB'))
+
+    with (dest/'pages.bin').open('wb') as out:
+        base = Image.new('RGBA',(1280,720),'black')
+        for key in [(2,0),(1,4),(1,5),(1,6),(1,7)]:
+            layer(base,key)
+        for i in [4,5]:
+            layer(base,(1,i),0,330)
+        for key in [(2,1),(2,2),(2,3),(3,0)]:
+            layer(base,key)
+        for i in range(11):
+            page = base.copy()
+            page.alpha_composite(font.sprite((0,65+i))[0])
+            write(page)
+        grid = Image.new('RGBA',base.size,'black')
+        for i in (1,2,10,11,3,4,5,6):
+            layer(grid,(0,i))
+        chars = {p.name.lower():p for p in (root/'chars').iterdir()}
+        names = [line.split('\t')[1] for line in sys.stdin.read().splitlines() if line.startswith('C\t')]
+        if len(names)!=135 or names[-1].lower()!='randomselect':
+            raise ValueError('unexpected roster')
+        portraits = []
+        for i,name in enumerate(names[:-1]):
+            folder = chars[name.lower()]
+            files = sorted(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stem.lower()!=name.lower())
+            archive = SFF(files[0])
+            im = archive.sprite((9000,0))[0]
+            portraits.append(files[0])
+            grid.alpha_composite(im.resize((43,21)),(391+57*(i%9),72+35*(i//9)))
+        write(grid)
+        with (dest/'faces.bin').open('wb') as faces:
+            for path in portraits:
+                im,x,y = SFF(path).sprite((9000,1))
+                # The 9000,1 atlas anchors opposite portraits on either side of its axis.
+                for start,origin in ((0,1),(906,1279)):
+                    panel = grid.crop((start,54,start+374,690))
+                    panel.alpha_composite(im,(origin-start-x,-y))
+                    faces.write(panel.convert('RGB').tobytes('raw','XRGB'))
+        print('roster',len(names))
+    text = (data/'systemHD.def').read_text('latin1')
+    action = re.split(r'(?i)\[begin action 106\]',text)[1].split('[')[0]
+    with (dest/'intro.bin').open('wb') as out:
+        for line in action.splitlines():
+            if not line.startswith('7,'):
+                continue
+            group,index,x,y,ticks = map(int,line.split(',')[:5])
+            page = base.copy()
+            page.alpha_composite(font.sprite((0,65))[0])
+            layer(page,(group,index),x,y)
+            out.write(struct.pack('>I',ticks))
+            write(page)
+
+
+if __name__ == '__main__':
+    build(Path(sys.argv[1]),Path(sys.argv[2]))
