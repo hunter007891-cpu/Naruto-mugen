@@ -1,0 +1,102 @@
+# Port MUGEN para PS3
+
+## Diagnóstico inicial
+
+O repositório remoto começou vazio. O proxy respondeu HTTP 403 ao tentar abrir o Google Drive e baixar o projeto. O conteúdo e as permissões do arquivo continuam desconhecidos.
+
+O FFmpeg está disponível. RPCS3, ppu-gcc e spu-gcc não foram encontrados no PATH. A máquina não expõe /dev/dri. É preciso validar o renderizador antes de interpretar métricas do emulador.
+
+## Próximas verificações
+
+1. Obter o pacote completo, calcular SHA-256 e inventariar personagens, estágios, telas, scripts e áudio. Identificar versão, resolução, frequência lógica e disponibilidade do código da engine.
+2. Avaliar compatibilidade com PSL1GHT. Se houver apenas um executável de PC e dados, avaliar uma engine compatível e documentar divergências.
+3. Comparar comandos, colisões, IA e tempo de animação com a referência. Medir memória, tempo por quadro e carregamento. Mapear o DualShock 3 e avaliar uso de RSX e SPUs com base nas medições.
+4. Para cada build funcional, registrar o código e instruções, PKG com PARAM.SFO e ICON0.PNG, vídeo real do pacote instalado no RPCS3 com menu, seleção, carregamento e luta, e relatório com métricas e limitações.
+
+Ainda não há build, teste de execução ou medição de FPS.
+
+## Ambiente de compilação verificado
+
+Na raiz do checkout em Debian 13 x86-64, execute `bash tools/setup.sh`, depois `source tools/env.sh` em cada terminal. O script usa /workspace/scratch para os arquivos locais. Os hashes SHA-256 e URLs estão em tools/downloads. O APT valida os índices Debian para libelf-dev, flex e bison.
+
+A toolchain ps3dev com PPU GCC 13.2.0 e o PSL1GHT 045c225d compilaram o exemplo oficial samples/input/padtest em ELF PowerPC de 64 bits big-endian e SELF. A repetição do script terminou com sucesso. As ferramentas sfo e pkg estão instaladas. O exemplo testa o processo de compilação e não contém dados do jogo.
+
+O RPCS3 0.0.44-20769-33afa21f respondeu a `cd /workspace/scratch && HOME=$PWD squashfs-root/AppRun --headless --version`. A sessão sem display X não permitiu validar a interface gráfica. O emulador emitiu aviso sobre o limite de memória bloqueada. Ainda não foram validados firmware, controles, vídeo ou execução de PKG.
+
+A rede ainda bloqueia o Drive. Os domínios de visualização e download foram incluídos no rascunho do ambiente. O link do arquivo permanece fora do repositório.
+
+## Validação gráfica e inventário
+
+✔️ O RPCS3 abriu a janela de boas-vindas no Xvfb. Após a instalação, execute `bash tools/virtual.sh` para iniciar em tela virtual sem acesso TCP. O script imprime o número do display. O FFmpeg gravou [a interface inicial](evidencias/rpc-ui.mp4) em H.264, 1280×720, 20 quadros em 2 s. Houve aviso de captura X11. O ffprobe confirmou a contagem e o primeiro quadro foi decodificado e conferido. A taxa de captura de 10 Hz não mede o desempenho da emulação.
+
+🟡 A tentativa de iniciar padtest.elf em modo headless parou com “Firmware is missing”. O proxy recusou o acesso à página da Sony e ao download do Drive (HTTP 403). O rascunho da nuvem inclui os domínios necessários para novas tentativas. A disponibilidade do arquivo continua desconhecida.
+
+✔️ Para um arquivo ZIP, use Python 3.11+ e execute `python3 tools/inventory.py arquivo.zip > /tmp/inventario.json`. O inventário registra SHA-256, extensões, caminhos e tamanho descompactado declarado, sem validar o conteúdo binário. Um teste com dados sintéticos passou em `python3 -B -m unittest discover -s tools`, incluindo a rejeição de pacote sem SFF. O formato real ainda precisa ser confirmado.
+
+❌ Sem dados do jogo ou firmware, ainda não há port funcional, PKG do jogo, vídeo de luta ou métricas de desempenho.
+
+## Resultado após a liberação da rede
+
+✔️ Download completo do RAR5 de 3.741.186.952 bytes. O teste integral do UnRAR passou. O inventário em evidencias/inventario.json registra o SHA-256 e 2.617 caminhos, incluindo diretórios. Foram encontrados 197 SFF, 142 SND, 139 AIR, 138 CMD, 817 CNS e 222 DEF. O pacote original permanece em /workspace/scratch/game.bin, fora do Git por tamanho. O inventário não substitui o arquivo.
+
+✔️ O readme indica MUGEN 1.1 Beta 1. O perfil DirectX usa 1280×720 e GameSpeed 60 na seção Config. A cadeia de configuração é data/mugen.cfg → data/systemHD.def → data/selectHD.def e data/MugenClimax/fightHD.def. A grade tem 15 linhas e 9 colunas. Os três EXE são de Windows. Não foi localizado código da engine em C, C++, Pascal ou Go. A execução no PS3 exige uma implementação compatível.
+
+🟡 O leitor em src/roster.c compila para PPU e foi executado no Linux. Lê o primeiro campo de cada entrada, preserva ordem e normaliza barras. Não interpreta parâmetros de luta. A conferência sem distinção de caixa encontrou as 134 definições de personagens, uma posição aleatória e 29 de 30 cenários configurados. A verificação retorna 1 porque stages/Hidden Leaf Village Reconstruction.def está ausente. Manter o aviso e evitar carregar essa entrada até recuperar o cenário. A integridade do RAR não garante que o autor incluiu todos os arquivos.
+
+Para reproduzir na raiz do projeto após instalar as dependências, use Bash com Python 3.11 ou superior.
+
+```bash
+source tools/env.sh
+rar=/workspace/scratch/game.bin
+python3 tools/rar_inventory.py "$rar" > /tmp/inventory.json
+unrar-nonfree p -inul "$rar" '*/data/selectHD.def' > /tmp/selectHD.def
+ppu-gcc -Wall -Werror -c src/roster.c -o /tmp/roster.o
+gcc -Wall -Werror -DROSTER_CLI src/roster.c -o /tmp/roster
+/tmp/roster < /tmp/selectHD.def | python3 tools/check_roster.py /tmp/inventory.json
+```
+
+✔️ O firmware oficial 4.93 passou na comparação MD5 com o identificador da URL da Sony. O RPCS3 registrou instalação bem-sucedida e abortou ao encerrar o instalador (134). Na abertura seguinte, padtest.elf executou com OpenGL Mesa llvmpipe em Xvfb. A janela de boas-vindas cobriu parte do exemplo. Não houve teste físico de controle. O firmware permanece local.
+
+❌ Ainda não há execução do jogo, pacote instalável, vídeo de luta ou medição de FPS do port. A compilação do leitor produziu um objeto PowerPC, sem engine de combate ou renderização.
+
+## Análise estática do executável Windows
+
+Os três arquivos EXE do RAR são PE32 com quatro seções e sem dados após a última seção. Nenhum contém a assinatura EVB seguida de byte zero usada pelo evbunpack. O site do EnigmaVBUnpacker retornou HTTP 403. O código da alternativa evbunpack foi consultado, sem executar o extrator. Para descompilação foi utilizado o Ghidra 12.2 com Temurin JDK 25, ambos conferidos por SHA-256.
+
+Reprodução no ambiente Linux x86-64 a partir da raiz do repositório, depois da instalação das dependências do projeto e com o RAR presente.
+
+```bash
+bash tools/ghidra.sh
+source tools/env.sh
+mkdir -p /workspace/scratch/exes
+unrar-nonfree e -o- /workspace/scratch/game.bin '*.exe' /workspace/scratch/exes/
+bash tools/decompile.sh '/workspace/scratch/exes/Naruto MUGEN Battle Climax 2018.exe'
+```
+
+O script imprime a pasta do projeto Ghidra, com run.log e pseudo.c. A entrada principal tem SHA-256 3071c3657a4848754ecc2fbbf45c1269f9527b81cfd3d3a6a76e08e627d0e922. A análise é estática. O pseudocódigo contém inferências, chamadas específicas do Windows e referências sem símbolos de depuração. Não pode ser compilado diretamente com PSL1GHT.
+
+O Ghidra exportou 2.411 funções em 154.716 linhas. Uma função (004c0cc0) ficou indisponível. Há 909 linhas com WARNING e o log registra leitura incompleta na análise de 00456350. O arquivo contém seis referências textuais a mugen.cfg. A correspondência funcional com o jogo ainda não foi testada. A saída da engine de terceiros e o projeto Ghidra ficaram no ambiente local. O repositório contém os scripts de reprodução. Os executáveis 3v3 e 4v4 passaram apenas pela inspeção de formato.
+
+## Revisão da função 004c0cc0
+
+✔️ O Ghidra exportou a função ausente em uma segunda análise do projeto salvo. O limite passou de 30 para 180 segundos, com 64 MiB de saída e até 200 mil instruções por função. O processo de descompilação ultrapassou 50 segundos. A primeira execução não registrou a causa exata da falha.
+
+A rotina consulta a versão do OpenGL via glGetString(GL_VERSION) e contém 377 nomes distintos de extensões GL. Para o port, essas consultas dependem do backend gráfico. A rotina não implementa a lógica de combate.
+
+Para repetir apenas a correção sobre a exportação antiga, execute `bash tools/retry.sh /workspace/scratch/analysis.QfuCbj`. O script abre o projeto em modo de leitura, preserva pseudo.c e produz pseudo-completo.c. Exige a mesma ordem de endereços, sem duplicatas nem funções indisponíveis. As próximas exportações completas já usam os limites novos.
+
+✔️ Resultado local de 156.324 linhas com os mesmos 2.412 endereços únicos. SHA-256 de pseudo-completo.c `1ec88e90d5752d3fd9d0cb9b02ad114512344ca363074a405b77174a096467e9`.
+
+🟡 Restam 909 linhas com WARNING. A cobertura das funções identificadas não comprova equivalência de comportamento nem recupera nomes, tipos, comentários e estrutura do projeto original. Nenhuma build do jogo foi gerada nesta revisão.
+
+## Demonstração PS3 0.1 · menu e seleção
+
+**Escopo verificado.** Projeto nativo em C para PPU com PSL1GHT. O PKG NMBC00001 inclui PARAM.SFO, o ícone padrão do SDK, EBOOT.BIN e três arquivos de recursos. SHA-256 do pacote testado `b68c8205ee7f3a994db59810e7968460d500c99effad53fe6e9b83d6db1916d6`. Instruções de compilação e controles em [ps3/README.md](ps3/README.md).
+
+**Adaptação.** A ferramenta de conversão lê PCX em SFF v1 e o subconjunto PNG e RLE8 de SFF v2 usado pelo tema. O leitor do elenco preserva 134 posições e uma opção aleatória. A grade usa retratos 9000,0 e os painéis laterais usam regiões diferentes do atlas 9000,1. A primeira versão misturava partes do atlas. A segunda foi testada com os recortes corrigidos. Há 11 opções visuais e 13 quadros da ação 106 com durações em ordem de bytes da PPU. A composição do fundo é estática. As outras ações de abertura, interpolação e rolagem ainda não foram implementadas.
+
+**Memória e vídeo.** Pré-composição em XRGB antes do empacotamento. A PPU lê uma página e um painel lateral de cada vez, usando cerca de 4,42 MiB para essas duas áreas. Dois buffers RSX de 1280×720 consomem 7,03 MiB adicionais. Esses valores não incluem o espaço reservado pelo auxiliar RSX ou pelo sistema. Durante uma tela estática, apenas os dois primeiros flips após a mudança copiam a página para os buffers. A troca reduz cópias em tempo de execução e aumenta o tamanho do pacote para cerca de 332 MiB. O emulador registra upload de superfície da CPU. Sem shaders próprios ou SPUs nesta etapa.
+
+**Teste no RPCS3.** O instalador headless registrou sucesso e aviso de diferença de 362 bytes no total, depois abortou na finalização com código 134. Os três arquivos gráficos, SFO e ícone instalados correspondem aos originais. O EBOOT instalado tem o mesmo prefixo completo e 48 bytes adicionais. A causa do aviso permanece em investigação. A execução foi iniciada pelo EBOOT instalado. O teste percorreu o menu, abriu a grade, movimentou os dois cursores, confirmou as escolhas e voltou ao menu. Captura X11 com aviso inicial de leitura, conferida visualmente e decodificada com FFmpeg. Em 17 segundos há 506 quadros H.264 e uma trilha de legendas. Nas 16 leituras do título da janela, o RPCS3 indicou 46,83 a 60,54 FPS, mediana 59,885, via OpenGL llvmpipe. Esses valores não medem o combate ou o hardware físico.
+
+**Pendências.** Sem luta, carregamento de cenários, som, IA, controles simultâneos, opções funcionais ou teste em console. Saída limitada a 720p. O código é uma implementação nova para o tema fornecido. O pseudocódigo Windows não foi compilado. Próxima etapa de compatibilidade é ler a ação de espera dos lutadores e seus dados de colisão para testar a transição da seleção à arena.
