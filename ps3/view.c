@@ -91,6 +91,21 @@ static void layer(const Pixel *src,int x,int y,int w,int h,int begin,int end) {
     }
 }
 static Pixel cursorArt[3][50*29],timer[99*99],tiles[29][199*53];
+static struct {unsigned w; Pixel image[176*62];} combo[12];
+static void draw_combo(int side,int n) {
+    char digits[12];
+    snprintf(digits,sizeof digits,"%d",n);
+    int glyph[14]={11},count=1,total=0;
+    for(int j=0;digits[j];j++) glyph[count++]=digits[j]-'0';
+    glyph[count++]=10;
+    for(int j=0;j<count;j++) total+=combo[glyph[j]].w-3;
+    int x=side?1210-total:50;
+    for(int j=0;j<count;j++) {
+        int k=glyph[j],w=combo[k].w;
+        layer(combo[k].image,x,208,w,62,0,w);
+        x+=w-3;
+    }
+}
 static void hud(void) {
     layer(game.p[0].portrait,0,0,240,138,0,240);
     layer(game.p[1].portrait,1040,0,240,138,0,240);
@@ -104,6 +119,7 @@ static void hud(void) {
     layer(frameArt,0,0,1280,164,0,1280);
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
+        if(p->combo>=2 && p->comboTicks) draw_combo(i,p->combo);
         for(int mid=1;mid>=0;mid--) {
             int w=430*(mid?p->trail:p->hp)/game.life;
             layer(lifeBar[i+2*mid],i?722:128,85,430,12,i?0:430-w,i?w:430);
@@ -120,7 +136,7 @@ static void hud(void) {
         }
         layer(p->name,i?1252-end:28,142,292,14,0,end);
     }
-    int t=(game.time+59)/60;
+    int t=(game.time+TIMER_TICKS-1)/TIMER_TICKS;
     if(!t) layer(digits[10],621,74,38,40,0,38);
     else {
         int n=t>=100?3:2;
@@ -138,6 +154,12 @@ int init_view(void) {
     gzclose(ui);
     ui=gzopen(ROOT "tiles.gz","rb");
     if(!read_all(ui,tiles,sizeof tiles)) return 0;
+    gzclose(ui);
+    ui=gzopen(ROOT "combo.gz","rb");
+    for(int i=0;i<12;i++) {
+        if(!read_all(ui,&combo[i].w,4)||!combo[i].w||combo[i].w>176||
+           !read_all(ui,combo[i].image,combo[i].w*62*4)) return 0;
+    }
     gzclose(ui);
     intro=gzopen(ROOT "intro.bin","rb");
     reveal=gzopen(ROOT "reveal.bin","rb");
@@ -371,7 +393,19 @@ static void camera(int reset) {
         center+=clamp(wantX-center,-8,8);
         ground+=clamp(wantFloor-ground,-8,8);
     }
+    // Keep both push boxes visible even when a jump or a side swap outruns smoothing.
+    int first=x0<x1?0:1;
+    Actor *l=game.p+first,*r=game.p+1-first;
+    int edgeL=l->x-l->motion.rear,edgeR=r->x+r->motion.rear;
+    int needed=1280000/(edgeR-edgeL+1);
+    if(zoom>needed) zoom=needed<fit?fit:needed;
     int half=640000/zoom;
+    center=clamp(center,edgeR-half,edgeL+half);
+    int minTop=game.p[0].y-game.p[0].motion.height;
+    int other=game.p[1].y-game.p[1].motion.height;
+    if(other<minTop) minTop=other;
+    int floorMin=-minTop*zoom/1000;
+    ground=clamp(ground,floorMin,H-8);
     center=clamp(center,640+game.stage.left+half,640+game.stage.left+game.stage.width-half);
     ground=clamp(ground,H-(game.stage.top+game.stage.height)*zoom/1000,-game.stage.top*zoom/1000);
     if(!reset && lastZ==zoom && lastX==center && lastY==ground) return;
@@ -388,19 +422,19 @@ static void camera(int reset) {
 }
 static void draw_actor(Actor *p) {
     Frame *r=p->frames+p->index;
-    int s=4*zoom;
-    int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*s/1000;
-    int top=ground+(p->y*zoom+r->y*s)/1000;
+    int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
+    int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*sx/1000;
+    int top=ground+(p->y*zoom+r->y*sy)/1000;
     const Pixel *pixels=p->pixels+r->offset/4;
     for(int y=0;y<r->h;y++) {
-        int y0=top+y*s/1000,y1=top+(y+1)*s/1000;
+        int y0=top+y*sy/1000,y1=top+(y+1)*sy/1000;
         if(y1<=0 || y0>=H) continue;
         for(int x=0;x<r->w;x++) {
             Pixel c=pixels[y*r->w+((p->dir<0)^r->flip?r->w-1-x:x)];
             unsigned alpha=c&255;
             if(!alpha) continue;
             c=p->flash>5?WHITE:c>>8;
-            int x0=left+x*s/1000,x1=left+(x+1)*s/1000;
+            int x0=left+x*sx/1000,x1=left+(x+1)*sx/1000;
             for(int dy=y0;dy<y1;dy++) if((unsigned)dy<H)
                 for(int dx=x0;dx<x1;dx++) if((unsigned)dx<W)
                     screen[dy][dx]=blend(screen[dy][dx],c,alpha);

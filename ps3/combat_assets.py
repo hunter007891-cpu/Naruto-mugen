@@ -37,11 +37,13 @@ def actions(path):
 def fighter(folder,sprites):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
+    from motion import motion
+    movement,attacks=motion(sprites,clips)
     cache={}
     pixels=bytearray()
     records=[]
     counts=[]
-    for choices in ((0,1,5),(20,21),(41,40),(130,120),(200,201,230),(210,220,240),(5000,5010),(5110,5100)):
+    for choices in ((0,1,5),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100)):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
@@ -51,22 +53,24 @@ def fighter(folder,sprites):
                     bounds=im.getbbox()
                     if not bounds: continue
                     im=im.crop(bounds)
-                    if im.width*im.height>165000 or len(pixels)+4*im.width*im.height>7000000: continue
+                    if im.width*im.height>800000 or len(pixels)+4*im.width*im.height>8000000: continue
                     cache[key]=(len(pixels),im.width,im.height,ax-bounds[0],ay-bounds[1])
                     pixels.extend(im.tobytes())
                 off,w,h,ax,ay=cache[key]
                 if not records and not frames: scale=max(1,min(5,round(180/h)))
                 def rects(items):
-                    return [v for b in (items+[[0]*4]*6)[:6] for v in b]
-                frames.append(struct.pack('>I8h48h',off,w,h,x+(ax-w if flip else -ax),y-ay,
-                    min(120,t) if t>0 else 8,flip,min(6,len(attack)),min(6,len(hurt)),*rects(attack),*rects(hurt)))
+                    if len(items)>16: raise ValueError('rectangle overflow')
+                    return [v for l,t,r,b in (items+[[0]*4]*16)[:16]
+                            for v in (min(l,r),min(t,b),max(l,r),max(t,b))]
+                frames.append(struct.pack('>I8h128h',off,w,h,x+(ax-w if flip else -ax),y-ay,
+                    min(120,t) if t>0 else 8,flip,len(attack),len(hurt),*rects(attack),*rects(hurt)))
                 if t<0: break
             if frames: break
         if not records and not frames: raise ValueError('no idle')
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))
-    return struct.pack('>9I',scale,*counts)+b''.join(records)+pixels
+    return movement,struct.pack('>9I',scale,*counts)+b''.join(records)+pixels
 
 
 def arena(path):
@@ -118,9 +122,15 @@ if __name__=='__main__':
     root,art,out=map(Path,sys.argv[1:])
     slots=[line.split('\t')[1] for line in sys.stdin.read().splitlines() if 'Hidden Leaf Village Reconstruction' not in line]
     assert len(slots)==164
+    combo=SFF(art/'data/MugenClimax/VPHD_Combo.sff')
+    with gzip.open(out/'combo.gz','wb') as f:
+        for ch in '0123456789GH':
+            im=combo.sprite((0,ord(ch)))[0]
+            f.write(struct.pack('>I',im.width)+im.tobytes())
     for i,name in enumerate(slots[:134]):
-        try: raw=fighter(root/'chars'/name,art/'chars'/name)
+        try: movement,raw=fighter(root/'chars'/name,art/'chars'/name)
         except Exception as e:
             print('FAIL',i,name,repr(e))
             continue
+        (out/f'm{i}.bin').write_bytes(movement)
         (out/f'p{i}.gz').write_bytes(gzip.compress(raw,6,mtime=0))

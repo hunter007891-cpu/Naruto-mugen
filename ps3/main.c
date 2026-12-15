@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <lv2/systime.h>
 #include <io/pad.h>
 #include <sysutil/sysutil.h>
 #include "rsxutil.h"
@@ -61,6 +62,7 @@ int main(void) {
     int sound_ok=sound_init();
     int pads[2]={0},id=0,flipped=0,intro=m.cfg.value[MOTION],refresh=2;
     unsigned tick=0;
+    uint64_t lastTime=0;
     while(running && !m.quit) {
         sysUtilCheckCallback();
         int old[2]={pads[0],pads[1]};
@@ -76,12 +78,15 @@ int main(void) {
         if(m.screen==FIGHT) {
             int held[2]={pads[0]&15,pads[1]&15};
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
-            effect=step_fight(&m,k1,k2,held);refresh=2;
+            uint64_t now=sysGetSystemTime();
+            effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
+            lastTime=now;refresh=2;
         } else if(k) {
             intro=0;refresh=2;
             int prev_screen=m.screen;
             effect=move_menu(&m,k);
             if(m.screen==READY) {
+                lastTime=0;
                 padInfo info={0};
                 intro=0;
                 effect=-1;

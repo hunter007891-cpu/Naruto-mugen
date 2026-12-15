@@ -78,7 +78,7 @@ void sound_update(const Menu *m,int effect) {
         }
     } else if(effect>=0) {playing=effect;pos=0;}
     const uint8_t *v=m->cfg.value;
-    float volume=v[SOUND]*v[MASTER]/(400.f*32768.f);
+    float volume=0.398107f*v[SOUND]*v[MASTER]/(400.f*32768.f);
     int read=*(volatile u64 *)(uintptr_t)port.readIndex;
     // Stay eight 256-sample blocks ahead of the audio port, even after a slow load.
     if(((idx-read+32)%32)>12 || idx==read) idx=(read+1)%32;

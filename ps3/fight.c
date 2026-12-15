@@ -5,9 +5,15 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
-_Static_assert(sizeof(Frame)==116,"AIR record size");
+_Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load(Actor *p,int id) {
     char path[128];
+    snprintf(path,sizeof path,ROOT "m%d.bin",id);
+    FILE *cfg=fopen(path,"rb");
+    if(!cfg) return 0;
+    int validMotion=fread(&p->motion,sizeof p->motion,1,cfg)==1;
+    fclose(cfg);
+    if(!validMotion || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
     snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
@@ -37,7 +43,7 @@ static int load(Actor *p,int id) {
         for(int j=0;j<p->count[i];j++) {
             Frame *r=p->frames+p->first[i]+j;
             if(r->w<=0||r->h<=0||r->offset>len||r->w*r->h>(len-r->offset)/4||
-               r->na<0||r->na>6||r->nh<0||r->nh>6||r->time<=0) return 0;
+               r->na<0||r->na>16||r->nh<0||r->nh>16||r->time<=0) return 0;
             p->active[i]|=r->na;
         }
     }
@@ -67,7 +73,7 @@ static int enter(Menu *m,int i,int slot) {
     gzclose(f);
     if(!ok) return 0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
-    p->cue=p->power=0;p->trail=p->hp=game.life;p->y=p->vy=p->flash=0;
+    p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     action(p,IDLE);
     return 1;
 }
@@ -78,12 +84,12 @@ int begin_fight(Menu *m,int second) {
     if(!f) return 0;
     int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
     game.floor=game.stage.floor;
-    game.ticks=0;
+    game.ticks=game.fraction=game.pending[0]=game.pending[1]=0;
     if(game.stage.width<=0||game.stage.height<=0||game.stage.maxZoom<=0) ok=0;
     fclose(f);
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
-    game.time=m->mode==TRAINING?0:60*(t==11?999:t==10?99:10*t);
+    game.time=m->mode==TRAINING?0:TIMER_TICKS*(t==11?999:t==10?99:10*t);
     game.endTick=game.paused=game.over=game.clock=game.hitstop=0;
     game.delay=INTRO_TICKS;game.second=second;
     if(!ok || !enter(m,0,0) || !enter(m,1,0)) return 0;
@@ -95,21 +101,20 @@ static void advance(Actor *p,int key,int held,int dir) {
     else if(p->trail>p->hp) p->trail-=5;
     if(p->trail<p->hp) p->trail=p->hp;
     if(p->y||p->vy) {
-        p->y+=p->vy;p->vy+=2;
-        if(p->y>=0) p->y=p->vy=0;
+        p->subY+=p->vy;p->vy+=p->motion.gravity;
+        p->y=p->subY/1000;
+        if(p->subY>=0) p->subY=p->y=p->vy=0;
     }
     int a=p->state;
     p->elapsed++;
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
-            if(a==LIGHT||a==HEAVY) {
-                if(p->elapsed>=12) action(p,IDLE);
-                else p->index--;
-            } else p->index=p->first[a];
+            if(a==LIGHT||a==HEAVY) action(p,IDLE);
+            else p->index=p->first[a];
         }
     }
-    if(a==HURT && p->elapsed>=12) action(p,IDLE);
+    if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
     if(!p->y && key&(OK|RANDOM)) {
@@ -120,36 +125,70 @@ static void advance(Actor *p,int key,int held,int dir) {
         action(p,strong?HEAVY:LIGHT);
         return;
     }
-    if(!p->y && key&UP) p->vy=-30;
+    if(!p->y && key&UP) p->vy=p->motion.jump;
     int dx=!!(held&RIGHT)-!!(held&LEFT);
     int state=p->y||p->vy?JUMP:held&BACK?GUARD:dx?WALK:IDLE;
     if(state!=p->state) action(p,state);
-    if(state!=GUARD) p->x+=dx*8;
+    if(state!=GUARD && dx) {
+        p->subX+=dx*(dx==dir?p->motion.forward:p->motion.back);
+        p->x+=p->subX/1000;
+        p->subX%=1000;
+    }
 }
 static Rect world(Actor *p,Rect b) {
-    int s=p->scale,x=p->x,y=p->y;
-    return (Rect){x+s*(p->dir>0?b.l:-b.r),y+s*b.t,x+s*(p->dir>0?b.r:-b.l),y+s*b.b};
+    int sx=p->motion.sx,sy=p->motion.sy,x=p->x,y=p->y;
+    return (Rect){x+sx*(p->dir>0?b.l:-b.r)/1000,y+sy*b.t/1000,
+                  x+sx*(p->dir>0?b.r:-b.l)/1000,y+sy*b.b/1000};
 }
 static int contact(Actor *p,Actor *q) {
     if((p->state!=LIGHT && p->state!=HEAVY)||p->spent) return 0;
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
-    int fallback=!p->active[p->state] && p->elapsed==6;
-    for(int i=0;i<a->na+fallback;i++) {
-        Rect r=world(p,fallback?(Rect){0,-45,48,-9}:a->attack[i]);
-        for(int j=0;j<(b->nh?b->nh:1);j++) {
-            Rect h=world(q,b->nh?b->hurt[j]:(Rect){-14,-52,14,0});
+    for(int i=0;i<a->na;i++) {
+        Rect r=world(p,a->attack[i]);
+        for(int j=0;j<b->nh;j++) {
+            Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
                 p->cue=(p->state==HEAVY?3:0)+(q->state==GUARD?3:2);
-                return q->state==GUARD?10:p->state==HEAVY?168:105;
+                int k=p->state==HEAVY;
+                int pause=p->motion.hit[k].pause;
+                if(pause>game.hitstop) game.hitstop=pause;
+                if(q->state==GUARD) return p->motion.hit[k].chip;
+                q->stun=p->motion.hit[k].stun;
+                p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
+                p->comboTicks=100;
+                return p->motion.hit[k].damage;
             }
         }
     }
     return 0;
 }
+static int width(const Actor *p,int side) {
+    if(p->y) return p->dir==side?p->motion.airFront:p->motion.airRear;
+    return p->dir==side?p->motion.front:p->motion.rear;
+}
+static int bound_position(int v,int min,int max) {return v<min?min:v>max?max:v;}
+// Separate the two push boxes before hit testing, including wall pressure.
+static void separate(Actor *p,int dir) {
+    Actor *l=dir==1?p:p+1,*r=dir==1?p+1:p;
+    int low=width(l,-1),high=1280-width(r,1);
+    l->x=bound_position(l->x,low,1280-width(l,1));
+    r->x=bound_position(r->x,width(r,-1),high);
+    if(l->y-l->motion.height>=r->y || r->y-r->motion.height>=l->y) return;
+    int gap=width(l,1)+width(r,-1);
+    if(r->x-l->x<gap) {
+        l->x=bound_position((l->x+r->x-gap)/2,low,high-gap);
+        r->x=l->x+gap;
+    }
+}
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {game.delay--;return -1;}
-    if(game.hitstop) {game.hitstop--;return -1;}
+    for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
+    if(game.hitstop) {
+        game.hitstop--;
+        if(game.time && !--game.time) game.over=1;
+        return -1;
+    }
     Actor *p=game.p;
     int dir=p[0].x<p[1].x?1:-1;
     for(int i=0;i<2;i++) {
@@ -157,19 +196,22 @@ static int update(Menu *m,int *key,int *held) {
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];
             m->seed=m->seed*1664525u+1013904223u;
-            h=abs(p[0].x-p[1].x)>84?(d>0?RIGHT:LEFT):0;
+            h=abs(p[0].x-p[1].x)>p[0].motion.front+p[1].motion.front+12?(d>0?RIGHT:LEFT):0;
             k=!h && (m->seed>>24)<6+level*4?(m->seed&256?OK:RANDOM):0;
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }
         advance(p+i,k,h,d);
     }
-    int damage[2]={contact(p+1,p),contact(p,p+1)};
+    separate(p,dir);
+    int damage[2];
+    damage[0]=contact(p+1,p);
+    damage[1]=contact(p,p+1);
     int timeup=game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
         if(damage[i]) {
-            a->hp-=damage[i];a->flash=8;game.hitstop=4;
+            a->hp-=damage[i];a->flash=8;
             a->x-=a->dir*25;
             if(a->state!=GUARD) action(a,HURT);
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;
@@ -179,37 +221,36 @@ static int update(Menu *m,int *key,int *held) {
                 else game.over=1;
             }
         }
-        if(a->x<65) a->x=65;
-        if(a->x>1215) a->x=1215;
     }
-    if(!p[0].y && !p[1].y && abs(p[0].x-p[1].x)<62) {
-        int x=(p[0].x+p[1].x)/2;
-        if(x<96) x=96;
-        if(x>1184) x=1184;
-        p[0].x=x-dir*31;p[1].x=x+dir*31;
-    }
+    separate(p,p[0].x<p[1].x?1:-1);
     if(timeup) game.over=1;
     return damage[0]||damage[1]?1:-1;
 }
-int step_fight(Menu *m,int k1,int k2,int *held) {
+int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     game.p[0].cue=game.p[1].cue=0;
-    int keys[]={k1,k2};
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
-    if(game.over) {
-        if(game.endTick<96) game.endTick++;
-        if(k1&(START|OK)) begin_fight(m,game.second);
-        return -1;
-    }
-    if((k1|k2)&START) game.paused^=1;
+    if(game.over && (k1&(START|OK))) {begin_fight(m,game.second);return -1;}
+    if(!game.over && ((k1|k2)&START)) game.paused^=1;
     if(game.paused) return -1;
-    game.ticks++;
-    game.clock+=11+m->cfg.value[SPEED];
+    game.pending[0]|=k1;game.pending[1]|=k2;
+    // At most four ticks after a stall. Never advance during pause or loading.
+    if(micros>66666) micros=66666;
+    game.fraction+=micros*60;
     int effect=-1;
-    while(game.clock>=20 && !game.over) {
-        game.clock-=20;
-        int e=update(m,keys,held);
-        if(e>=0) effect=e;
-        keys[0]=keys[1]=0;
+    while(game.fraction>=1000000) {
+        game.fraction-=1000000;
+        if(game.over) {if(game.endTick<96) game.endTick++;continue;}
+        game.ticks++;
+        game.clock+=11+m->cfg.value[SPEED];
+        while(game.clock>=20 && !game.over) {
+            game.clock-=20;
+            int e=update(m,game.pending,held);
+            if(e>=0) effect=e;
+            game.pending[0]=game.pending[1]=0;
+        }
     }
     return effect;
+}
+int step_fight(Menu *m,int k1,int k2,int *held) {
+    return timed_fight(m,k1,k2,held,16667);
 }

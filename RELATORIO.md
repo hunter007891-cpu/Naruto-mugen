@@ -1,3 +1,42 @@
+# Battle Climax 0.7 | PS3 • NMBC00007
+
+## Medições no RPCS3
+
+Comparei dez leituras do relógio a intervalos de um segundo no vídeo enviado (a partir de 103 s) e nas capturas do port (a partir de 14 s). Em nove segundos a referência caiu de 992 para 931, a 0.6 de 999 para 992 e a 0.7 de 998 para 938. A configuração framespercount de data/MugenClimax/fightHD.def exige 9 ciclos por unidade. A 0.6 usava 60. A simulação agora usa o tempo de sistema para executar 60 ciclos por segundo, recupera até quatro ciclos por desenho e guarda entradas entre ciclos. Quedas prolongadas ainda podem atrasar o jogo.
+
+A gravação real de 28 s mostra o menu, seleção, carregamento e Versus com Naruto Kurama Mode e Madara na arena Madara vs 5 Kage. Em 28 amostras do emulador, a mediana foi 59,90 FPS, com mínimo de 46,82 e máximo de 60,43. O MP4 é de 30 FPS, sem acelerar a reprodução. O ritmo do relógio se aproximou da referência. Isso não comprova a duração de cada golpe.
+
+Reduzi o ganho da mistura para 0,398107 do anterior antes da saturação, mantendo o ajuste do jogador. FFmpeg volumedetect em dez segundos a partir dos mesmos instantes deu os seguintes níveis em dBFS. São trechos distintos, sujeitos a diferenças de conteúdo.
+
+| Gravação | Média | Pico |
+|---|---:|---:|
+| Referência | -11,4 | -0,1 |
+| 0.6 | -10,2 | 0,0 |
+| 0.7 | -18,2 | -2,5 |
+
+## Movimento e contato
+
+- O conversor lê constantes CNS de caminhada, salto, gravidade, altura, larguras no ar e no chão e escalas por eixo. Para a dupla gravada, o avanço passou de 8 para 16 pixels do mundo por ciclo (4 unidades originais), com salto de -9 e gravidade de 0,44 em unidades originais.
+- Desenho e colisões usam a mesma escala da pose. As caixas AIR têm cantos normalizados, até 16 por tipo por quadro. Removi os retângulos genéricos. Sem caixa vulnerável não há dano. A separação dos corpos leva em conta paredes e cruzamentos no ar. A câmera considera as larguras dos corpos e a altura do salto dentro do panorama.
+- Para os 125 lutadores convertidos há dois ataques com HitDef e Clsn1 ativa. Quando 200 ou 210 não servem, o conversor escolhe outra ação terrestre válida. Essa escolha pode mudar o golpe original. Dano, dano na defesa, pausa e reação usam constantes quando disponíveis e aproximações quando dependem de expressões. Persiste o limite de um acerto por ataque.
+- O contador de combos usa sprites de VPHD_Combo.sff. O conversor encontrou 745 clipes para 750 eventos dos golpes selecionados. Três eventos são silêncios explícitos. Os estados 200 e 215 de Boruto time skip pedem S2,1 ausente no banco. Mantive silêncio nesses dois casos. O recorte mono de até meio segundo limita vozes e efeitos.
+
+## Compilação e testes
+
+Reutilizei PSL1GHT, compilador PPU, RSX, zlib, stb JPEG, Python com Pillow e NumPy, FFmpeg, PulseAudio e Xvfb. Compilei com bash ps3/build.sh --reuse. O pacote inclui ICON0.PNG, PARAM.SFO e EBOOT.BIN. O limite de pixels armazenados por lutador é 8 MiB. Consulte ps3/README.md para reprodução.
+
+- PKG de 89.632.464 bytes com SHA-256 `16ef73e6b1596cde6c948ee1169042f95aee01335b00afcf2795a08f0ace3765`.
+- RPCS3 0.0.44-20769, firmware 4.93, OpenGL, 720p. O instalador sem interface registrou sucesso, aviso “Missing 48352 bytes” e abortou ao encerrar. Na comparação com a pasta de empacotamento, apenas EBOOT.BIN tinha 48 bytes adicionais, todos zero ao final. A execução e as capturas usaram a instalação. A compatibilidade em PS3 físico continua em aberto.
+- ps3/check.sh passou nos testes de alcance, defesa, entrada pendente, parede, cruzamento por salto e 30 ciclos em dez intervalos de 50 ms. ps3/check_assets.py validou 29 arenas, os dois ataques dos 125 lutadores e os clipes. Os testes automáticos não cobrem todos os confrontos.
+
+- [As 29 arenas](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-07/maps07) entraram em combate no RPCS3. Conferi as 29 capturas e os 29 fundos no log. O teste cobre a entrada em luta, sem avaliar partidas inteiras.
+
+## Pendências
+
+Ainda faltam nove personagens, execução completa de CMD e CNS, especiais, múltiplos acertos, IA original, animação de cenários, efeitos e validação quadro a quadro do HUD e da câmera. O próximo passo é comparar sequências idênticas de comandos e substituir as aproximações por execução dos estados originais.
+
+---
+
 # Battle Climax 0.6 • câmera e interface
 
 ## ✔️ Referência e teste no RPCS3

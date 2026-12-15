@@ -72,15 +72,15 @@ def sequences(d,s,f):
 def sounds(body,snd,common):
     # PlaySnd can follow HitDef in the file. Ignore unrelated controller values and group 0 voices.
     blocks=re.split(r'(?m)^\s*\[state\b',body)
-    swings=[]
+    swings=[]; voices=[]
     for b in blocks:
 
         if not re.search(r'(?m)^\s*type\s*=\s*playsnd\b',b): continue
         for src,g,n in re.findall(r'(?m)^\s*value\s*=\s*([sf]?)\s*(\d+)\s*,\s*(\d+)',b):
-            if g=='0' and src!='f': continue
+            voice = g=='0' and src!='f'
             blob=(common if src=='f' else snd).get((int(g),int(n)))
-            if blob: swings.append(blob)
-    result=[swings[-1] if swings else None]
+            if blob: (voices if voice else swings).append(blob)
+    result=[(swings or voices or [None])[-1]]
     for field in ('hitsound','guardsound'):
         m=re.search(r'(?m)^\s*'+field+r'\s*=\s*([sf]?)\s*(-?\d+)(?:\s*,\s*(\d+))?',body)
         if m and m[2]=='-1': result.append(b'')
@@ -143,15 +143,9 @@ def export(root,out,slots):
         states=dict(zip(blocks[1::2],blocks[2::2]))
         with gzip.open(out/f'a{i}.gz','wb') as f:
             f.write(art(panel))
-            for state in ('200','210'):
-                choices=('200','201','230') if state=='200' else ('210','220','240')
-                body=states.get(state,'')
-                for num in choices:
-                    found=next((v for v in [states.get(num,'')]+list(states.values())
-                                if re.search(r'(?m)^\s*anim\s*=\s*'+num+r'\s*$',v)),None)
-                    if found:
-                        body=found
-                        break
+            ids=struct.unpack('>2i',(out/f'm{i}.bin').read_bytes()[-8:])
+            for state in map(str,ids):
+                body=states[state]
                 power=re.search(r'(?m)^\s*poweradd\s*=\s*(\d+)',body)
                 f.write(struct.pack('>I',min(int(power[1]),1000) if power else 0))
                 cues=sounds(body,snd,common)

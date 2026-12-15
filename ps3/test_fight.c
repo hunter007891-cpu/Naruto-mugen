@@ -10,6 +10,10 @@ int main(void) {
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
         a->scale=3;a->hp=1000;a->x=400+i*80;
+        a->motion.sx=a->motion.sy=3000;a->motion.height=150;
+        a->motion.front=a->motion.rear=30;
+        a->motion.hit[0].damage=105;a->motion.hit[0].chip=10;
+        a->motion.hit[0].pause=4;a->motion.hit[0].stun=12;
         a->frames[0]=(Frame){.time=16,.nh=1,.hurt={{-12,-48,12,0}}};
         a->frames[1]=(Frame){.time=16,.na=1,.attack={{10,-40,25,-15}}};
         for(int j=0;j<8;j++) a->count[j]=1;
@@ -27,5 +31,39 @@ int main(void) {
     assert(game.paused && game.time==t);
     step_fight(&m,SELECT,0,held);
     assert(m.screen==HOME);
+    m.screen=FIGHT;
+    game.paused=game.hitstop=game.fraction=game.ticks=0;
+    Actor *a=game.p,*b=a+1;
+    for(int i=0;i<2;i++) {
+        Actor *p=a+i;
+        p->state=p->index=p->age=p->spent=0;
+        p->motion.sx=p->motion.sy=4000;
+        p->motion.front=p->motion.rear=52;
+        p->motion.airFront=p->motion.airRear=52;
+        p->motion.forward=16000;
+        p->motion.jump=-36000;p->motion.gravity=1760;
+    }
+    held[0]=0;
+    a->x=400;b->x=549;
+    assert(timed_fight(&m,OK,0,held,8000)==-1);
+    assert(timed_fight(&m,0,0,held,9000)==-1);
+    assert(a->state==LIGHT && !a->spent);
+    b->x=548;
+    assert(step_fight(&m,0,0,held)==1);
+    assert(a->spent && b->hp==790);
+    for(int i=0;i<24;i++) step_fight(&m,0,0,held);
+    a->x=1190;b->x=1228;held[0]=RIGHT;
+    step_fight(&m,0,0,held);
+    assert(b->x==1228 && a->x==1124);
+    a->x=200;b->x=360;
+    step_fight(&m,UP,0,held);
+    for(int i=0;i<13;i++) step_fight(&m,0,0,held);
+    assert(a->y < -150 && a->x>b->x);
+    held[0]=0;
+    int before=game.ticks;
+    for(int i=0;i<10;i++) timed_fight(&m,0,0,held,50000);
+    assert(game.ticks==before+30);
+    assert(!a->y && a->x-b->x>=104);
+    puts("Reach boundary, queued input, corner, jump crossover and fixed timestep OK");
     puts("AIR hit, single damage, mirrored guard, pause and exit OK");
 }

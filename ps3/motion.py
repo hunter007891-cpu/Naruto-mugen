@@ -1,0 +1,59 @@
+"""Import static CNS movement and select grounded attacks with real AIR boxes."""
+import re
+import struct
+
+
+def fields(text):
+    return {k.strip():v.strip() for k,v in re.findall(r'(?m)^\s*([\w.]+)\s*=([^\n]*)',text)}
+
+
+def cns(folder):
+    data='\n'.join(p.read_text('latin1') for p in sorted(folder.glob('*.[cC][nN][sS]')))
+    data=re.sub(';[^\n]*','',data.lower())
+    blocks=re.split(r'(?m)^\s*\[statedef\s+(\d+)\s*\]',data)
+    return data,dict(zip(blocks[1::2],blocks[2::2]))
+
+
+def motion(folder,clips):
+    data,states=cns(folder)
+    def number(key,default,index=0):
+        m=re.search(r'(?m)^\s*'+re.escape(key)+r'\s*=([^\n]*)',data)
+        try: return float(m[1].split(',')[index]) if m else default
+        except (ValueError,IndexError): return default
+    # Local character units to 1280-wide world. Retain fractional movement.
+    values=[round(4000*number('xscale',1)),round(4000*number('yscale',1)),
+            round(4000*number('walk.fwd',4)),round(4000*abs(number('walk.back',-4))),
+            round(4000*number('jump.neu',-9,1)),round(4000*number('yaccel',.44)),
+            round(4*number('ground.front',13)),round(4*number('ground.back',13)),
+            round(4*number('air.front',13)),round(4*number('air.back',13)),
+            round(4*number('height',55))]
+    eligible={}
+    for n,body in states.items():
+        head=fields(body.split('[')[0])
+        action=head.get('anim','').split('+var(')[0].strip()
+        if not action.isdigit() or head.get('movetype')!='a' or head.get('type')!='s': continue
+        if not re.search(r'(?m)^\s*type\s*=\s*hitdef\b',body): continue
+        if any(row[5] for row in clips.get(int(action),[])[:36]): eligible[int(n)]=int(action)
+    selected=[]
+    for order in [(200,205,300,3430),(210,215,300,310,301,220,3432)]:
+        choices=list(order)+sorted(k for k in eligible if 200<=k<500)
+        chosen=next((k for k in choices if k in eligible and k not in selected),None)
+        if chosen is None:
+            if selected: chosen=selected[0]
+            else: raise ValueError('no grounded attack')
+        selected.append(chosen)
+    for i,n in enumerate(selected):
+        values.extend(hit_values(states[str(n)],i))
+    return struct.pack('>21i',*values,*selected),[eligible[k] for k in selected]
+
+
+def hit_values(body,strong):
+    """Static fields only. Never evaluate an arbitrary controller expression."""
+    blocks=re.split(r'(?m)^\s*\[state\b',body)
+    hit=next((fields(b) for b in blocks if re.search(r'(?m)^\s*type\s*=\s*hitdef\b',b)),{})
+    def scalar(name,default,index=0):
+        values=hit.get(name,'').split(',')
+        if index>=len(values) or not values[index].strip().isdigit(): return default
+        return min(999,int(values[index]))
+    return (scalar('damage',168 if strong else 105),scalar('damage',0,1),
+            min(60,scalar('pausetime',4)),min(90,scalar('ground.hittime',12)))
