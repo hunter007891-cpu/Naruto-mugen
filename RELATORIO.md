@@ -58,3 +58,21 @@ gcc -Wall -Werror -DROSTER_CLI src/roster.c -o /tmp/roster
 ✔️ O firmware oficial 4.93 passou na comparação MD5 com o identificador da URL da Sony. O RPCS3 registrou instalação bem-sucedida e abortou ao encerrar o instalador (134). Na abertura seguinte, padtest.elf executou com OpenGL Mesa llvmpipe em Xvfb. A janela de boas-vindas cobriu parte do exemplo. Não houve teste físico de controle. O firmware permanece local.
 
 ❌ Ainda não há execução do jogo, pacote instalável, vídeo de luta ou medição de FPS do port. A compilação do leitor produziu um objeto PowerPC, sem engine de combate ou renderização.
+
+## Análise estática do executável Windows
+
+Os três arquivos EXE do RAR são PE32 com quatro seções e sem dados após a última seção. Nenhum contém a assinatura EVB seguida de byte zero usada pelo evbunpack. O site do EnigmaVBUnpacker retornou HTTP 403. O código da alternativa evbunpack foi consultado, sem executar o extrator. Para descompilação foi utilizado o Ghidra 12.2 com Temurin JDK 25, ambos conferidos por SHA-256.
+
+Reprodução no ambiente Linux x86-64 a partir da raiz do repositório, depois da instalação das dependências do projeto e com o RAR presente.
+
+```bash
+bash tools/ghidra.sh
+source tools/env.sh
+mkdir -p /workspace/scratch/exes
+unrar-nonfree e -o- /workspace/scratch/game.bin '*.exe' /workspace/scratch/exes/
+bash tools/decompile.sh '/workspace/scratch/exes/Naruto MUGEN Battle Climax 2018.exe'
+```
+
+O script imprime a pasta do projeto Ghidra, com run.log e pseudo.c. A entrada principal tem SHA-256 3071c3657a4848754ecc2fbbf45c1269f9527b81cfd3d3a6a76e08e627d0e922. A análise é estática. O pseudocódigo contém inferências, chamadas específicas do Windows e referências sem símbolos de depuração. Não pode ser compilado diretamente com PSL1GHT.
+
+O Ghidra exportou 2.411 funções em 154.716 linhas. Uma função (004c0cc0) ficou indisponível. Há 909 linhas com WARNING e o log registra leitura incompleta na análise de 00456350. O arquivo contém seis referências textuais a mugen.cfg. A correspondência funcional com o jogo ainda não foi testada. A saída da engine de terceiros e o projeto Ghidra ficaram no ambiente local. O repositório contém os scripts de reprodução. Os executáveis 3v3 e 4v4 passaram apenas pela inspeção de formato.
