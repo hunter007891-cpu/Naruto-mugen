@@ -397,10 +397,20 @@ static Pixel panorama[AH][AW];
 static int zoom,center,ground;
 static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
 static int project(int x) {return 640+(x-center)*zoom/1000;}
-static void camera(int reset,int stage) {
+static void camera(int reset,int stage,int shake) {
+    static int valid;
     int lastZ=zoom,lastX=center,lastY=ground;
     if(reset || !game.paused) follow_fighters(&game,reset,&zoom,&center,&ground);
-    if(!reset && lastZ==zoom && lastX==center && lastY==ground) return;
+    int stable=!reset && lastZ==zoom && lastX==center && lastY==ground;
+    if(!stable) valid=0;
+    if(stable && valid) {
+        if(!shake) memcpy(screen,background,sizeof background);
+        else for(int y=0;y<H;y++)
+            memcpy(screen[y],background[clamp(y-shake,0,H-1)],sizeof background[0]);
+        return;
+    }
+    // Write moving panoramas straight to the DMA staging buffer.
+    // Cache only once the camera settles, before drawing actors or HUD.
     Backdrop bg=backdrop(&game,stage,zoom,center,ground);
     int column[W];
     for(int x=0;x<W;x++) {
@@ -408,9 +418,10 @@ static void camera(int reset,int stage) {
         column[x]=clamp((int)((int64_t)u*AW/(game.stage.width*1000)),0,AW-1);
     }
     for(int y=0;y<H;y++) {
-        Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,y),bg.lo,bg.hi-1)];
-        for(int x=0;x<W;x++) background[y][x]=row[column[x]];
+        Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,clamp(y-shake,0,H-1)),bg.lo,bg.hi-1)];
+        for(int x=0;x<W;x++) screen[y][x]=row[column[x]];
     }
+    if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
 static void draw_actor(Actor *p) {
     Frame *r=p->frames+p->index;
@@ -474,11 +485,8 @@ static void battle(const Menu *m) {
         if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
         cached=20+m->stage;
     }
-    camera(changed || !game.ticks,m->stage);
     int shake=game.shake?(game.shake%2?3:-3):0;
-    if(!shake) memcpy(screen,background,sizeof background);
-    else for(int y=0;y<H;y++)
-        memcpy(screen[y],background[clamp(y-shake,0,H-1)],sizeof background[0]);
+    camera(changed || !game.ticks,m->stage,shake);
     ground+=shake;
     for(int i=0;i<2;i++) {
         int x=project(game.p[i].x);

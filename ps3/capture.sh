@@ -5,23 +5,23 @@ cd /workspace/scratch
 export DISPLAY=${1:?Specify virtual display}
 export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
-win=$(xdotool search --name 'Battle Climax.*NMBC00013' | head -1)
+win=$(xdotool search --name 'Mugen Battle.*NMBC00014' | head -1)
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size "${2:-1280x720}" -i "$DISPLAY" \
     -thread_queue_size 256 -f pulse -i Game.monitor -c:v libx264 -threads 2 -preset ultrafast -pix_fmt yuv420p \
-    -c:a aac -b:a 160k -movflags +faststart menu13.mp4 &
+    -c:a aac -b:a 160k -movflags +faststart menu14.mp4 &
 record=$!
 start=$(date +%s%3N)
 trap 'kill -INT "$record" 2>/dev/null || true' EXIT
 (while kill -0 "$record" 2>/dev/null; do
     echo "$(( $(date +%s%3N) - start )) $(xdotool getwindowname "$win")"
     sleep 1
-done) >fps13.txt &
+done) >fps14.txt &
 sample=$!
-: > steps13.txt
+: > steps14.txt
 keys() {
     for key in "$@"; do
-        echo "$(( $(date +%s%3N) - start )) $key" >> steps13.txt
+        echo "$(( $(date +%s%3N) - start )) $key" >> steps14.txt
         xdotool key --delay 160 "$key"
         sleep .18
     done

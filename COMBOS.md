@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.13
+# Combos e variantes por personagem • 0.14
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -128,15 +128,15 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | Ashura_Otsutsuki | 600 | — | 310, 410 | 600, 610, 620 | — | 2 | 1 | 1 | 3 | — |
 | Indra | 600 | 310, 320 | 310, 320 | — | 310, 320 | 2 | 1 | 1 | 0 | sim |
 | Ba'Ootsutsuki-Momoshiki'J-NSSNT | 110, 115, 600, 610, 620 | — | — | 600, 610 | — | 1 | 1 | 1 | 1 | — |
-| G6_Shukaku | — | — | indisponível | — | — | — | — | — | — | — |
-| G6_Matatabi | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | indisponível | — | — | — | — | — | — | — |
-| G6_Isobu | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | indisponível | — | — | — | — | — | — | — |
-| G6_Son_Goku | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | indisponível | — | — | — | — | — | — | — |
+| G6_Shukaku | — | — | — | — | — | 0 | 0 | 0 | 0 | — |
+| G6_Matatabi | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 1 | 1 | 1 | 0 | — |
+| G6_Isobu | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 1 | 1 | 1 | 0 | — |
+| G6_Son_Goku | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 1 | 1 | 1 | 0 | — |
 | G6_Kokuo | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 1 | 1 | 1 | 0 | — |
-| G6_Saiken | — | — | indisponível | — | — | — | — | — | — | — |
-| G6_Chomei | — | — | indisponível | — | — | — | — | — | — | — |
-| G6_Gyuki | — | — | indisponível | — | — | — | — | — | — | — |
+| G6_Saiken | — | — | — | — | — | 0 | 0 | 0 | 0 | — |
+| G6_Chomei | — | — | — | — | — | 0 | 0 | 0 | 0 | — |
+| G6_Gyuki | — | — | — | — | — | 1 | 1 | 1 | 0 | — |
 | G6_Kurama | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 0 | 0 | 0 | 0 | — |
-| G6_Datara | — | — | indisponível | — | — | — | — | — | — | — |
+| G6_Datara | — | — | — | — | — | 1 | 1 | 1 | 0 | — |
 | Kurama_Chakra_Mode | — | — | — | — | — | 0 | 0 | 0 | 0 | — |
-| G6_Gedo_Mazou | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | indisponível | — | — | — | — | — | — | — |
+| G6_Gedo_Mazou | 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1280,1200) | — | — | — | — | 0 | 0 | 0 | 0 | — |

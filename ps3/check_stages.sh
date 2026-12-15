@@ -4,7 +4,7 @@ set -eu
 cd /workspace/scratch
 export DISPLAY=${1:?virtual display}
 export LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu PATH=$PWD/deps/usr/bin:$PATH
-win=$(xdotool search --name NMBC00013|head -1)
+win=$(xdotool search --name NMBC00014|head -1)
 xdotool windowfocus "$win"
 mkdir -p maps07
 key(){ xdotool key --delay 130 "$@"; }

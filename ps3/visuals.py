@@ -7,7 +7,7 @@ from pathlib import Path
 from assets import SFF
 
 
-def export(root,out,slots):
+def export(root,out,slots,portraits_only=False):
     data=root/'data'
     system=SFF(data/'systemHD.sff')
     with gzip.open(out/'ui.gz','wb') as f:
@@ -27,6 +27,7 @@ def export(root,out,slots):
             print('missing portrait',i)
             pixels=bytes(480*138*4)
         (out/f'h{i}.gz').write_bytes(gzip.compress(pixels,4,mtime=0))
+    if portraits_only: return
     # 24 kHz mono G.711 to keep the download within GitHub's single-file limit.
     for i in range(3):
         p=out/f'music{i}.pcm'
@@ -36,4 +37,4 @@ def export(root,out,slots):
 
 
 if __name__=='__main__':
-    export(Path(sys.argv[1]),Path(sys.argv[2]),sys.stdin.read().splitlines())
+    export(Path(sys.argv[1]),Path(sys.argv[2]),sys.stdin.read().splitlines(),"--portraits-only" in sys.argv)

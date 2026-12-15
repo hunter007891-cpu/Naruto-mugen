@@ -17,7 +17,7 @@ for i in range(29):
     assert x0<=0<=x1 and -640<p1<0<p2<640
     if i==13: assert (floor,hi,p1,p2)==(600,700,-450,450)
 ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
-assert len(ids)==125
+assert len(ids)==134
 clips=0
 for i in ids:
     motion=struct.unpack('>357i',(d/f'm{i}.bin').read_bytes())
@@ -37,6 +37,10 @@ for i in ids:
         active=False
         for j in range(sum(counts[:action]),sum(counts[:action+1])):
             off=80+276*j
+            # Empty AIR elements must have a visible fallback pose.
+            pixel,w,h=struct.unpack_from(">Ihh",raw,off)
+            start=80+276*sum(counts)+pixel
+            assert w*h>1 and any(raw[start+3:start+4*w*h:4]),(i,action,j)
             na,nh=struct.unpack_from('>hh',raw,off+16)
             assert 0<=na<=16 and 0<=nh<=16
             if i==7 and action==5 and j==sum(counts[:5])+3:
@@ -57,7 +61,7 @@ for i in ids:
                 assert n<=8000 and offset+2*n<=(d/"voices.pcm").stat().st_size
                 clips+=bool(n)
         assert not f.read()
-print('29 stages, 125 portraits,',clips,'nonempty audio clips')
+print('29 stages, 134 portraits,',clips,'nonempty audio clips')
 with gzip.open(d/'sparks.gz') as fx:
     size,count=struct.unpack('>II',fx.read(8))
     assert 0<size<=24000000 and 0<count<=1742

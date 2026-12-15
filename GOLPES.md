@@ -1,4 +1,4 @@
-# Golpes da versão 0.13
+# Golpes da versão 0.14
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
@@ -126,15 +126,15 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Ashura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | — | 10 |
 | Indra | 200 → 210 | 210 | 300 | 400 | — | 3400 (2500) | 10 |
 | Ba'Ootsutsuki-Momoshiki'J-NSSNT | 200 | 210 | 300 | 220 | — | — | — |
-| G6_Shukaku | indisponível | — | — | — | — | — | — |
-| G6_Matatabi | indisponível | — | — | — | — | — | — |
-| G6_Isobu | indisponível | — | — | — | — | — | — |
-| G6_Son_Goku | indisponível | — | — | — | — | — | — |
+| G6_Shukaku | 3430 | 3432 | — | — | — | — | — |
+| G6_Matatabi | 3430 | 3432 | — | — | — | — | — |
+| G6_Isobu | 3430 | 3432 | — | — | — | — | — |
+| G6_Son_Goku | 3430 | 3432 | — | — | — | — | — |
 | G6_Kokuo | 3430 | 3432 | — | — | — | — | — |
-| G6_Saiken | indisponível | — | — | — | — | — | — |
-| G6_Chomei | indisponível | — | — | — | — | — | — |
-| G6_Gyuki | indisponível | — | — | — | — | — | — |
+| G6_Saiken | 3430 | 3432 | — | — | — | — | — |
+| G6_Chomei | 3430 | 3430 | — | — | — | — | — |
+| G6_Gyuki | 3430 | 3432 | — | — | — | — | — |
 | G6_Kurama | 3430 | 3432 | — | — | — | — | — |
-| G6_Datara | indisponível | — | — | — | — | — | — |
+| G6_Datara | 3430 | 3432 | — | — | — | — | — |
 | Kurama_Chakra_Mode | 3430 | 3432 | — | — | — | — | — |
-| G6_Gedo_Mazou | indisponível | — | — | — | — | — | — |
+| G6_Gedo_Mazou | 3430 | 3432 | — | — | — | — | — |

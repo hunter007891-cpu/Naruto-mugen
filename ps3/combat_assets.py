@@ -45,7 +45,7 @@ def fighter(folder,sprites):
     pixels=bytearray()
     records=[]
     counts=[]
-    for choices in ((0,1,5),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
+    for choices in ((0,1,5,3450),(20,21),(41,40),(130,120),(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
@@ -86,6 +86,14 @@ def fighter(folder,sprites):
             for j in range(4):
                 if j==k or abs(meta[194+j])==k+1: meta[194+j]=0
             movement=struct.pack('>357i',*meta)
+        # Keep AIR timing and collision records. Replace only the visual fields
+        # of empty elements, preferring the last pose within this action.
+        visible=[j for j,f in enumerate(frames) if struct.unpack_from('>hh',f,4)!=(1,1)]
+        for j,f in enumerate(frames):
+            if j in visible: continue
+            pose=frames[max((i for i in visible if i<j),default=visible[0])] if visible else records[0]
+            frames[j]=pose[:12]+f[12:14]+pose[14:16]+f[16:]
+            print('held pose',folder.name,a,j)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))

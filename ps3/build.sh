@@ -3,36 +3,36 @@ set -eo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/tools/env.sh"
 cd /workspace/scratch
-mkdir -p v13/{source,include,release/USRDIR} assets
+mkdir -p v14/{source,include,release/USRDIR} assets
 if [[ ${1:-} != --reuse ]]; then
   unrar-nonfree x -o+ -inul game.bin '*/data/MENU.mp3' '*/data/select.mp3' '*/data/system.snd' '*/chars/*.sff' '*/data/systemHD.*' '*/data/selectHD.def' '*/data/MugenClimax/Main_Menu.sff' assets/
   root="assets/Naruto MUGEN Battle Climax (DirectX)"
   gcc -DROSTER_CLI "$repo/src/roster.c" -o roster
   unrar-nonfree x -o+ -inul game.bin '*/data/MugenClimax/*' '*/data/common.snd' '*/chars/*.snd' '*/chars/*.def' '*/chars/*.cmd' '*/chars/*.cns' '*/chars/*.air' '*/stages/*.def' '*/stages/*.sff' '*/sound/TrainingField.mp3' assets/
-  ffmpeg -y -loglevel error -i "$root/sound/TrainingField.mp3" -ar 24000 -ac 1 -f s16be v13/release/USRDIR/music2.pcm
+  ffmpeg -y -loglevel error -i "$root/sound/TrainingField.mp3" -ar 24000 -ac 1 -f s16be v14/release/USRDIR/music2.pcm
   mkdir -p raw03
   ./roster < "$root/data/selectHD.def" | tee slots | python3 -B "$repo/ps3/assets.py" "$root" raw03
-  python3 "$repo/ps3/compact.py" raw03 v13/release/USRDIR
-  python3 -B "$repo/ps3/combat_assets.py" "$root" "$root" v13/release/USRDIR <slots
-  python3 -B "$repo/ps3/hud.py" "$root" v13/release/USRDIR <slots
-  python3 -B "$repo/ps3/pack_audio.py" v13/release/USRDIR
-  python3 -B "$repo/ps3/sparks.py" "$root" v13/release/USRDIR <slots
-  python3 -B "$repo/ps3/camera_assets.py" "$root" v13/release/USRDIR <slots
-  python3 -B "$repo/ps3/stage_tiles.py" "$root" "$root" v13/release/USRDIR <slots
-  python3 -B "$repo/ps3/visuals.py" "$root" v13/release/USRDIR <slots
+  python3 "$repo/ps3/compact.py" raw03 v14/release/USRDIR
+  python3 -B "$repo/ps3/combat_assets.py" "$root" "$root" v14/release/USRDIR <slots
+  python3 -B "$repo/ps3/hud.py" "$root" v14/release/USRDIR <slots
+  python3 -B "$repo/ps3/pack_audio.py" v14/release/USRDIR
+  python3 -B "$repo/ps3/sparks.py" "$root" v14/release/USRDIR <slots
+  python3 -B "$repo/ps3/camera_assets.py" "$root" v14/release/USRDIR <slots
+  python3 -B "$repo/ps3/stage_tiles.py" "$root" "$root" v14/release/USRDIR <slots
+  python3 -B "$repo/ps3/visuals.py" "$root" v14/release/USRDIR <slots
 fi
 for dep in zlib03:madler/zlib:51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf stb03:nothings/stb:21866938dc8288aec83f31bb02e655a0d3847cd7; do
   IFS=: read -r dir url rev <<<"$dep"
   if [[ ! -d $dir ]]; then git clone "https://github.com/$url" "$dir"; git -C "$dir" checkout "$rev"; fi
   test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
 done
-cp -p zlib03/{adler32,crc32,inflate,inffast,inftrees,zutil,gzlib,gzread,gzclose}.c v13/source/
-cp -p zlib03/*.h stb03/stb_image.h v13/include/
+cp -p zlib03/{adler32,crc32,inflate,inffast,inftrees,zutil,gzlib,gzread,gzclose}.c v14/source/
+cp -p zlib03/*.h stb03/stb_image.h v14/include/
 sample=PSL1GHT/samples
 # Presentation uses 2D blits only, without a depth render target.
-sed '/#include <cairo/d; /depth_buffer = (u32 \*) rsxMemalign/d; /rsxAddressToOffset (depth_buffer/d' "$sample/graphics/cairo/source/rsxutil.c" > v13/source/rsxutil.c
-cp -p "$sample/graphics/cairo/include/rsxutil.h" v13/include/
-cp -p "$repo/ps3/"{main,view,sound,menu,fight,jpeg}.c "$repo/ps3/"*.h v13/source/
-sed 's/-O2/-O2 -DHAVE_UNISTD_H -DNO_GZCOMPRESS/;s/Pad Test - PSL1GHT/Battle Climax - Combate 0.13/;s/TEST0PAD1/NMBC00013/;s/:= -lio$/:= -lio -laudio -lm -lrsx -lgcm_sys -lsysutil -lrt -llv2/' "$sample/input/padtest/Makefile" >v13/Makefile
-make -j4 -C v13
-if [[ ${ELF_ONLY:-0} != 1 ]]; then make -C v13 pkg; fi
+sed '/#include <cairo/d; /depth_buffer = (u32 \*) rsxMemalign/d; /rsxAddressToOffset (depth_buffer/d' "$sample/graphics/cairo/source/rsxutil.c" > v14/source/rsxutil.c
+cp -p "$sample/graphics/cairo/include/rsxutil.h" v14/include/
+cp -p "$repo/ps3/"{main,view,sound,menu,fight,jpeg}.c "$repo/ps3/"*.h v14/source/
+sed 's/-O2/-O2 -DHAVE_UNISTD_H -DNO_GZCOMPRESS/;s/Pad Test - PSL1GHT/Mugen Battle Clímax/;s/TEST0PAD1/NMBC00014/;s/:= -lio$/:= -lio -laudio -lm -lrsx -lgcm_sys -lsysutil -lrt -llv2/' "$sample/input/padtest/Makefile" >v14/Makefile
+make -j4 -C v14
+if [[ ${ELF_ONLY:-0} != 1 ]]; then make -C v14 ICON0="$repo/ps3/ICON0.PNG" pkg; fi

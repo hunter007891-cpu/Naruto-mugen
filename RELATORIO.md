@@ -1,3 +1,38 @@
+# Mugen Battle Clímax 0.14 | NMBC00014
+
+## XMB e instalação
+
+✔️ O título registrado no PARAM.SFO é **Mugen Battle Clímax**. O ícone de 320×176 usa a imagem 3,3 de systemHD.sff sem o selo Naruto. O ICON0.PNG instalado no RPCS3 é idêntico ao arquivo em ps3. O novo identificador permite manter a 0.13 instalada e usa configurações separadas.
+
+Reutilizei a biblioteca de recursos do jogo, PSL1GHT, compilador PPU, zlib, stb, ferramentas NPDRM, RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL, Xvfb, PulseAudio e FFmpeg. Reconverti lutadores, retratos, sons e efeitos. Compilei o pacote com bash ps3/build.sh --reuse. O ZIP inclui os recursos convertidos e o procedimento em ps3/README.md.
+
+🟡 O instalador sem interface avisou sobre uma diferença de 50.369 bytes e abortou ao encerrar, após registrar sucesso. Conferi o conteúdo de release contra os arquivos instalados sem encontrar divergências. Executei o EBOOT instalado em 720p e 1080p. O Super Slim físico continua sem validação. O console precisa suportar homebrew.
+
+## Desaparecimento nos combos
+
+✔️ O conversor usava uma imagem transparente de 1×1 para elementos AIR sem desenho. A versão 0.14 mantém a pose anterior da mesma ação ou a primeira visível quando o vazio abre o golpe. Essa escolha pode tirar um breve desaparecimento intencional de teleporte. A posição do lutador e o momento da troca de lado continuam sob controle da simulação.
+
+Comparei 8.612 registros da 0.13 com os atuais usando ps3/check_pose_regression.py e as duas pastas release/USRDIR. Foram corrigidas 39 poses em 20 lutadores. As durações, caixas de ataque e de defesa permaneceram iguais. O teste de recursos agora rejeita quadros de ataque totalmente transparentes. Ele não detecta todas as formas de ocultação por outros sprites ou deslocamentos.
+
+## Elenco e testes
+
+✔️ A animação 3450 indicada em common1.cns recuperou a pose inicial de nove entradas. As 134 agora são selecionáveis. Conferi Isobu contra Madara em 720p. Os testes passaram em 1.134 espaços de golpes, 3.368 pares de limites espelhados, 6.960 amostras de câmera nas 29 arenas, 3.359 referências sonoras e 949 efeitos.
+
+🟡 As nove entradas ainda têm animações limitadas. Shukaku, Saiken, Chomei e Gedo Mazou não acertaram Madara nas distâncias simuladas. Contra o mesmo alvo parado, 105 lutadores acertaram pelo menos dois golpes no ar e as 17 sequências importadas de troca de lado conectaram. Há 45 entradas com especial, 41 com super e 107 com carga. Consulte [combos](COMBOS.md) e [golpes](GOLPES.md).
+
+❌ A execução integral de CMD e CNS, incluindo estados auxiliares e projéteis complexos, continua pendente. O protótipo usa regras próprias. O próximo teste deve cobrir alcances dos gigantes e comparar visualmente cada sequência com a referência.
+
+## Desempenho
+
+A câmera em movimento desenha o cenário diretamente no buffer de transferência. O fundo só é guardado para reutilização quando a câmera estabiliza. A saída de 1080p usa a ampliação pelo RSX do quadro interno de 720p.
+
+- Em 720p sem gravação, Isobu contra Madara, 12 amostras ficaram entre 45,28 e 60,15 FPS com mediana de 59,87.
+- O vídeo de 40 segundos em 1080p inclui menu, seleção e luta. A captura é de 30 quadros por segundo. As legendas usam a taxa informada pela janela do emulador. Entre 18 e 40 segundos, 22 amostras ficaram entre 27,63 e 51,98 FPS com mediana de 42,17. Na 0.13 a mediana nesse intervalo foi 37,93.
+
+São cenas e cargas variáveis. Esses números não isolam o ganho da otimização nem demonstram 60 FPS constantes no PS3.
+
+---
+
 # Battle Climax 0.13 | NMBC00013
 
 ## Inicialização e vídeo

@@ -48,7 +48,7 @@ int main(void) {
     Menu m={.mode=VERSUS,.screen=FIGHT};
     int held[2]={0};
     decode(game.p+1,stdin);
-    for(int i=0;i<125;i++) {
+    for(int i=0;i<134;i++) {
         int id=word(stdin,4);
         Actor *a=game.p;
         decode(a,stdin);
