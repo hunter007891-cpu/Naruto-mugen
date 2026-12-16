@@ -33,7 +33,8 @@ def tick(trigger,frames):
 def export(folder,meta):
     _,states=cns(folder)
     air=max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size)
-    clips=actions(air,include_empty=True)
+    additive=set()
+    clips=actions(air,include_empty=True,additive=additive)
     sff=SFF(max(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     cmd=re.sub(';[^\n]*','',next(folder.glob('*.[cC][mM][dD]')).read_text('latin1').lower())
     data=bytearray()
@@ -67,7 +68,7 @@ def export(folder,meta):
                 data.extend(im.resize((w,h),Image.Resampling.NEAREST).tobytes())
             px=round((bounds[0]-u)*scale[0])
             frames.append((offsets[ident],w,h,round(4*(x+dx+(-px-w if flip else px))),
-                           round(4*(y+dy+(bounds[1]-v)*scale[1])),max(1,t),add,int(flip)))
+                           round(4*(y+dy+(bounds[1]-v)*scale[1])),max(1,t),int(add or (a,*key) in additive),int(flip)))
         if not frames: raise ValueError
         return frames
 

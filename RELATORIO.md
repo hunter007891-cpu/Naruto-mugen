@@ -1,3 +1,31 @@
+# Mugen Battle Clímax 0.25 | NMBC00025
+
+## Menus e controles
+
+✔️ Baixei o ZIP do Drive e incluí os sete arquivos originais em ps3/menu_art. O conversor menu_pack.py monta menu.gz com os dois conjuntos de letras, o pergaminho com o sapo, a faixa, a moldura, as setas e os botões. O jogo lê o arquivo uma vez na inicialização. A fonte amarela indica a opção selecionada. O texto das demais opções fica branco. O guia mostra ícones do controle configurado, inverte as setas conforme o lado da luta e permite alternar entre P1 e P2. Mantive a tela principal original. Redesenhei pausa, guia, treino, equipes, espectador e confirmação de saída. Nas configurações e no remapeamento adaptei as linhas selecionáveis.
+
+## Clones e efeitos
+
+✔️ O conversor limitava a duração de cada pose dos auxiliares a 16 ciclos. O desenho da continuação aérea agora usa o tempo do AIR e alinha as ações 3111, 3112 e 3113 com os momentos de impacto. A abertura lança Madara a uma altura máxima de 556 unidades e ele permanece 123 ciclos no ar na simulação. Os golpes da continuação ocorrem nos ciclos 22, 45, 70 e 96 após o lançamento. A captura mostra os três clones, a troca de lado e a finalização. O Barrage custa 3000 ao acertar e 500 na defesa. Registrei 198 de dano no acerto e 6 na defesa nas duas primeiras seleções e nos dois sentidos.
+
+✔️ O último clone independente tenta saltar sobre o oponente quando há espaço para aterrissar. O salto dura 32 ciclos. A altura entra no cálculo das colisões de defesa. Os testes verificaram a passagem por cima e a mudança de direção nas duas versões infantis. A preparação, o ataque e a dissipação continuam usando o material fornecido.
+
+✔️ A fumaça original do grupo 9011 estava sendo desenhada de forma opaca. A mistura aditiva remove o preto da composição. Também reduzi escala e intensidade da fumaça. O conversor passou a interpretar as marcações AIR A, A1 e AS256D256 nas sequências auxiliares e efeitos de disparo. As tabelas de efeitos de 64 seleções mudaram em comparação com a 0.24.
+
+## Verificação e limites
+
+✔️ Reutilizei PSL1GHT, Python, Pillow, zlib, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. A instalação do PKG de 101.740.448 bytes conferiu com os 901 arquivos da build. O aviso de 50.831 bytes corresponde a metadados e alinhamento. A captura do pacote instalado tem 69,7 segundos em 720p a 30 quadros por segundo. As 68 amostras positivas do contador da janela tiveram mediana de 59,13 FPS, mínimo de 7,63 na inicialização e mínimo de 46,65 a partir de 35 segundos. O vídeo contém áudio AAC e imagem H.264.
+
+✔️ Passaram os testes de menu, combate, 29 arenas, 10.440 amostras de câmera, 1.163 slots e 3.168.832 comparações de poses. As 134 seleções conectaram pelo menos uma rota mista nos dois sentidos contra Madara parado. A validação das 134 seleções foi feita em simulação nativa. A captura no RPCS3 mostra Naruto de uma cauda contra Madara. Para compilar com o ZIP use ps3/README.md e bash ps3/build.sh --reuse. A conversão completa também usa o arquivo original game.bin.
+
+🟡 O Barrage ainda usa uma continuação programada depois da primeira colisão e o salto do clone é uma adaptação. A mistura A1 é aproximada. Efeitos de outros grupos e transições condicionais ainda precisam de revisão individual. O guia cobre os comandos disponíveis, sem ensinar todas as rotas avançadas.
+
+✔️ O jogador confirmou o funcionamento no PS3 Super Slim até a 0.23. O retorno ao XMB foi resolvido.
+
+❌ Não testei a 0.25 em console físico ou em 1080p.
+
+---
+
 # Mugen Battle Clímax 0.24 | NMBC00024
 
 ✔️ O jogador confirmou o funcionamento das versões até a 0.23 no Super Slim. O problema de retorno ao XMB foi resolvido. Esta compilação foi testada no RPCS3.

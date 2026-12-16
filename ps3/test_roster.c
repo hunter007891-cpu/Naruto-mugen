@@ -146,8 +146,15 @@ int main(void) {
             }
             if(id<=1) {
                 reset(d,800);
-                for(int t=0;t<190;t++)
+                int crossed=0,rose=0;
+                for(int t=0;t<190;t++) {
                     update(&m,(int[]){t==0?FAST_LEFT:0,0},held);
+                    if(a->summon>=35) {
+                        rose|=a->clone[2].y<=-230;
+                        crossed|=a->clone[2].leap<0 && a->clone[2].dir==-d;
+                    }
+                }
+                assert(rose && crossed);
                 assert(!a->summon && game.p[1].hp<10000);
                 // Disperse only the clone whose hurtbox overlaps the incoming strike.
                 reset(d,800);
@@ -173,10 +180,15 @@ int main(void) {
                 for(int block=0;block<2;block++) {
                     reset(d,170);
                     int buttons[2]={0,block?BACK:0};
-                    for(int t=0;t<145;t++) {
+                    int peak=0,airTicks=0;
+                    for(int t=0;t<230;t++) {
                         buttons[0]=t==0?DOWN:t==1?(d>0?LEFT:RIGHT):0;
                         update(&m,(int[]){t==1?HELP:0,0},buttons);
+                        if(-foe->y>peak) peak=-foe->y;
+                        if(foe->y<0) airTicks++;
                     }
+                    fprintf(stderr,"height %d duration %d\n",peak,airTicks);
+                    assert(block?peak==0:peak>=440 && airTicks>=100);
                     int damage=10000-game.p[1].hp;
                     fprintf(stderr,"Barrage %d d%d guard%d damage %d power %d\n",id,d,block,damage,a->power);
                     assert(damage==(block?6:198) && a->power==(block?8500:6000));

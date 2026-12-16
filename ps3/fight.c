@@ -640,7 +640,7 @@ static int helpers(Actor *p,Actor *q) {
                     Rect b=body->hurt[v];
                     int l=c->x+(c->dir>0?b.l:-b.r)*p->motion.sx/1000;
                     int h=c->x+(c->dir>0?b.r:-b.l)*p->motion.sx/1000;
-                    if(l<=r.r && h>=r.l && b.t*p->motion.sy<=1000*r.b && b.b*p->motion.sy>=1000*r.t) {
+                    if(l<=r.r && h>=r.l && b.t*p->motion.sy<=1000*(r.b-c->y) && b.b*p->motion.sy>=1000*(r.t-c->y)) {
                         c->done=1;
                         break;
                     }
@@ -650,7 +650,21 @@ static int helpers(Actor *p,Actor *q) {
         }
 
         if(!c->attacking) {
+            // The last clone tries to vault over the target. Never warp
+            // across a wall or track the target in mid-air.
+            if(c->leap>0) {
+                int tick=c->leap++;
+                c->x=bound_position(c->x+c->dir*11,wall(-1),wall(1));
+                c->y=-tick*(32-tick);
+                c->index=p->first[JUMP]+(tick-1)*p->count[JUMP]/32;
+                if(tick<32) continue;
+                c->leap=-1;c->index=p->first[WALK];c->time=0;
+            }
             c->dir=c->x<q->x?1:-1;
+            if(i==2 && !c->leap && abs(q->x-c->x)<=240 && (wall(c->dir)-q->x)*c->dir>132) {
+                c->leap=1;
+                continue;
+            }
             if(abs(q->x-c->x)>130) {
                 c->x+=c->dir*(16-i*2);
                 if(++c->time>=p->frames[c->index].time) {
@@ -702,21 +716,23 @@ static int barrage(Actor *p,Actor *q,int *push) {
             if(r.l>h.r || r.r<h.l || r.t>h.b || r.b<h.t) continue;
             if(q->state==GUARD) {p->barrage=0;return 6;}
             p->power-=2500;p->barrage=61;
-            p->vy=-20000;q->vy=-22000;q->stun=55;
+            p->vy=-31000;q->vy=-34000;q->stun=42;
             p->combo=1;p->comboTicks=100;p->cue=2;game.shake=4;
             *push=0;
             return 36;
         }
     } else if(t>=61) {
-        if(q->state!=HURT || t>=104) {p->barrage=0;return 0;}
-        if(t==69 || t==77 || t==85 || t==93) {
-            q->stun=18;q->vy=t==93?20000:-5200;
-            p->vy=t==93?9000:-4200;
+        if(q->state!=HURT || t>=169) {p->barrage=0;return 0;}
+        for(int i=0;i<4;i++) if(t-61==barrage_hit[i]) {
+            static const int lift[]={-23000,-21000,-19600,23000};
+            q->stun=35;q->vy=lift[i];
+            p->vy=i==3?14000:lift[i];
+            game.hitstop=i==3?6:3;
             p->combo++;p->comboTicks=100;p->cue=5;game.shake=5;
             p->fxAge=1;p->fxMove=1;p->fxDir=p->dir;
             p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
-            *push=t==93?p->dir*24000:0;
-            return t==93?66:32;
+            *push=i==3?p->dir*24000:0;
+            return i==3?66:32;
         }
     }
     return 0;

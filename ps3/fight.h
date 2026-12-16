@@ -1,6 +1,7 @@
 #pragma once
 #include "casts.h"
 #include "menu.h"
+static const int barrage_hit[4]={22,45,70,96};
 enum {INTRO_TICKS=76, TIMER_TICKS=9};
 enum {IDLE,WALK,JUMP,GUARD,LIGHT,HEAVY,HURT,KO,EXTRA1,EXTRA2,SPECIAL,SUPER,B1,B2,C1,C2,AIR1,AIR2,AIR3,ACTIONS};
 static inline int move_index(int state) {
@@ -22,7 +23,7 @@ typedef struct {
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
     int launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
-    struct {int x,dir,index,time,attacking,done;} clone[3];
+    struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
     int warpLock,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
     int bufferTime,warped,buffered,blocked,first[ACTIONS],active[ACTIONS],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;

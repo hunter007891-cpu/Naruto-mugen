@@ -4,7 +4,8 @@ from pathlib import Path
 import zlib,struct,sys
 
 def pack(folder,slot):
-    clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
+    additive=set()
+    clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size),additive=additive)
     sprites=SFF(max(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     if folder.name=="Ashura_Otsutsuki": clips[190]=clips[13190]
     pixels=bytearray()
@@ -42,7 +43,7 @@ def pack(folder,slot):
                     pixels.extend(im.tobytes())
                 off,w,h,ax,ay=cache[key]
                 boxes=[v for l,t1,r,b in (attack+[[0]*4]*16)[:16] for v in (min(l,r),min(t1,b),max(l,r),max(t1,b))]
-                frames.append(struct.pack('>I8h64h128x',off,w,h,x+(ax-w if flip else -ax),y-ay,min(120 if n==7 else 16,t) if t>0 else 6,flip,min(16,len(attack)),0,*boxes))
+                frames.append(struct.pack('>I8h64h128x',off,w,h,x+(ax-w if flip else -ax),y-ay,min(120 if n else 16,t) if t>0 else 6,int(flip)+2*((k,*key) in additive),min(16,len(attack)),0,*boxes))
                 if t<0 and slot not in (33,61,79):break
         counts.append(len(frames)-start)
     print(slot,folder.name,intro,*counts)

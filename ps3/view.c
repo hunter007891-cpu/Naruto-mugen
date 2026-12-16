@@ -196,7 +196,15 @@ static int load_cloak(void) {
     gzclose(f);
     return ok;
 }
+static struct {
+    Pixel paper[1060*548],scroll[562*77],edge[4][272*132];
+    Pixel font[2][36][24*32],pad[8][34*32],arrow[4][33*29];
+} skin;
 int init_view(void) {
+    gzFile pack=gzopen(ROOT "menu.gz","rb");
+    if(!pack) return 0;
+    int packed=read_all(pack,&skin,sizeof skin);gzclose(pack);
+    if(!packed) return 0;
     gzFile portrait=gzopen(ROOT "hunter.gz","rb");
     if(!portrait) return 0;
     int loaded=read_all(portrait,hunter,sizeof hunter);gzclose(portrait);
@@ -323,6 +331,45 @@ static void gear(int index,int cx,int angle,int period,int scale) {
         *dst=blend(*dst,p,p>>24);
     }
 }
+static void lettering(int x,int y,int active,int step,const char *str) {
+    if(x<0) x=(1280-(int)strlen(str)*step)/2;
+    for(;*str;str++,x+=step) {
+        int c=*str;
+        if(c>='a' && c<='z') c-=32;
+        int n=c>='0' && c<='9'?26+c-'0':c-'A';
+        if((unsigned)n>=36 || c==' ') continue;
+        const Pixel *p=skin.font[!!active][n];
+        for(int i=0;i<32;i++) for(int j=0;j<step;j++) {
+            Pixel v=p[i*24+j*24/step];
+            if((v&255) && (unsigned)(x+j)<W && (unsigned)(y+i)<H)
+                screen[y+i][x+j]=blend(screen[y+i][x+j],v>>8,v&255);
+        }
+    }
+}
+static void button(int x,int y,int n) {
+    layer(skin.pad[n],x,y,34,32,0,34);
+}
+static void arrow(int x,int y,int n) {
+    layer(skin.arrow[n],x,y,33,29,0,33);
+}
+static void paper(const char *title) {
+    for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+        screen[y][x]=blend(screen[y][x],INK,162);
+    for(int i=0;i<4;i++) layer(skin.edge[i],i%2?984:24,i>=2?564:24,272,132,0,272);
+    layer(skin.paper,70,94,1060,548,0,1060);
+    layer(skin.scroll,359,68,562,77,0,562);
+    lettering(-1,90,0,23,title);
+}
+static void footer(const Menu *m,int player) {
+    button(372,636,m->cfg.map[player][0]);label(415,637,WHITE,"Confirmar");
+    button(599,636,m->cfg.map[player][1]);label(642,637,WHITE,"Voltar");
+}
+static void choice(const char *text,int y,int active) {
+    if(active) {
+        arrow(379,y+2,0);arrow(868,y+2,2);
+    }
+    lettering(-1,y,active,23,text);
+}
 static void options(const Menu *m,int sound_ok) {
     const uint8_t *v=m->cfg.value;
     static const char *repeat[]={"Lenta","Normal","Rapida"};
@@ -344,8 +391,8 @@ static void options(const Menu *m,int sound_ok) {
     for(int j=0;j<14;j++) {
         int i=first+j,y=61+j*36;
         if(i==m->row) box(411,y,458,34,0x451321);
-        label(420,y+2,WHITE,"%s",setting_names[i]);
-        if(i<MAP1) label(859-15*strlen(values[i]),y+2,WHITE,"%s",values[i]);
+        lettering(419,y,i==m->row,15,setting_names[i]);
+        if(i<MAP1) label(859-15*strlen(values[i]),y+2,i==m->row?GOLD:WHITE,"%s",values[i]);
     }
     if(m->status) label(-1,603,WHITE,"%s",m->status==1?"Padroes restaurados":m->status==2?"Configuracao salva":
         m->status==3?"Configuracao carregada":"Erro ao salvar ou carregar");
@@ -354,23 +401,26 @@ static void options(const Menu *m,int sound_ok) {
 static const char *types[]={"Individual","Simultaneo","Revezamento"};
 static const char *dummy[]={"Parado","Guarda","CPU","Controle 2"};
 static void rules(const Menu *m) {
-    box(411,60,458,514,0x13050b);banner(modes[m->mode]);
-    if(m->mode==TRAINING || m->mode==WATCH) {
-        label(-1,243,AQUA,m->mode==TRAINING?"ADVERSARIO":"CPU  VS  CPU");
-        if(m->mode==TRAINING) {
-            label(-1,300,m->row==0?GOLD:WHITE,"<  %s  >",dummy[m->training]);
-            label(-1,366,m->row==1?GOLD:WHITE,"Super infinito  < %s >",m->infinitePower?"Sim":"Nao");
-            label(-1,432,m->row==2?GOLD:WHITE,"Recuperar vida  < %s >",m->regen?"Sim":"Nao");
+    paper(m->mode==TRAINING?"TREINO":m->mode==WATCH?"ESPECTADOR":"EQUIPES");
+    if(m->mode==TRAINING) {
+        const char *names[]={"Adversario","Super infinito","Recuperar vida"};
+        const char *values[]={dummy[m->training],m->infinitePower?"Sim":"Nao",m->regen?"Sim":"Nao"};
+        for(int i=0;i<3;i++) {
+            int y=225+94*i;
+            lettering(332,y,i==m->row,20,names[i]);
+            lettering(732,y,i==m->row,18,values[i]);
+            if(i==m->row) {arrow(682,y,2);arrow(938,y,0);}
         }
-        else label(-1,350,GOLD,"<  Nivel CPU  %d  >",1+m->watch);
+    } else if(m->mode==WATCH) {
+        char text[32]; snprintf(text,sizeof text,"NIVEL CPU %d",m->watch+1);
+        choice(text,324,1);
     } else {
-        label(-1,222,AQUA,"FORMACAO DAS EQUIPES");
         for(int i=0;i<2;i++) {
-            box(411,294+i*72,458,54,m->row==i?GOLD:PANEL);
-            label(-1,306+i*72,m->row==i?INK:WHITE,"%d   < %-12s >   x%d",
-                  i+1,types[m->team[i]],member_count(m,i));
+            char text[40];snprintf(text,sizeof text,"P%d  %s  X%d",i+1,types[m->team[i]],member_count(m,i));
+            choice(text,265+i*103,m->row==i);
         }
     }
+    footer(m,0);
 }
 static void selection(const Menu *m) {
     layer(cursorArt[2],387+57*8,68+35*14,50,29,0,50);
@@ -401,9 +451,10 @@ static void controls(const Menu *m,const int *pads) {
 
         label(-1,114,AQUA,"CONTROLE %d",1+m->player);
         for(int i=0;i<8;i++) {
-            box(263,165+i*52,754,48,i==m->row?GOLD:PANEL);
-            label(303,174+i*52,m->row==i?INK:WHITE,"%-28s < %-10s >",actions[i],
-                  buttons[m->cfg.map[m->player][i]]);
+            int y=174+i*52;
+            lettering(292,y,m->row==i,19,actions[i]);
+            button(871,y,m->cfg.map[m->player][i]);
+            if(i==m->row) {label(818,y,GOLD,"<       >");}
         }
     } else if(m->screen==TEST_PAD) {
 
@@ -559,7 +610,14 @@ static void draw_actor(Actor *p,int x,int y,int dir,int index) {
 static int play_art(Actor *p,int k,int age,int x,int y,int dir) {
     int idx=art_index(p,k,age);
     if(idx<0) return 0;
-    draw_frame(p,x,y,dir,p->art+idx,p->artPixels);
+    Frame *f=p->art+idx;
+    if(f->flip&2) {
+        int smoke=k==1 || p->fighter==133;
+        int scale=smoke?zoom*3/2:p->motion.sx*zoom/1000;
+        SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,smoke?136:224};
+        int px=project(x)+(dir>0?f->x:-f->x-f->w)*scale/1000;
+        paint_effect(&r,p->artPixels,(f->flip&1)?-dir:dir,px,ground+(y*zoom+f->y*scale)/1000,scale);
+    } else draw_frame(p,x,y,dir,f,p->artPixels);
     return 1;
 }
 static int staging(Actor *p) {
@@ -591,15 +649,36 @@ static int staging(Actor *p) {
     t=p->barrage-61;
     if(t<0) return play_art(p,2,p->barrage-1,p->x,p->y,p->dir);
     Actor *q=game.p+(p==game.p);
+    // Each helper approaches on a different arc. Map its real strike
+    // element to the damage tick even when preparation frames differ.
     for(int i=0;i<3;i++) {
-        int age=t-8*i;
-        if(age<0 || age>=19) continue;
-        int dir=i==1?-p->dir:p->dir;
-        int x=q->x-dir*96;
-        play_art(p,4+i,40+age,x,q->y+56,dir);
-        if(age<6 || age>=14) play_art(p,1,age<6?age:age-14,x,q->y,dir);
+        int delta=t-barrage_hit[i],age=t-5*i;
+        if(age<0 || delta>=21) continue;
+        int dir=i==1?p->dir:-p->dir;
+        int away=clamp(-delta,0,16);
+        int reach=76+(i==2?24:15)*away;
+        int y=q->y+46+away*(i==2?12:i==1?9:2);
+        int x=q->x-dir*reach;
+        if(delta>3) {x-=dir*(delta-3)*14;y-=(delta-3)*7;}
+        if(delta<11) {
+            int start=0;
+            for(int j=0;j<p->artCount[4+i];j++) {
+                Frame *f=p->art+p->artFirst[4+i]+j;
+                if(f->na) break;
+                start+=f->time;
+            }
+            play_art(p,4+i,clamp(start+delta,0,start+9),x,y,dir);
+        }
+        if(age<12 || delta>=8)
+            play_art(p,1,delta>=8?delta-8:age,x,y-40,dir);
     }
-    return play_art(p,3,t<26?t:t-26,p->x,p->y,p->dir);
+    if(t<80) {
+        int gap=clamp(t*10,0,170);
+        draw_actor(p,p->x-p->dir*gap,p->y,p->dir,p->first[JUMP]);
+        return 1;
+    }
+    int gap=clamp((96-t)*11,0,170);
+    return play_art(p,3,clamp(t-88,0,30),p->x-p->dir*gap,p->y,p->dir);
 }
 static void draw_helper(Actor *p) {
     if(p->fighter==63 && p->state==HEAVY && p->elapsed>=5)
@@ -632,10 +711,10 @@ static void fighter_layer(Actor *p,int aura) {
             }
         }
         if(p->summon>=35) for(int i=0;i<3;i++) if(!p->clone[i].done)
-            draw_actor(p,p->clone[i].x,0,p->clone[i].dir,p->clone[i].index);
+            draw_actor(p,p->clone[i].x,p->clone[i].y,p->clone[i].dir,p->clone[i].index);
         if(p->summon>=35) for(int i=0;i<3;i++) {
             int age=p->clone[i].done?p->clone[i].done-1:p->summon-35;
-            if(age<15) play_art(p,1,age,p->clone[i].x,0,p->clone[i].dir);
+            if(age<15) play_art(p,1,age,p->clone[i].x,p->clone[i].y,p->clone[i].dir);
         }
         draw_actor(p,p->x,p->y,p->dir,p->index);
     }
@@ -655,43 +734,49 @@ static void cast_layer(Actor *p) {
     if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
     if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);
 }
+static void guide_move(int y,const char *name,int direction,int pad,int cost) {
+    const Pixel ink=0x48231c;
+    label(504,y,ink,"%s",name);
+    if(direction) arrow(767,y,3);
+    if(direction==1 || direction==-1) arrow(811,y,direction==1?0:2);
+    button(865,y,pad);
+    if(cost) label(918,y,ink,"%4d",cost);
+}
 static void pause_panel(const Menu *m) {
     const char *items[]={"Continuar","Guia de golpes","Reiniciar batalha","Menu principal"};
     int side=game.pauseSide;
     Actor *a=game.p+side;
-    for(int y=180;y<666;y++) for(int x=228;x<1052;x++)
-        screen[y][x]=blend(screen[y][x],INK,224);
-    layer(a->portrait,246,185,240,138,0,240);
-    layer(a->name,534,226,292,14,0,292);
-    label(534,262,GOLD,"<  P%d   %s  >",side+1,game.guide?"GUIA":"PAUSA");
+    paper(game.guide?"GUIA DE GOLPES":"PAUSA");
     if(!game.guide) {
-        for(int i=0;i<4;i++) {
-            int y=340+i*62;
-            if(i==game.pauseRow) box(310,y-6,660,42,0x451321);
-            label(-1,y,i==game.pauseRow?GOLD:WHITE,"%s",items[i]);
-        }
+        for(int i=0;i<4;i++) choice(items[i],204+i*76,i==game.pauseRow);
     } else {
-        const char *keys[]={"X","Circulo","Quadrado","Triangulo","L1","R1","L2","R2"};
         const unsigned char *map=m->cfg.map[side];
-        int y=321;
-        label(260,y,WHITE,"Defesa: %s    Chakra: %s",keys[map[1]],keys[map[7]]);
-        if(a->fighter==128 || a->fighter==133)
-            label(260,y+=34,AQUA,"Lance com %s e continue com %s",keys[map[2]],keys[map[0]]);
-        else label(260,y+=34,WHITE,"Misture %s e %s ao acertar",keys[map[0]],keys[map[2]]);
-        if(a->count[EXTRA1] || a->count[EXTRA2])
-            label(260,y+=34,WHITE,"%s%s%s",a->count[EXTRA1]?keys[map[3]]:"",
-                  a->count[EXTRA2]?"   Baixo + ":"",a->count[EXTRA2]?keys[map[3]]:"");
-        if(a->count[SPECIAL]) label(260,y+=34,WHITE,"Especial  Baixo, frente + %s  %d",keys[map[0]],a->motion.cost[0]);
-        if(a->count[SUPER]) label(260,y+=34,WHITE,"Super     Baixo, frente + %s  %d",keys[map[3]],a->motion.cost[1]);
-        if(a->cast.state) label(260,y+=34,WHITE,"Disparo   Baixo, frente + %s  %d",keys[map[2]],a->cast.cost);
+        const Pixel ink=0x48231c;
+        int front=game.p[side].x<=game.p[1-side].x?1:-1;
+        layer(a->portrait,239,222,240,138,0,240);
+        layer(a->name,212,365,292,14,0,292);
+        arrow(276,407,2);arrow(402,407,0);
+        lettering(334,406,0,23,side?"P2":"P1");
+        int y=172;
+        guide_move(y,"Defesa",0,map[1],0);
+        guide_move(y+=38,"Chakra",0,map[7],0);
+        label(504,y+=38,ink,"Combo");
+        int low=a->fighter==128 || a->fighter==133;
+        button(767,y,map[low?2:0]);label(814,y,ink,"+");button(865,y,map[low?0:2]);
+        if(a->count[EXTRA1]) guide_move(y+=38,"Ataque extra",0,map[3],0);
+        if(a->count[EXTRA2]) guide_move(y+=38,"Ataque baixo",2,map[3],0);
+        if(a->count[SPECIAL]) guide_move(y+=38,"Especial",front,map[0],a->motion.cost[0]);
+        if(a->count[SUPER]) guide_move(y+=38,"Super",front,map[3],a->motion.cost[1]);
+        if(a->cast.state) guide_move(y+=38,"Disparo",front,map[2],a->cast.cost);
         if(a->fighter<2) {
-            label(260,y+=34,AQUA,"Clones    Baixo, tras + %s  1000",keys[map[2]]);
-            label(260,y+=34,AQUA,"Barrage   Baixo, tras + %s  3000",keys[map[3]]);
+            guide_move(y+=38,"Clones",-front,map[2],1000);
+            guide_move(y+=38,"Barrage",-front,map[3],3000);
         }
         if(a->fighter>=11 && a->fighter<=21 && a->motion.attack[4]==1000)
-            label(260,y+=34,AQUA,"Chidori curto   Baixo, tras + %s",keys[map[0]]);
+            guide_move(y+=38,"Chidori curto",-front,map[0],a->motion.cost[0]);
     }
-    label(-1,612,GOLD,"< > Trocar lutador     START Continuar");
+    footer(m,game.pauseOwner);
+    label(785,637,WHITE,"START  Continuar");
 }
 static void battle(const Menu *m) {
     int changed=cached!=20+m->stage;
@@ -758,8 +843,8 @@ void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok)
 
         break;
     case EXIT_CONFIRM:
-        box(270,247,740,213,0x13050b);label(-1,288,GOLD,"SAIR DO JOGO?");
-        label(-1,369,WHITE,"X  Confirmar      O  Cancelar");break;
+        paper("SAIR DO JOGO");
+        lettering(-1,317,0,22,"DESEJA SAIR");footer(m,0);break;
     case SETTINGS:options(m,sound_ok);break;
     case RULES:rules(m);break;
     default:selection(m);break;
