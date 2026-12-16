@@ -1,4 +1,4 @@
-# Golpes da versão 0.16
+# Golpes da versão 0.17
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
@@ -18,7 +18,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Sasuke_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
 | G6_Sasuke_Kid_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
 | G6_Sasuke_Hebi | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
-| G6_Sasuke_Hebi_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | — | 1000 (500) | — | 10 | — |
+| G6_Sasuke_Hebi_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Hebi_BC | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Akatsuki | 200 → 210 | 210 | 300 | 400 | 1000 (1000) | — | 10 | — |
 | G6_Sasuke_Taka | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (1000) | — | 10 | — |
@@ -114,8 +114,8 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Zetsu_Rumble | 200 | 300 | 400 | — | 800 (1000) | — | — | — |
 | G6_Kaguya | 200 → 210 ⇒ 215 | 210 | 215 | 400 | — | — | 10 | 1000 (1500) |
 | G6_Boruto | 200 → 210 | 210 | 300 | 400 | — | 3200 (3000) | 10 | 1200 (1000) |
-| Boruto time skip | 200 | 215 | — | 400 | — | 7900 (2000) | 10 | 2000 (2000) |
-| kawaki | 200 → 210 | 210 | — | — | — | — | 10 | — |
+| Boruto time skip | 200 | 215 | 300 | 400 | — | 7900 (2000) | 10 | 2000 (2000) |
+| kawaki | 200 → 210 | 210 | — | — | — | — | 10 | 1400 (1500) |
 | G6_Sarada | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | 3200 (3000) | 10 | 1200 (500) |
 | G6_Mitsuki | 200 → 210 ⇒ 320 | 210 | 320 | 300 | — | 3100 (2500) | 10 | 1400 (1000) |
 | SK'Konohamaru Sensei Re-work | 200 → 201 → 202 | 210 | 201 | 202 | — | — | — | 1300 (1000) |

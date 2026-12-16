@@ -1,3 +1,28 @@
+# Mugen Battle Clímax 0.17 | NMBC00017
+
+✔️ **Seleções separadas**. O par G6_Naruto_Kid e G6_Naruto_Kid_1_Tail compartilhava poses básicas. A segunda casa agora usa o conjunto 15000 e as camadas de chakra do IA.cns, compostas durante a conversão. A quarta casa é naruto_1_cola. Corrigi o tratamento de imagens vinculadas e paletas PCX compartilhadas nos arquivos SFF v1. Comparei pixels de repouso, caminhada e ataque leve em seis pares com as variantes de Naruto e Sasuke. Os três testes distinguem cada par. Isso não comprova que cada comando execute a lógica da forma correta.
+
+✔️ **Combate**. Impedi que uma pausa no mesmo quadro reativasse a colisão. No teste nativo do Orochimaru da Guerra, o máximo da sequência aérea caiu de 81 para 2. O recuo percorre a caminhada em ordem inversa, mantendo a orientação pelo oponente. Testei cruzamento no ar, recuo de ambos os lados, guarda e 3.510 pares de limites espelhados em 1.163 movimentos. A defesa desconta o maior valor entre o dano de guarda importado e 5% do dano normal arredondado para cima. Esta regra do port permite nocaute em guarda.
+
+✔️ **Opções**. Melhor de 1, 3, 5, 7 ou 9, com padrão de duas vitórias em três e repetição em empate. O treino permite alternar super infinito e recuperação ao voltar ao repouso após a sequência. Configurações em formato novo, sem migração da 0.16. Testei menu, gravação e contagem de vitórias em C. A captura mostra treino, sem uma série de rounds completa.
+
+✔️ **Imagens e efeitos**. Preservei a primeira pose válida em AIR duplicado de Pain e Karin. Selecionei a pose 1 do primeiro Orochimaru e a série 13000 de Ashura. Os gigantes usam poses próprias inclusive em reação e queda, com a caixa de defesa de 3470 quando falta uma caixa corporal. O coral 215 de Yagura acompanha a ação 210 a partir do oitavo tick, 40 unidades à frente, com a caixa deslocada. A gravação mostra o Chidori do Sasuke da Guerra perto de 41 s. Usei as três posições de 9023 nos ticks 30, 60 e 70 com amostragem reduzida.
+
+✔️ **Verificação**. Reutilizei os arquivos fornecidos, PSL1GHT, RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL, Xvfb, PulseAudio e FFmpeg. Consultei os dois vídeos do Drive por amostras. O instalador registrou sucesso e abortou ao encerrar. Confirmei 896 arquivos idênticos, 898 entradas e 50.489 bytes de metadados e alinhamento. Executei o EBOOT instalado pelo pacote nos dois modos de vídeo.
+
+| Execução no RPCS3 | Amostras | Mediana | Mínimo |
+| --- | ---: | ---: | ---: |
+| 720p gravado, trechos de 16–25 e 39–56 s | 25 | 59,82 FPS | 32,43 |
+| 1080p ampliado, Kurama contra Madara, sem gravação contínua | 22 | 55,11 FPS | 37,30 |
+
+A gravação de 58,2 s em 720p e 30 quadros por segundo inclui áudio e legendas do contador do emulador. Os dados e os comandos de reprodução estão no ZIP. O limite de pixels por lutador passou de 8 para 20 MB para acomodar Kurama sem perder o segundo ataque. Os efeitos usam até 3,2 MB por lado, com imagens repetidas compartilhadas no banco comprimido. A ampliação da reserva de memória precisa de teste no console.
+
+🟡 **Cobertura**. Na simulação contra Madara parado, os 51 especiais, 42 supers e 55 disparos disponíveis acertaram. Há 176 efeitos temporizados em 78 entradas e 964 efeitos de impacto em 127. Consulte COMBOS.md e GOLPES.md. Há golpes sem variante correspondente que reutilizam animações da forma ou sequências básicas. Os comandos de algumas formas ainda compartilham estados, e a camada de chakra acompanha os quadros do corpo em vez de um relógio independente. A reação de queda dos gigantes é provisória. Algumas caixas altas passam sobre alvos baixos. O log de áudio registra 17 referências não resolvidas. Faltam validar todos os quadros, ataques, combinações, teletransportes e efeitos especiais no emulador.
+
+❌ Sem teste em PS3 Super Slim físico ou confirmação de fidelidade integral. Prioridades seguintes incluem interpretar os estados condicionais das transformações e validar as transições restantes contra as referências.
+
+---
+
 # Mugen Battle Clímax 0.16 | NMBC00016
 
 ✔️ R2 dispara em 54 entradas. Quadrado também dispara com Chomei. O conversor exporta uma combinação de preparação e entidade auxiliar por lutador compatível, posições, custo, velocidade, dano e caixas AIR. A simulação contra Madara confirmou acertos nos dois sentidos. Os 51 especiais e 42 supers carregados acertaram nas distâncias simuladas, incluindo os ajustes de posição e velocidade de Kisame, Haku e Tobi. A câmera considera o tamanho visual dos gigantes.

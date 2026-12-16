@@ -19,10 +19,13 @@ int main(void) {
         for(int j=0;j<8;j++) a->count[j]=1;
         a->first[LIGHT]=a->active[LIGHT]=1;
     }
+    game.p[0].motion.mask[0]=1;
+    game.p[0].motion.extraPause[0]=-4;
     assert(step_fight(&m,OK,0,held)==1);
     assert(game.p[1].hp==895);
     for(int i=0;i<22;i++) step_fight(&m,0,0,held);
     assert(game.p[1].hp==895);
+    game.p[0].motion.extraPause[0]=0;
     held[0]=BACK;
     assert(step_fight(&m,0,OK,held)==1);
     assert(game.p[0].hp==990);
@@ -125,6 +128,24 @@ int main(void) {
     a->power=3000;a->first[SUPER]=1;a->count[SUPER]=1;
     step_fight(&m,NEXT,0,held);
     assert(a->state==SUPER && a->power==0);
+    game.hitstop=0;
+    m.mode=TRAINING;m.training=3;m.infinitePower=1;
+    for(int i=0;i<2;i++) {
+        Actor *p=game.p+i;
+        p->state=p->index=p->age=p->freeze=p->vx=0;
+        p->motion.back=4000;p->x=400+400*i;
+        held[i]=i?RIGHT:LEFT;
+    }
+    step_fight(&m,0,0,held);
+    assert(a->retreat && b->retreat && a->dir==1 && b->dir==-1);
+    assert(a->x==396 && b->x==804 && a->power==9000);
+    m.mode=VERSUS;game.over=1;game.endTick=0;
+    a->hp=200;b->hp=0;
+    step_fight(&m,0,0,held);
+    assert(game.wins[0]==1 && !game.finished);
+    game.endTick=0;
+    step_fight(&m,0,0,held);
+    assert(game.wins[0]==2 && game.finished);
     puts("Combo buffering, power costs, charge, multi-hit and super OK");
     puts("Mirrored fist alignment, shake and air velocity OK");
     puts("Reach boundary, queued input, corner, jump crossover and fixed timestep OK");

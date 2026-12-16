@@ -29,7 +29,7 @@ for i in ids:
         assert motion[134:139]==(-16000,-8000,0,87,5)
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
     counts=struct.unpack_from('>19I',raw,4)
-    assert 0<len(raw)-80-276*sum(counts)<=8000000
+    assert 0<len(raw)-80-276*sum(counts)<=20000000
     for action in (4,5,*range(8,19)):
         k=action-4 if action<6 else action-6
         assert bool(counts[action])==bool(motion[63+k])
@@ -77,3 +77,19 @@ with gzip.open(d/'sparks.gz') as fx:
             assert offset>=0 and (offset+w*h)*4<=size
     assert len(fx.read())==size
     print(len(seen),'impact effects for',len({i for i,k in seen}),'fighters')
+
+# Compare actual atlas pixels, since matching state numbers are common across forms.
+def pose(i,action):
+    raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
+    counts=struct.unpack_from('>19I',raw,4)
+    assert counts[action],(i,action)
+    pixel,w,h=struct.unpack_from('>Ihh',raw,80+276*sum(counts[:action]))
+    offset=80+276*sum(counts)+pixel
+    return raw[offset:offset+4*w*h]
+
+for normal,variant in [(0,1),(2,3),(2,4),(2,6),(11,12),(13,14)]:
+    for state in (0,1,4):
+        assert pose(normal,state)!=pose(variant,state),(normal,variant,state)
+for i in (126,130,132):
+    for state in range(8): assert pose(i,state)
+print('Distinct idle, walk and light attack in six form pairs. Giant poses present.')

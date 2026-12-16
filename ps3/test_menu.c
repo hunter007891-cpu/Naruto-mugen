@@ -8,8 +8,15 @@ int main(int argc,char **argv) {
     for(int mode=0;mode<OPTIONS;mode++) {
         Menu m={.mode=mode,.seed=42};
         defaults(&m.cfg);
+        assert(m.cfg.value[ROUNDS]==1);
         move_menu(&m,OK);
         if(m.screen==RULES) {
+            if(mode==TRAINING) {
+                move_menu(&m,DOWN);move_menu(&m,RIGHT);
+                move_menu(&m,DOWN);move_menu(&m,LEFT);
+                assert(m.infinitePower && m.regen && !m.training);
+                move_menu(&m,DOWN);
+            }
             move_menu(&m,RIGHT);
             move_menu(&m,NEXT);
             move_menu(&m,OK);
@@ -32,6 +39,7 @@ int main(int argc,char **argv) {
         puts(modes[mode]);
     }
     Menu m={0};
+    assert(limit[ROUNDS]==5);
     defaults(&m.cfg);
     move_menu(&m,SELECT);
     assert(m.screen==SETTINGS);

@@ -142,7 +142,10 @@ static void hud(void) {
         int n=t>=100?3:2;
         for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+19*(n-1)-38*j,74,38,40,0,38);
     }
-    if(game.over) announce(1,game.endTick);
+    if(game.over) {
+        announce(1,game.endTick);
+        if(game.endTick) label(-1,420,WHITE,"%d  -  %d",game.wins[0],game.wins[1]);
+    }
     else if(game.paused) label(-1,345,WHITE,"PAUSA");
     else if(game.delay) announce(0,INTRO_TICKS-game.delay);
 }
@@ -298,6 +301,7 @@ static void options(const Menu *m,int sound_ok) {
     static const char *repeat[]={"Lenta","Normal","Rapida"};
     char values[MAP1][20];
     for(int i=0;i<MAP1;i++) snprintf(values[i],20,"%s",v[i]?"Sim":"Nao");
+    snprintf(values[ROUNDS],20,"%d",2*v[ROUNDS]+1);
     snprintf(values[DIFF],20,"%d / 8",v[DIFF]+1);
     snprintf(values[LIFE],20,"%d%%",30+10*v[LIFE]);
     snprintf(values[TIME],20,"%d",v[TIME]==11?999:v[TIME]==10?99:10*v[TIME]);
@@ -326,7 +330,11 @@ static void rules(const Menu *m) {
     box(411,60,458,514,0x13050b);banner(modes[m->mode]);
     if(m->mode==TRAINING || m->mode==WATCH) {
         label(-1,243,AQUA,m->mode==TRAINING?"ADVERSARIO":"CPU  VS  CPU");
-        if(m->mode==TRAINING) label(-1,350,GOLD,"<  %s  >",dummy[m->training]);
+        if(m->mode==TRAINING) {
+            label(-1,300,m->row==0?GOLD:WHITE,"<  %s  >",dummy[m->training]);
+            label(-1,366,m->row==1?GOLD:WHITE,"Super infinito  < %s >",m->infinitePower?"Sim":"Nao");
+            label(-1,432,m->row==2?GOLD:WHITE,"Recuperar vida  < %s >",m->regen?"Sim":"Nao");
+        }
         else label(-1,350,GOLD,"<  Nivel CPU  %d  >",1+m->watch);
     } else {
         label(-1,222,AQUA,"FORMACAO DAS EQUIPES");

@@ -16,12 +16,12 @@ typedef struct {
 typedef struct {
     uint32_t scale,count[ACTIONS];
     Frame frames[36*ACTIONS];
-    uint32_t pixels[2000000];
+    uint32_t pixels[5000000];
     uint32_t portrait[240*138],name[292*14],gain[13],length[39];
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
-    int freeze,tactic,hold,cooldown;
+    int retreat,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
     int bufferTime,warped,buffered,blocked,first[ACTIONS],active[ACTIONS],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
     CastData cast;
@@ -31,7 +31,7 @@ typedef struct {
 typedef struct {
     Actor p[2];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
-    int ticks,pending[2],fraction;
+    int wins[2],finished,ticks,pending[2],fraction;
     int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
 } Fight;
 extern Fight game;

@@ -6,11 +6,11 @@ const char *modes[]={"ARCADE","VERSUS","TEAM ARCADE","TEAM VERSUS","TEAM CO-OP",
 const char *buttons[]={"X","CIRCULO","QUADRADO","TRIANGULO","L1","R1","L2","R2"};
 const char *setting_names[]={"Dificuldade","Vida","Tempo","Velocidade","Vida 1 vs 2",
     "Derrota ao perder aliado","Som","Volume geral","Musica","Efeitos","Animacoes",
-    "Repeticao do direcional","Analogico esquerdo","Controle 1","Controle 2",
+    "Repeticao do direcional","Analogico esquerdo","Rounds","Controle 1","Controle 2",
     "Testar controles","Restaurar padroes","Carregar","Salvar","Voltar"};
-const int limit[]={8,27,12,19,21,2,2,21,21,21,2,3,2};
+const int limit[]={8,27,12,19,21,2,2,21,21,21,2,3,2,5};
 void defaults(Settings *cfg) {
-    *cfg=(Settings){{0,7,11,9,10,0,1,20,15,16,1,1,1},{{0,1,2,3,4,5,6,7},{0,1,2,3,4,5,6,7}}};
+    *cfg=(Settings){{0,7,11,9,10,0,1,20,15,16,1,1,1,1},{{0,1,2,3,4,5,6,7},{0,1,2,3,4,5,6,7}}};
 }
 int valid(const Settings *cfg) {
     for(int i=0;i<MAP1;i++) if(cfg->value[i]>=limit[i]) return 0;
@@ -25,7 +25,7 @@ int valid(const Settings *cfg) {
     return 1;
 }
 int settings_file(Settings *cfg,const char *path,int save) {
-    unsigned char bytes[sizeof(Settings)+5]={'M','B','C',2};
+    unsigned char bytes[sizeof(Settings)+5]={'M','B','C',3};
     if(save) {
         if(!valid(cfg)) return 0;
         memcpy(bytes+4,cfg,sizeof *cfg);
@@ -40,7 +40,7 @@ int settings_file(Settings *cfg,const char *path,int save) {
     for(unsigned i=0;i<sizeof bytes;i++) check^=bytes[i];
     Settings tmp;
     memcpy(&tmp,bytes+4,sizeof tmp);
-    if(check || memcmp(bytes,"MBC\2",4) || !valid(&tmp)) return 0;
+    if(check || memcmp(bytes,"MBC\3",4) || !valid(&tmp)) return 0;
     *cfg=tmp;
     return 1;
 }
@@ -127,7 +127,12 @@ int move_menu(Menu *m,int key) {
     case RULES:
         if(back) m->screen=HOME;
         else if(accept) m->screen=PICK;
-        else if(m->mode==TRAINING) m->training=(m->training+4+dx+dy)%4;
+        else if(m->mode==TRAINING) {
+            m->row=(m->row+3+dy)%3;
+            if(!m->row) m->training=(m->training+4+dx)%4;
+            else if(dx && m->row==1) m->infinitePower^=1;
+            else if(dx) m->regen^=1;
+        }
         else if(m->mode==WATCH) m->watch=(m->watch+8+dx+dy)%8;
         else {
             if(dy) m->row^=1;

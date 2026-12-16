@@ -27,7 +27,7 @@ def motion(folder,clips):
             round(4*number('ground.front',13)),round(4*number('ground.back',13)),
             round(4*number('air.front',13)),round(4*number('air.back',13)),
             round(4*number('height',55))]
-    if not clips.get(0) and clips.get(3450):
+    if clips.get(3430) and clips.get(3450):
         jump=re.search(r"(?m)^\s*y\s*=\s*(-[0-9.]+)\s*$",states.get("3440",""))
         if jump: values[4]=round(4000*float(jump[1]))
     eligible={}

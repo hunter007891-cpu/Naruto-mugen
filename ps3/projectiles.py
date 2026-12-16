@@ -40,9 +40,9 @@ def export(folder,meta):
     offsets={}
     tracks=[[] for _ in range(17)]
     shot=[0]*18
-    def animation(a,scale=(1,1),x=0,y=0,add=0):
+    def animation(a,scale=(1,1),x=0,y=0,add=0,subset=None):
         frames=[]
-        for key,dx,dy,t,flip,*_ in clips[a]:
+        for key,dx,dy,t,flip,*_ in (clips[a] if subset is None else subset):
             if key[0]<0 or len(frames)>=24: raise ValueError
             im,u,v=sff.sprite(key)
             bounds=im.getbbox()
@@ -54,7 +54,7 @@ def export(folder,meta):
             if ident not in offsets:
                 if len(data)+4*w*h>3200000: raise ValueError
                 offsets[ident]=len(data)//4
-                data.extend(im.resize((w,h),Image.Resampling.LANCZOS).tobytes())
+                data.extend(im.resize((w,h),Image.Resampling.NEAREST).tobytes())
             px=round((bounds[0]-u)*scale[0])
             frames.append((offsets[ident],w,h,round(4*(x+dx+(-px-w if flip else px))),
                            round(4*(y+dy+(bounds[1]-v)*scale[1])),max(1,t),add,int(flip)))
@@ -62,11 +62,27 @@ def export(folder,meta):
         return frames
 
     def effect(body,slot,delay=0):
-        for h in controls(body,'explod'):
+        controls_list=list(controls(body,'explod'))
+        # Chidori follows three hand positions. Fit the pulses in 24 records.
+        pulses=[h for h in controls_list if h.get('anim')=='9023' and 'triggerall' not in h]
+        if len(pulses)==3:
+            try:
+                times=[tick(h['trigger1'],[]) for h in pulses]
+                if times==[30,60,70]:
+                    seq=[]
+                    for h,duration in zip(pulses,(30,10,20)):
+                        seq.extend(animation(9023,pair(h['scale']),*pair(h['pos']),1,clips[9023][:duration//3]))
+                        for j in range(1,duration//3+1):
+                            f=seq[-j]
+                            seq[-j]=(*f[:5],3+(duration%3 if j==1 else 0),*f[6:])
+                    tracks[slot]=(delay+30,seq)
+                    return
+            except (ValueError,KeyError,IndexError,OSError): pass
+        for h in controls_list:
             if h.get('postype','p1')!='p1' or 'triggerall' in h: continue
             try:
                 a=int(h['anim'])
-                if a in (9999,9022) or 9000<=a<9100: continue
+                if a in (9999,9022) or (9000<=a<9100 and a!=9023): continue
                 time=tick(h['trigger1'],clips.get(int(fields(body.split('[')[0]).get('anim','0')),[]))
                 x,y=pair(h.get('pos','0,0'))
                 if max(abs(x),abs(y))>160: continue
@@ -124,7 +140,13 @@ def export(folder,meta):
                 break
             except (ValueError,KeyError,StopIteration,IndexError,OSError): continue
     for j,n in enumerate(meta):
-        if n: effect(states[str(n)],j)
+        if folder.name=='Yagura' and n==215:
+            coral=[]
+            for i in range(1,6):
+                coral.extend(animation(215,(1,i/5),40,0,0,[(*clips[215][0][:3],1,*clips[215][0][4:])]))
+            coral.extend(animation(215,(1,1),40,0,0,clips[215][1:]))
+            tracks[j]=(8,coral)
+        elif n: effect(states[str(n)],j)
     rects=[v*4 for rect in boxes for v in rect] if shot[0] else []
     header=shot+rects+[0]*(64-len(rects))
     for track in tracks:

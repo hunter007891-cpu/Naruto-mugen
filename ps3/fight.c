@@ -139,6 +139,7 @@ int begin_fight(Menu *m,int second) {
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
     game.time=m->mode==TRAINING?0:TIMER_TICKS*(t==11?999:t==10?99:10*t);
+    game.finished=game.wins[0]=game.wins[1]=0;
     game.endTick=game.paused=game.over=game.clock=game.shake=game.hitstop=0;
     game.delay=INTRO_TICKS;game.second=second;
     if(!ok || !enter(m,0,0) || !enter(m,1,0)) return 0;
@@ -226,11 +227,18 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(current>=0) choreography(p,current);
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
-        if(++p->index>=p->first[a]+p->count[a]) {
+        if(a==WALK && p->retreat) {
+            if(p->index==p->first[a]) p->index+=p->count[a];
+            p->index--;
+        } else if(++p->index>=p->first[a]+p->count[a]) {
             if(current==4 && p->fighter==70 && p->elapsed<280 && !p->spent &&
                p->x>p->motion.rear && p->x<1280-p->motion.rear) p->index--;
             else if(current>=0) action(p,IDLE);
             else p->index=p->first[a];
+        } else if(current>=0) {
+            // Arm each HitDef once, even if hitstop holds its first tick.
+            int element=p->index-p->first[a];
+            if(element<31 && (p->motion.mask[current]&(1u<<element))) p->spent=0;
         }
     }
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
@@ -259,6 +267,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(!p->y && key&UP) p->vy=p->motion.jump;
     int dx=!!(held&RIGHT)-!!(held&LEFT);
     int state=p->y||p->vy?JUMP:held&BACK?GUARD:dx?WALK:IDLE;
+    p->retreat=state==WALK && dx!=dir;
     if(state!=p->state) action(p,state);
     if(state!=GUARD && dx) {
         p->subX+=dx*(dx==dir?p->motion.forward:p->motion.back);
@@ -289,6 +298,10 @@ static void fly(Actor *p) {
     if(++s->casting>a->duration) s->casting=0;
 }
 
+static int chip(int damage,int authored) {
+    int minimum=(damage+19)/20;
+    return authored>minimum?authored:minimum;
+}
 static int projectile_contact(Actor *p,Actor *q,int *recoil) {
     Flight *s=&p->shot;
     CastData *a=&p->cast;
@@ -303,7 +316,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
             s->active=0;s->burst=1;s->bx=x;s->by=y;
             *recoil=-s->dir*a->push;
             if(q->freeze<a->freeze) q->freeze=a->freeze;
-            if(q->state==GUARD) return a->chip;
+            if(q->state==GUARD) return chip(a->damage,a->chip);
             q->vy=a->lift;q->stun=a->stun;
             p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
             p->comboTicks=100;
@@ -320,7 +333,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
         int element=p->index-p->first[p->state];
         // A HitDef remains armed after its trigger, until it hits or is replaced.
         if(element<0 || (element<31 && !(mask&((1u<<(element+1))-1)))) return 0;
-        if(!p->age && element<31 && (mask&(1u<<element))) p->spent=0;
+
     }
     if(p->spent) return 0;
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
@@ -338,7 +351,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(extra<0) {p->freeze=-extra;pause+=extra;}
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
-                if(q->state==GUARD) return p->motion.hit[k].chip;
+                if(q->state==GUARD) return chip(p->motion.hit[k].damage,p->motion.hit[k].chip);
                 p->fxAge=1;p->fxMove=k;p->fxDir=p->dir;
                 p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
                 if(q->y<0) {
@@ -484,6 +497,10 @@ static int update(Menu *m,int *key,int *held) {
     Actor *p=game.p;
     int dir=p[0].x<p[1].x?1:-1;
     for(int i=0;i<2;i++) {
+        if(m->mode==TRAINING) {
+            if(m->infinitePower) p[i].power=9000;
+            if(m->regen && !p[1-i].comboTicks && p[i].state==IDLE) p[i].hp=game.life;
+        }
         fly(p+i);
         if(p[i].freeze) {
             p[i].freeze--;
@@ -501,6 +518,8 @@ static int update(Menu *m,int *key,int *held) {
         advance(p+i,k,h,d);
     }
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
+    if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
+        if(p[i].state<=GUARD) p[i].dir=p[i].x<p[1-i].x?1:-1;
     int damage[2],recoil[2]={0};
     damage[0]=contact(p+1,p,recoil);
     damage[1]=contact(p,p+1,recoil+1);
@@ -529,7 +548,7 @@ static int update(Menu *m,int *key,int *held) {
 int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     game.p[0].cue=game.p[1].cue=0;
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
-    if(game.over && (k1&(START|OK))) {begin_fight(m,game.second);return -1;}
+    if(game.finished && (k1&(START|OK))) {begin_fight(m,game.second);return -1;}
     if(!game.over && ((k1|k2)&START)) game.paused^=1;
     if(game.paused) return -1;
     game.pending[0]|=k1;game.pending[1]|=k2;
@@ -539,7 +558,19 @@ int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     int effect=-1;
     while(game.fraction>=1000000) {
         game.fraction-=1000000;
-        if(game.over) {if(game.endTick<96) game.endTick++;continue;}
+        if(game.over) {
+            if(!game.endTick && game.p[0].hp!=game.p[1].hp) {
+                int winner=game.p[0].hp<game.p[1].hp;
+                game.finished=++game.wins[winner]>m->cfg.value[ROUNDS];
+            }
+            if(game.endTick<96) game.endTick++;
+            if(game.endTick==96 && !game.finished) {
+                int left=game.wins[0],right=game.wins[1];
+                if(!begin_fight(m,game.second)) {m->screen=HOME;return 2;}
+                game.wins[0]=left;game.wins[1]=right;
+            }
+            continue;
+        }
         game.ticks++;
         game.clock+=11+m->cfg.value[SPEED];
         while(game.clock>=20 && !game.over) {

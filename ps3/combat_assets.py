@@ -13,7 +13,7 @@ def actions(path,include_empty=False):
     for part in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',path.read_text('latin1'))[1:]:
         if not re.match(r'\d+',part): continue
         number=int(re.match(r'\d+',part)[0])
-        frames=clips[number]=[]
+        frames=[]
         defaults={}
         boxes={}
         for line in part.splitlines():
@@ -33,37 +33,116 @@ def actions(path,include_empty=False):
                 if g<0 and not include_empty and (t<1 or number not in (230,310,320,410,415,420,600,610,620,1704)): continue
                 if t: frames.append(((g,i),x,y,t,'h' in (f+[''])[5],boxes.get(1,defaults.get(1,[])),boxes.get(2,defaults.get(2,[]))))
                 boxes={}
+        if frames and (not clips.get(number) or number not in (0,3470)):
+            clips[number]=frames
     return clips
+
+
+def select_form(name,clips):
+    if name=='Yagura':
+        # AIR 210 reaches tick 8 after three frames. Helper 215 then grows
+        # 40 local units forward. Its attack belongs to the coral alone.
+        combined=clips[210][:3]
+        for actor,coral in zip(clips[210][3:],clips[215]):
+            boxes=[[l+40,t,r+40,b] for l,t,r,b in coral[5]]
+            combined.append((*actor[:5],boxes,actor[6]))
+        clips[215]=combined
+    if name=='G6_Orochimaru' and clips.get(1): clips[0]=clips[1]
+    base={'G6_Naruto_Kid_1_Tail':15000,'G6_Sasuke_Kid_CS2':15000,
+          'G6_Sasuke_Hebi_CS2':15000,'G6_Naruto_4_Tails':11000,
+          'G6_Naruto_KCM2':11000,'Ashura_Otsutsuki':13000}.get(name)
+    if base:
+        for n in (0,20,21,41,130,1000,1110):
+            variant=clips.get((15000 if base==11000 else base)+n)
+            if variant: clips[{1000:5000,1110:5110}.get(n,n)]=variant
+        for n in (200,210,220,230,300,310,320,400,410,415,420,600,610,620):
+            aliases={'G6_Naruto_4_Tails':{220:400},'G6_Naruto_KCM2':{310:320},
+                     'G6_Sasuke_Kid_CS2':{420:410,620:610},'G6_Sasuke_Hebi_CS2':{220:420}}
+            variant=clips.get(base+aliases.get(name,{}).get(n,n),[])
+            if any(f[5] for f in variant): clips[n]=variant
+
+
+
+def cloak_rules(folder):
+    # The child form stores its chakra separately in bound Explods.
+    from motion import fields
+    rules={0:(2001,0,-3,1.1,1.4),20:(2022,0,0,1.2,1.2),41:(2051,0,0,1.1,1.5)}
+    for block in re.split(r'(?m)^\s*\[state\b',(folder/'IA.cns').read_text('latin1').lower()):
+        h=fields(block)
+        match=re.search(r'triggerall\s*=\s*anim\s*=\s*(\d+)',block)
+        if not match or h.get('type')!='explod': continue
+        n=int(match[1])
+        if 15000<=n<16000: n-=15000
+        try:
+            x,y=map(int,h['pos'].split(','))
+            sx,sy=map(float,h['scale'].split(','))
+            rules[n]=(int(h['anim']),x,y,sx,sy)
+        except (KeyError,ValueError): continue
+    return rules
+
+
+def cloak(sprite,layer,rule,source,x,y):
+    im,ax,ay=sprite
+    fx,u,v=source.sprite(layer[0])
+    _,dx,dy,sx,sy=rule
+    left=round(ax-x+dx+layer[1]-u*sx)
+    top=round(ay-y+dy+layer[2]-v*sy)
+    fx=fx.resize((round(fx.width*sx),round(fx.height*sy)),Image.Resampling.NEAREST)
+    ox,oy=max(0,-left),max(0,-top)
+    size=(ox+max(im.width,left+fx.width),oy+max(im.height,top+fx.height))
+    base=Image.new('RGBA',size)
+    base.paste(im,(ox,oy))
+    glow=Image.new('RGBA',size)
+    glow.paste(fx,(left+ox,top+oy),fx)
+    combined=ImageChops.add(base,glow)
+    r,g,b,_=glow.split()
+    combined.putalpha(ImageChops.lighter(base.getchannel('A'),ImageChops.lighter(r,ImageChops.lighter(g,b))))
+    return combined,ax+ox,ay+oy
 
 
 def fighter(folder,sprites):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
+    select_form(folder.name,clips)
     movement,attacks=motion(sprites,clips)
+    rules=cloak_rules(folder) if folder.name=='G6_Naruto_Kid_1_Tail' else {}
     cache={}
     pixels=bytearray()
     records=[]
     counts=[]
-    giant=not clips.get(0) and clips.get(3450)
+    giant=struct.unpack_from('>i',movement,63*4)[0]==3430
+    if giant:
+        clips[5000]=clips.get(3450,[])
+        clips[5110]=clips.get(3465,[])
+        body=next((f[6] for f in clips.get(3470,[]) if f[6]),[])
     poses=((3450,),(3460,),(3465,),(3470,)) if giant else ((0,1,5),(20,21),(41,40),(130,120))
     for choices in (*poses,(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
+                original=key
+                rule=rules.get(a%100000000)
+                if rules and a in (5000,5010,5110,5100): rule=rules[0]
+                layers=clips.get(rule[0]) if rule else None
+                if layers and key[0]>=0: key=(*key,a,len(frames))
                 if key[0]<0:
                     if key not in cache:
                         cache[key]=(len(pixels),1,1,0,0)
                         pixels.extend(bytes(4))
                 if key not in cache:
-                    try: im,ax,ay=s.sprite(key)
+                    try:
+                        sprite=s.sprite(original)
+                        if layers: sprite=cloak(sprite,layers[len(frames)%len(layers)],rule,s,x,y)
+                        im,ax,ay=sprite
                     except (ValueError,KeyError,OSError,IndexError): continue
                     bounds=im.getbbox()
                     if not bounds: continue
                     im=im.crop(bounds)
-                    if im.width*im.height>800000 or len(pixels)+4*im.width*im.height>8000000: continue
+                    if im.width*im.height>800000 or len(pixels)+4*im.width*im.height>20000000: continue
                     cache[key]=(len(pixels),im.width,im.height,ax-bounds[0],ay-bounds[1])
                     pixels.extend(im.tobytes())
+                if giant and not hurt: hurt=body
                 off,w,h,ax,ay=cache[key]
                 if not records and not frames: scale=max(1,min(5,round(180/h)))
                 def rects(items):

@@ -28,6 +28,27 @@ class SFF:
         if self.b[:12] != b'ElecbyteSpr\0' or self.b[15] not in (1,2):
             raise ValueError(path)
         if self.b[15] == 1:
+            # Linked PCX sprites retain their own axes. Shared palettes are
+            # inherited in archive order, not in AIR playback order.
+            self.legacy={}
+            entries=[]
+            palette=b''
+            count,off=struct.unpack_from('<II',self.b,20)
+            for _ in range(count):
+                nxt,length,x,y,g,i,link,shared=struct.unpack_from('<IIhhHHHB',self.b,off)
+                if length:
+                    raw=self.b[off+32:off+32+length]
+                    if not shared and len(raw)>=769 and raw[-769]==12:
+                        palette=raw[-769:]
+                    entry=(off+32,length,palette if shared else b'')
+                elif link<len(entries):
+                    entry=entries[link]
+                else:
+                    entry=None
+                entries.append(entry)
+                if entry: self.legacy.setdefault((g,i),(*entry,x,y))
+                if not nxt: break
+                off=nxt
             return
         table, count, self.pal, _, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
         self.index = {}
@@ -39,15 +60,11 @@ class SFF:
 
     def sprite(self, key):
         if self.b[15] == 1:
-            count,off = struct.unpack_from('<II',self.b,20)
-            for _ in range(count):
-                nxt,length,x,y,g,i = struct.unpack_from('<IIhhHH',self.b,off)
-                if (g,i) == key:
-                    im = Image.open(io.BytesIO(self.b[off+32:off+32+length]))
-                    im.info['transparency'] = 0
-                    return im.convert('RGBA'),x,y
-                off = nxt
-            raise KeyError(key)
+            offset,length,palette,x,y=self.legacy[key]
+            raw=self.b[offset:offset+length]
+            im=Image.open(io.BytesIO(raw+palette))
+            im.info['transparency']=0
+            return im.convert('RGBA'),x,y
         w,h,x,y,link,fmt,depth,off,size,pal,flags = self.index[key]
         if size==0:
             if self.keys[link]==key:
