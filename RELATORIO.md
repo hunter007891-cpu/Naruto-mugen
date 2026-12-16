@@ -1,3 +1,35 @@
+# Mugen Battle Clímax 0.18 | NMBC00018
+
+✔️ O jogador confirmou o funcionamento da 0.17 no PS3 Super Slim. A 0.18 usa uma pasta nova no XMB para manter a instalação anterior disponível. O teste desta versão foi feito no RPCS3.
+
+## Combate
+
+- Sasuke BTM, Minato, Minato Jonin, Obito e Obito Rikudou tinham deslocamento instantâneo no segundo golpe. Estabeleci alcance de 240 unidades entre eixos e intervalo de 90 ticks de ação após um teleporte bem-sucedido. O bloqueio impede reativar o mesmo comando durante o intervalo. Testei entradas repetidas a 800 e 180 unidades, nos dois sentidos.
+- Nas dez versões de Sasuke com especial 1000, o Chidori avança a 40 unidades por tick após a preparação. Mantém o elemento ativo da animação até acertar ou alcançar a parede. O oponente no ar pode cruzar pelo golpe sem receber dano. Testei nos dois sentidos a 800 unidades, com Madara parado e pulando no tick 72. O efeito usa as posições e escalas dos controladores originais de 9023, 3180, 3181 ou 1030. O último usa amostragem de dois quadros por posição para caber na memória.
+- O lutador vira para onde anda no chão. Ao parar, volta a encarar o adversário. Defesa, salto e golpe têm orientação própria.
+- A camada do Naruto infantil de uma cauda usa soma de cor fora do corpo. Removi os tons residuais de baixa intensidade do fundo dessa camada.
+- Liberei a memória dos candidatos descartados durante a conversão de efeitos. A reserva de imagens por lutador para projéteis e efeitos passou de 3,2 para 3,6 MB, com pico medido de 3.416.472 bytes de imagens distintas. Jiraiya, Jiraiya Sennin, Itachi Edo e Yugito ganharam disparos.
+
+## Cenários e validação
+
+As paredes laterais, o recuo, o destino de teleporte e os disparos usam os limites DEF até onde há arte no panorama. A câmera pode afastar os jogadores sem reduzir o fundo além do recorte seguro. Elevei a margem de proteção superior e ajustei os cenários 0, 6 e 27. A referência visual orientou o enquadramento. Os limites numéricos e os parâmetros de equilíbrio são ajustes do port.
+
+Os testes nativos passaram em 10.440 amostras dos 29 cenários, 3.510 pares de limites espelhados e 1.163 movimentos. Na simulação dos 134 lutadores contra Madara parado, acertaram os 51 especiais, 42 supers e 59 disparos cadastrados. O conversor exportou 211 efeitos temporizados em 86 entradas. Consulte COMBOS.md e GOLPES.md.
+
+## Instalação e desempenho
+
+Reutilizei os arquivos do projeto, PSL1GHT, RPCS3 0.0.44-20769 com firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. O instalador sem janela voltou a abortar no encerramento após registrar sucesso. O verificador comparou as 898 entradas e os 896 arquivos instalados. Os 50.487 bytes extras correspondem aos metadados e ao alinhamento. A execução partiu do EBOOT instalado pelo PKG.
+
+O vídeo de 59,2 s em 720p contém áudio e amostras do contador do RPCS3. Mostra a seleção, Naruto infantil de uma cauda e Sasuke BTM contra Madara. O Chidori aparece perto de 44 s. A esquiva por salto foi testada na simulação nativa. Nos trechos de 16 a 25 e 41 a 57 segundos, 25 amostras do emulador deram mediana de 60,03 FPS e mínimo de 52,42 FPS.
+
+Em 1080p ampliado pelo RSX, Kurama contra Madara, 22 amostras sem captura contínua deram mediana de 55,39 FPS e mínimo de 37,36 FPS.
+
+🟡 Ainda há estados condicionais, sons e efeitos de personagens sem cobertura. Os especiais e supers listados são os disponíveis no port. A simulação não comprova todos os confrontos, nem equivalência quadro a quadro. A câmera foi validada numericamente nos 29 cenários, com inspeção visual em três nesta versão. Algumas panorâmicas têm menos área de rolagem que o original.
+
+❌ Sem confirmação de desempenho da versão 0.18 em PS3 físico.
+
+---
+
 # Mugen Battle Clímax 0.17 | NMBC00017
 
 ✔️ **Seleções separadas**. O par G6_Naruto_Kid e G6_Naruto_Kid_1_Tail compartilhava poses básicas. A segunda casa agora usa o conjunto 15000 e as camadas de chakra do IA.cns, compostas durante a conversão. A quarta casa é naruto_1_cola. Corrigi o tratamento de imagens vinculadas e paletas PCX compartilhadas nos arquivos SFF v1. Comparei pixels de repouso, caminhada e ataque leve em seis pares com as variantes de Naruto e Sasuke. Os três testes distinguem cada par. Isso não comprova que cada comando execute a lógica da forma correta.

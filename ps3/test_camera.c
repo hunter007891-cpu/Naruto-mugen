@@ -36,6 +36,19 @@ int main(void) {
             if(t==79) far=z;
             if(t==159) assert(z>far);
         }
+        for(int t=0;t<120;t++) {
+            int l=640+g.stage.left,r=l+g.stage.width;
+            if(l<g.stage.minX) l=g.stage.minX;
+            if(r>1280+g.stage.maxX) r=1280+g.stage.maxX;
+            g.p[0].x=l+60;g.p[1].x=r-60;
+            g.p[1].y=t%2?-360:0;
+            follow_fighters(&g,0,&z,&x,&y);
+            Backdrop bg=backdrop(&g,stage,z,x,y);
+            assert(backdrop_row(&g,bg,y,0)>=bg.lo);
+            assert(backdrop_row(&g,bg,y,719)<bg.hi);
+            assert(640+(g.p[0].x-x)*z/1000>=0);
+            assert(640+(g.p[1].x-x)*z/1000<=1280);
+        }
     }
-    puts("29 arenas, 6960 camera samples OK");
+    puts("29 arenas, 10440 camera samples OK");
 }

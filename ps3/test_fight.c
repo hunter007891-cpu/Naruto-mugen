@@ -133,11 +133,11 @@ int main(void) {
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
         p->state=p->index=p->age=p->freeze=p->vx=0;
-        p->motion.back=4000;p->x=400+400*i;
+        p->motion.forward=4000;p->x=400+400*i;
         held[i]=i?RIGHT:LEFT;
     }
     step_fight(&m,0,0,held);
-    assert(a->retreat && b->retreat && a->dir==1 && b->dir==-1);
+    assert(a->dir==-1 && b->dir==1);
     assert(a->x==396 && b->x==804 && a->power==9000);
     m.mode=VERSUS;game.over=1;game.endTick=0;
     a->hp=200;b->hp=0;

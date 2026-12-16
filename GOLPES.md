@@ -1,4 +1,4 @@
-# Golpes da versão 0.17
+# Golpes da versão 0.18
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
@@ -51,8 +51,8 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Kankuro | 205 | 215 | — | — | — | — | 10 | 1400 (1000) |
 | G6_Orochimaru | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
 | G6_Tsunade | 200 → 210 | 210 | 300 | 400 | 1200 (1000) | 3200 (3000) | 10 | — |
-| G6_Jiraiya | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | — |
-| G6_Jiraiya_Sennin | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | — |
+| G6_Jiraiya | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 17200 (1000) |
+| G6_Jiraiya_Sennin | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 17200 (1000) |
 | Hashirama | 200 → 210 → 220 | 210 | 220 | 300 | — | — | — | — |
 | G6_Hashirama_Sennin | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
 | G6_Tobirama | 200 ⇒ 210 | 210 | 300 | 400 | — | — | 10 | — |
@@ -90,7 +90,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Haku | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1301 (1000) | 3200 (3000) | 10 | — |
 | G6_Deidara_Edo | 200 → 210 | 210 | 400 | — | — | — | 10 | 1000 (1000) |
 | Nagato | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
-| G6_Itachi_Edo | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
+| G6_Itachi_Edo | 200 → 210 | 210 | 300 | 400 | — | — | 10 | 1100 (1000) |
 | G6_Danzo | 200 → 210 ⇒ 220 ⇒ 230 | 210 | 220 | 230 | — | — | 10 | 1200 (500) |
 | Obito_Zetsu | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
 | G6_MaskedMan | 200 ⇒ 210 | 210 | 300 | 400 | — | — | 10 | — |
@@ -98,7 +98,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Tobi_War | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 1000 (1000) |
 | G6_Obito | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 1400 (1000) |
 | G6_Obito_Rikudou | 200 → 210 → 220 | 210 | 220 | 300 | — | — | 10 | — |
-| Yugito | 200 → 210 | 210 | 300 | 400 | 1200 (1000) | — | — | — |
+| Yugito | 200 → 210 | 210 | 300 | 400 | 1200 (1000) | — | — | 1500 (1000) |
 | Yagura | 200 | 215 | 300 | 400 | — | — | — | — |
 | Han | 200 → 210 → 220 → 230 | 210 | 220 | 230 | 1600 (1000) | — | 10 | — |
 | G6_Utakata | 200 → 210 ⇒ 220 | 210 | 220 | 400 | — | 3200 (3000) | 10 | — |

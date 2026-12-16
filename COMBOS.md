@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.17
+# Combos e variantes por personagem • 0.18
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -53,8 +53,8 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Kankuro | 600 | — | — | 600, 610, 620 | — | 1 | 1 | 1 | 3 | — | — | — | 2 |
 | G6_Orochimaru | 600 | 16400 | 310, 410 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — | — | — | — |
 | G6_Tsunade | 600 | — | 310, 410 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — | 1 | 1 | — |
-| G6_Jiraiya | 15600, 3001, 600 | 15320 | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — | — | — | — |
-| G6_Jiraiya_Sennin | 15600, 3001, 600 | 15320 | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — | — | — | — |
+| G6_Jiraiya | 15600, 3001, 600 | 15320 | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — | — | — | 2 |
+| G6_Jiraiya_Sennin | 15600, 3001, 600 | 15320 | 310, 320, 410 | 600, 610, 620 | — | 3 | 3 | 2 | 3 | — | — | — | 2 |
 | Hashirama | 600, 800, 900 | — | 310, 420 | 600, 610 | — | 2 | 2 | 1 | 2 | — | — | — | — |
 | G6_Hashirama_Sennin | 600 | — | 310, 420 | 600, 610 | — | 2 | 2 | 1 | 2 | — | — | — | — |
 | G6_Tobirama | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 1 | 3 | — | — | — | — |
@@ -92,7 +92,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Haku | 600, ifelse(statetype = a,1280,1200) | 1301 | 310, 410, 420 | 600, 610, 620 | 1301 | 3 | 2 | 5 | 3 | — | 1 | 1 | — |
 | G6_Deidara_Edo | 3001, 600 | — | 410 | 600, 610 | — | 2 | 1 | 2 | 2 | — | — | — | 2 |
 | Nagato | 1080, 1480, 1600, 600 | — | 310, 410, 420 | 600, 610 | — | 2 | 2 | 1 | 2 | — | — | — | — |
-| G6_Itachi_Edo | 600 | — | 410 | 600, 610 | — | 2 | 1 | 2 | 2 | — | — | — | — |
+| G6_Itachi_Edo | 600 | — | 410 | 600, 610 | — | 2 | 1 | 2 | 2 | — | — | — | 2 |
 | G6_Danzo | 600, ifelse(statetype = a,1180,1000) | — | 410, 420 | 600, 610, 620 | — | 4 | 1 | 3 | 3 | — | — | — | 2 |
 | Obito_Zetsu | 1120, 600 | 310, 320 | 310, 320, 410 | 600, 610, 620 | 310, 320 | 3 | 1 | 1 | 3 | sim | — | — | — |
 | G6_MaskedMan | 3001, 600, ifelse(statetype = a,1080,1000), ifelse(statetype = a,1180,1100) | 420, 620 | 310, 415, 410, 420 | 600, 610 | 420 | 2 | 2 | 4 | 2 | sim | — | — | — |
@@ -100,7 +100,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Tobi_War | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1480,1400) | 320, 330, 610, 620 | 310, 320, 410 | 600 | 320 | 3 | 3 | 2 | 1 | sim | — | — | 2 |
 | G6_Obito | 600, ifelse(statetype = a,1080,1000) | 210, 420, 430, 620 | 310, 410, 420 | 600, 610 | 210, 420 | 2 | 3 | 2 | 2 | sim | — | — | 2 |
 | G6_Obito_Rikudou | 2600, 600 | 210, 420, 430, 620, 2220 | 310, 410, 420 | 600, 610, 620 | 210, 420, 620 | 2 | 3 | 2 | 2 | sim | — | — | — |
-| Yugito | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — | 1 | — | — |
+| Yugito | 600 | — | 310, 320, 420 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — | 1 | — | 2 |
 | Yagura | 600, ifelse(statetype = a,1180,1100) | — | 310 | 600, 610, 620 | — | 1 | 2 | 1 | 3 | — | — | — | — |
 | Han | 600 | — | 415, 410 | 600, 610, 620 | — | 4 | 1 | 3 | 1 | — | 1 | — | — |
 | G6_Utakata | 600, ifelse(statetype = a,1080,1000) | — | — | 600, 610 | — | 3 | 1 | 1 | 2 | — | — | 1 | — |

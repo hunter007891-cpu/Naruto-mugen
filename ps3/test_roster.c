@@ -39,6 +39,7 @@ static void reset(int dir,int gap) {
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
         memset(&a->fxAge,0,offsetof(Actor,first)-offsetof(Actor,fxAge));
+        a->warpLock=0;
         a->shot=(Flight){0};
         a->dir=i?-dir:dir;
         a->hp=a->trail=10000;a->power=9000;
@@ -57,6 +58,33 @@ int main(void) {
         Actor *a=game.p;
         decode(a,stdin);
         a->fighter=id;
+        if(a->motion.script[1].warp) for(int d=-1;d<=1;d+=2) {
+            reset(d,800);
+            for(int t=0;t<60;t++) {
+                update(&m,(int[]){RANDOM,0},held);
+                assert(!a->warped);
+            }
+            reset(d,180);
+            int warps=0;
+            for(int t=0;t<85;t++) {
+                int was=a->warped;
+                update(&m,(int[]){RANDOM,0},held);
+                if(!was && a->warped) warps++;
+            }
+            assert(warps==1);
+        }
+        if(id>=11 && id<=21 && a->motion.attack[4]==1000)
+        for(int d=-1;d<=1;d+=2) for(int jump=0;jump<=1;jump++) {
+            reset(d,800);
+            Actor *b=a+1;
+            for(int t=0;t<130;t++)
+                update(&m,(int[]){t?0:PREV,jump && t==72?UP:0},held);
+            if(jump) {
+                assert(b->hp==10000);
+                assert(d*(a->x-b->x)>0);
+                assert(abs(a->x-wall(d))<=a->motion.front+a->motion.rear);
+            } else assert(b->hp<10000);
+        }
         int best[4]={0},flipped=0;
         for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35)
         for(int route=0;route<4;route++) for(int delay=0;delay<3;delay++) {

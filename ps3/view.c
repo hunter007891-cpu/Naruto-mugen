@@ -456,7 +456,15 @@ static void draw_actor(Actor *p) {
             if(x0<0) x0=0;
             if(x1>W) x1=W;
             if(x0>=x1) continue;
-            if(alpha==255) {
+            if(p->fighter==1 && alpha<255) {
+                // Bound Kyubi Explods use additive AIR blending on transparent pixels.
+                for(int dy=y0;dy<y1;dy++) for(int dx=x0;dx<x1;dx++) {
+                    Pixel bg=screen[dy][dx];
+                    screen[dy][dx]=(clamp(((bg>>16)&255)+(c>>16),0,255)<<16) |
+                        (clamp(((bg>>8)&255)+((c>>8)&255),0,255)<<8) |
+                        clamp((bg&255)+(c&255),0,255);
+                }
+            } else if(alpha==255) {
                 for(int dy=y0;dy<y1;dy++)
                     for(int dx=x0;dx<x1;dx++) screen[dy][dx]=c;
             } else {
@@ -526,7 +534,14 @@ static void fighter_layer(Actor *p) {
 static void cast_layer(Actor *p) {
     Flight *s=&p->shot;
     int k=move_index(p->state);
-    if(k>=0) track(p,k,p->elapsed,p->x,p->y,p->dir,0);
+    if(k>=0) {
+        int t=p->elapsed;
+        if(k==4 && p->fighter>=11 && p->fighter<=21 && p->motion.attack[k]==1000 && t>=70) {
+            if(!p->frames[p->index].na) return;
+            t=70+(t-70)%20;
+        }
+        track(p,k,t,p->x,p->y,p->dir,0);
+    }
     if(s->casting) track(p,16,s->casting-1,p->x,p->y,p->dir,0);
     if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
     if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);

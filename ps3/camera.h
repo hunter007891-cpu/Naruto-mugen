@@ -40,7 +40,9 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     int target=close-(close-far)*spread/800;
     int ceiling=1160000/(right-left+1);
     int vertical=(giant?536000:544000)/(1+bottom-top);
+    // Panorama zoom is independent, so actor framing may go wider.
     if(giant) fit=1;
+    else if(ceiling<fit) fit=ceiling;
     if(fit>vertical) fit=vertical;
     if(vertical<ceiling) ceiling=vertical;
     int z=reset?target:ease(*scale,target,22);
@@ -52,7 +54,7 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     focus+=(mid-focus)*3/4;
     int x=reset?focus:ease(*cx,focus,18);
     x=camera_limit(x,right-half+32,left+half-32);
-    *cx=giant?x:camera_limit(x,640+g->stage.left+half,640+g->stage.left+width-half);
+    *cx=giant || 2*half>width?x:camera_limit(x,640+g->stage.left+half,640+g->stage.left+width-half);
     int lift=camera_limit(rise-g->stage.threshold/2,0,720);
     int base=camera_limit(g->floor,580,628)+lift*camera_limit(g->stage.follow,350,900)/2000;
     int y=reset?base:ease(*floorY,base,12);
@@ -70,12 +72,14 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
 // of a few source panoramas must never enter the visible rectangle.
 typedef struct { int zoom,x,lo,hi; } Backdrop;
 static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
-    int lo=12,hi=1068;
+    int lo=48,hi=1068;
     switch(stage) {
+        case 0: lo=234; break;
+        case 6: lo=112; break;
         case 1: hi=1008; break;
         case 2: hi=1044; break;
         case 13: hi=938; break;
-        case 27: lo=22; break;
+        case 27: lo=56; break;
     }
     int h=g->stage.height;
     int above=-g->stage.top-(lo*h+1079)/1080;
@@ -86,6 +90,8 @@ static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
     int needBottom=((720-y)*1000+below-1)/below;
     if(z<needTop) z=needTop;
     if(z<needBottom) z=needBottom;
+    int fit=(1280000+g->stage.width-1)/g->stage.width;
+    if(z<fit) z=fit;
     int half=(640000+z-1)/z;
     int start=640+g->stage.left;
     return (Backdrop){z,camera_limit(x,start+half,start+g->stage.width-half),lo,hi};

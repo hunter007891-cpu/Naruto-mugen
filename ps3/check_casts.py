@@ -29,12 +29,13 @@ for actor in range(134):
             if off not in used:
                 used[off]=len(zlib.decompress(bank[off+4:off+4+n]))
             assert used[off]==w*h*4
-    assert sum(used.values())<=3200000
+    assert sum(used.values())<=3600000
     peak=max(peak,sum(used.values()))
     if meta[0]:
         assert tracks[13] and tracks[14] and 0<meta[15]<=16
         assert 0<meta[3]<meta[16] and 0<=meta[2]<=9000
         shots+=1
+    if 11<=actor<=21 and actor!=19: assert tracks[4]==19
     if actor==128: assert meta[:4]==(3432,34370,0,20)
     effects+=sum(bool(n) for n in tracks[:13])
     covered+=any(tracks[:13])

@@ -96,7 +96,10 @@ def cloak(sprite,layer,rule,source,x,y):
     glow.paste(fx,(left+ox,top+oy),fx)
     combined=ImageChops.add(base,glow)
     r,g,b,_=glow.split()
-    combined.putalpha(ImageChops.lighter(base.getchannel('A'),ImageChops.lighter(r,ImageChops.lighter(g,b))))
+    # Reserve 255 for opaque body pixels and discard near-black matte noise.
+    intensity=ImageChops.lighter(r,ImageChops.lighter(g,b))
+    mask=intensity.point(lambda v: 0 if v<=19 else min(v,254))
+    combined.putalpha(ImageChops.lighter(base.getchannel('A'),mask))
     return combined,ax+ox,ay+oy
 
 

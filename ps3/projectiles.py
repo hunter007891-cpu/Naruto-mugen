@@ -40,7 +40,17 @@ def export(folder,meta):
     offsets={}
     tracks=[[] for _ in range(17)]
     shot=[0]*18
-    def animation(a,scale=(1,1),x=0,y=0,add=0,subset=None):
+    def animation(*args):
+        # Failed candidates must not consume atlas space for later effects.
+        start=len(data)
+        try: return encode(*args)
+        except (KeyError,ValueError,IndexError,OSError):
+            del data[start:]
+            for ident in list(offsets):
+                if offsets[ident]*4>=start: del offsets[ident]
+            raise
+
+    def encode(a,scale=(1,1),x=0,y=0,add=0,subset=None):
         frames=[]
         for key,dx,dy,t,flip,*_ in (clips[a] if subset is None else subset):
             if key[0]<0 or len(frames)>=24: raise ValueError
@@ -52,7 +62,7 @@ def export(folder,meta):
             if min(w,h)<1 or max(w,h)>384: raise ValueError
             ident=(key,w,h)
             if ident not in offsets:
-                if len(data)+4*w*h>3200000: raise ValueError
+                if len(data)+4*w*h>3600000: raise ValueError
                 offsets[ident]=len(data)//4
                 data.extend(im.resize((w,h),Image.Resampling.NEAREST).tobytes())
             px=round((bounds[0]-u)*scale[0])
@@ -64,14 +74,16 @@ def export(folder,meta):
     def effect(body,slot,delay=0):
         controls_list=list(controls(body,'explod'))
         # Chidori follows three hand positions. Fit the pulses in 24 records.
-        pulses=[h for h in controls_list if h.get('anim')=='9023' and 'triggerall' not in h]
+        ids=('9023','3180','3181','1030') if 'sasuke' in folder.name.lower() else ('9023',)
+        pulses=[h for h in controls_list if h.get('anim') in ids and 'triggerall' not in h][:3]
         if len(pulses)==3:
             try:
                 times=[tick(h['trigger1'],[]) for h in pulses]
                 if times==[30,60,70]:
                     seq=[]
                     for h,duration in zip(pulses,(30,10,20)):
-                        seq.extend(animation(9023,pair(h['scale']),*pair(h['pos']),1,clips[9023][:duration//3]))
+                        anim=int(h['anim'])
+                        seq.extend(animation(anim,pair(h['scale']),*pair(h['pos']),1,(clips[anim][:2]*5 if anim==1030 else clips[anim])[:duration//3]))
                         for j in range(1,duration//3+1):
                             f=seq[-j]
                             seq[-j]=(*f[:5],3+(duration%3 if j==1 else 0),*f[6:])
@@ -90,6 +102,7 @@ def export(folder,meta):
                 tracks[slot]=(delay+time,frames)
                 return
             except (KeyError,ValueError,IndexError,OSError): continue
+    if folder.name=="Sasuke_BTM": effect(states["1000"],4)
     candidates=[]
     for part in re.split(r'(?m)^\s*\[state\b',cmd):
         h=fields(part)
@@ -146,7 +159,7 @@ def export(folder,meta):
                 coral.extend(animation(215,(1,i/5),40,0,0,[(*clips[215][0][:3],1,*clips[215][0][4:])]))
             coral.extend(animation(215,(1,1),40,0,0,clips[215][1:]))
             tracks[j]=(8,coral)
-        elif n: effect(states[str(n)],j)
+        elif n and not tracks[j]: effect(states[str(n)],j)
     rects=[v*4 for rect in boxes for v in rect] if shot[0] else []
     header=shot+rects+[0]*(64-len(rects))
     for track in tracks:

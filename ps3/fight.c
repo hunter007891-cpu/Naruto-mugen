@@ -5,6 +5,16 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
+// DEF camera bounds allow scrolling only where the panorama has artwork.
+static int wall(int side) {
+    int edge=640+game.stage.left+(side>0?game.stage.width:0);
+    if(!game.stage.width) return side<0?0:1280;
+    if(side<0) return edge>game.stage.minX?edge:game.stage.minX;
+    return edge<1280+game.stage.maxX?edge:1280+game.stage.maxX;
+}
+static int chidori(const Actor *p) {
+    return p->state==SPECIAL && p->fighter>=11 && p->fighter<=21 && p->motion.attack[4]==1000;
+}
 _Static_assert(sizeof(game.p[0].motion)==357*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load_cast(Actor *p,int id) {
@@ -31,7 +41,7 @@ static int load_cast(Actor *p,int id) {
             if(j<seen) {r->off=locations[j];continue;}
             uint32_t n;
             uLongf bytes=4*r->w*r->h;
-            if(used+r->w*r->h>800000 || fseek(bank,r->off,SEEK_SET) ||
+            if(used+r->w*r->h>900000 || fseek(bank,r->off,SEEK_SET) ||
                fread(&n,4,1,bank)!=1 || n>sizeof compressed || fread(compressed,1,n,bank)!=n ||
                uncompress((Bytef *)(p->atlas+used),&bytes,compressed,n)!=Z_OK || bytes!=4u*r->w*r->h) {
                 ok=0;break;
@@ -119,7 +129,7 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
-    p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
+    p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     if(m->mode==TRAINING) p->power=9000;
@@ -159,15 +169,21 @@ static void choreography(Actor *p,int k) {
         p->x=other->x;p->subX=0;p->warped=1;
     }
     if(k==4 && p->fighter==70 && t>=71 && t<=281) p->vx=p->dir*80000;
+    if(chidori(p) && t>=71) {
+        p->vx=!p->spent && (t<=72 || p->frames[p->index].na) && t<=150?p->dir*40000:0;
+        return;
+    }
     if(p->motion.script[k].warp==t) {
+        if(k==1 && (p->warpLock || abs(other->x-p->x)>240)) return;
         int gap=p->motion.script[k].dx-p->motion.front-other->motion.front;
         int min=p->motion.front+other->motion.rear;
         if(gap<min) gap=min;
         int target=other->x+p->dir*gap;
         // Limit the destination to the stage, retaining clearance behind P2.
-        if(target<p->motion.rear) target=p->motion.rear;
-        if(target>1280-p->motion.rear) target=1280-p->motion.rear;
+        if(target<wall(-1)+p->motion.rear) target=wall(-1)+p->motion.rear;
+        if(target>wall(1)-p->motion.rear) target=wall(1)-p->motion.rear;
         if((target-other->x)*p->dir>=min) {
+            if(k==1) p->warpLock=90;
             p->x=target;p->subX=p->vx=0;p->warped=1;
             if(p->motion.script[k].dy) {
                 p->y=other->y+p->motion.script[k].dy;
@@ -183,6 +199,7 @@ static void choreography(Actor *p,int k) {
 }
 static int strike(Actor *p,int k) {
     if(k<0 || k>=13) return 0;
+    if(k==1 && p->motion.script[k].warp && p->warpLock) return 0;
     int state=k<2?LIGHT+k:EXTRA1+k-2;
     int cost=(k==4 || k==5)?p->motion.cost[k-4]:0;
     if(!p->count[state] || cost>p->power) return 0;
@@ -196,6 +213,7 @@ static int strike(Actor *p,int k) {
     return 1;
 }
 static void advance(Actor *p,int key,int held,int dir) {
+    if(p->warpLock) p->warpLock--;
     if(p->flash) p->flash--;
     else if(p->trail>p->hp) p->trail-=5;
     if(p->trail<p->hp) p->trail=p->hp;
@@ -225,14 +243,19 @@ static void advance(Actor *p,int key,int held,int dir) {
     }
     p->elapsed++;
     if(current>=0) choreography(p,current);
+    // Hold the active AIR element through the dash. Recovery begins on
+    // contact or at the wall, even when a jumper crossed behind us.
+    if(chidori(p) && p->frames[p->index].na) {
+        if(!p->spent && p->elapsed<150 && (p->dir>0 || p->x>wall(-1)+p->motion.front) &&
+           (p->dir<0 || p->x<wall(1)-p->motion.front)) return;
+        p->vx=0;
+        p->age=p->frames[p->index].time;
+    }
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
-        if(a==WALK && p->retreat) {
-            if(p->index==p->first[a]) p->index+=p->count[a];
-            p->index--;
-        } else if(++p->index>=p->first[a]+p->count[a]) {
+        if(++p->index>=p->first[a]+p->count[a]) {
             if(current==4 && p->fighter==70 && p->elapsed<280 && !p->spent &&
-               p->x>p->motion.rear && p->x<1280-p->motion.rear) p->index--;
+               p->x>wall(-1)+p->motion.rear && p->x<wall(1)-p->motion.rear) p->index--;
             else if(current>=0) action(p,IDLE);
             else p->index=p->first[a];
         } else if(current>=0) {
@@ -267,10 +290,10 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(!p->y && key&UP) p->vy=p->motion.jump;
     int dx=!!(held&RIGHT)-!!(held&LEFT);
     int state=p->y||p->vy?JUMP:held&BACK?GUARD:dx?WALK:IDLE;
-    p->retreat=state==WALK && dx!=dir;
+    if(state==WALK) p->dir=dx;
     if(state!=p->state) action(p,state);
     if(state!=GUARD && dx) {
-        p->subX+=dx*(dx==dir?p->motion.forward:p->motion.back);
+        p->subX+=dx*(state==WALK || dx==dir?p->motion.forward:p->motion.back);
         p->x+=p->subX/1000;
         p->subX%=1000;
     }
@@ -287,7 +310,7 @@ static void fly(Actor *p) {
     if(s->active) {
         s->age++;
         s->x+=s->dir*a->vx;s->y+=a->vy;
-        if(s->age>=500 || s->x<0 || s->x>1280000 || s->y>0) s->active=0;
+        if(s->age>=500 || s->x<wall(-1)*1000 || s->x>wall(1)*1000 || s->y>0) s->active=0;
     }
     if(!s->casting) return;
     if(p->state==HURT || p->state==KO) {s->casting=0;return;}
@@ -327,7 +350,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
 }
 static int contact(Actor *p,Actor *q,int *recoil) {
     int k=move_index(p->state);
-    if(k<0) return 0;
+    if(k<0 || (chidori(p) && q->y<0)) return 0;
     unsigned mask=p->motion.mask[k];
     if(mask) {
         int element=p->index-p->first[p->state];
@@ -385,9 +408,10 @@ static int bound_position(int v,int min,int max) {return v<min?min:v>max?max:v;}
 // Separate the two push boxes before hit testing, including wall pressure.
 static void separate(Actor *p,int dir) {
     Actor *l=dir==1?p:p+1,*r=dir==1?p+1:p;
-    int low=width(l,-1),high=1280-width(r,1);
-    l->x=bound_position(l->x,low,1280-width(l,1));
-    r->x=bound_position(r->x,width(r,-1),high);
+    int low=wall(-1)+width(l,-1),high=wall(1)-width(r,1);
+    l->x=bound_position(l->x,low,wall(1)-width(l,1));
+    r->x=bound_position(r->x,wall(-1)+width(r,-1),high);
+    for(int i=0;i<2;i++) if(chidori(p+i) && p[i].elapsed>=70 && p[1-i].y<0) return;
     for(int i=0;i<2;i++) if(p[i].state==SPECIAL &&
        ((p[i].fighter==90 && p[i].elapsed>=57) ||
         (p[i].fighter==70 && p[i].elapsed>=70) ||
@@ -403,7 +427,7 @@ static void separate(Actor *p,int dir) {
 static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,int *held) {
     int forward=d>0?RIGHT:LEFT,back=d>0?LEFT:RIGHT;
     int gap=abs(a->x-b->x)-a->motion.front-b->motion.front;
-    int room=d>0?a->x:1280-a->x;
+    int room=d>0?a->x-wall(-1):wall(1)-a->x;
     *key=*held=0;
     if(a->cooldown) a->cooldown--;
     if(a->state>=LIGHT) {
@@ -485,7 +509,7 @@ static int update(Menu *m,int *key,int *held) {
             if(a->spent) queue_button(a,key[i]);
             if(a->steps) {
                 int move=a->shift/a->steps;
-                a->x=bound_position(a->x+move,width(a,-1),1280-width(a,1));
+                a->x=bound_position(a->x+move,wall(-1)+width(a,-1),wall(1)-width(a,1));
                 a->shift-=move;
                 a->steps--;
             }
@@ -519,7 +543,7 @@ static int update(Menu *m,int *key,int *held) {
     }
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
     if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
-        if(p[i].state<=GUARD) p[i].dir=p[i].x<p[1-i].x?1:-1;
+        if(p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
     int damage[2],recoil[2]={0};
     damage[0]=contact(p+1,p,recoil);
     damage[1]=contact(p,p+1,recoil+1);
