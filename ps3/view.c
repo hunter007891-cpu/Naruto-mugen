@@ -434,7 +434,7 @@ static void camera(int reset,int stage,int shake) {
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
-static void draw_actor(Actor *p) {
+static void draw_actor(Actor *p,int aura) {
     Frame *r=p->frames+p->index;
     int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
     int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*sx/1000;
@@ -457,6 +457,7 @@ static void draw_actor(Actor *p) {
             if(x1>W) x1=W;
             if(x0>=x1) continue;
             if(p->fighter==1 && alpha<255) {
+                if(!aura) continue;
                 // Bound Kyubi Explods use additive AIR blending on transparent pixels.
                 for(int dy=y0;dy<y1;dy++) for(int dx=x0;dx<x1;dx++) {
                     Pixel bg=screen[dy][dx];
@@ -527,9 +528,9 @@ static void track(const Actor *p,int id,int age,int x,int y,int dir,int loop) {
         return;
     }
 }
-static void fighter_layer(Actor *p) {
+static void fighter_layer(Actor *p,int aura) {
     if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
-    else draw_actor(p);
+    else draw_actor(p,aura);
 }
 static void cast_layer(Actor *p) {
     Flight *s=&p->shot;
@@ -572,8 +573,8 @@ static void battle(const Menu *m) {
         if(move>=0) priority[i]=p->motion.impact[move].priority;
     }
     int front=priority[0]>priority[1]?0:1;
-    fighter_layer(game.p+(1-front));
-    fighter_layer(game.p+front);
+    fighter_layer(game.p+(1-front),m->cfg.value[KID_AURA]);
+    fighter_layer(game.p+front,m->cfg.value[KID_AURA]);
     cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;

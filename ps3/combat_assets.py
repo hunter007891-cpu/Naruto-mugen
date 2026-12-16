@@ -47,7 +47,12 @@ def select_form(name,clips):
             boxes=[[l+40,t,r+40,b] for l,t,r,b in coral[5]]
             combined.append((*actor[:5],boxes,actor[6]))
         clips[215]=combined
-    if name=='G6_Orochimaru' and clips.get(1): clips[0]=clips[1]
+    if name=='G6_Orochimaru' and clips.get(1):
+        # The standing image in AIR 1 lacks Clsn2. AIR 310 uses the same
+        # sprite and axis with an explicit body. Never copy its attack.
+        idle=clips[1][0]
+        body=next(f[6] for f in clips[310] if f[:3]==idle[:3] and f[4]==idle[4] and f[6])
+        clips[0]=[(*idle[:5],[],body)]
     base={'G6_Naruto_Kid_1_Tail':15000,'G6_Sasuke_Kid_CS2':15000,
           'G6_Sasuke_Hebi_CS2':15000,'G6_Naruto_4_Tails':11000,
           'G6_Naruto_KCM2':11000,'Ashura_Otsutsuki':13000}.get(name)
@@ -94,7 +99,8 @@ def cloak(sprite,layer,rule,source,x,y):
     base.paste(im,(ox,oy))
     glow=Image.new('RGBA',size)
     glow.paste(fx,(left+ox,top+oy),fx)
-    combined=ImageChops.add(base,glow)
+    # Preserve the unmodified body. The renderer can skip all aura pixels.
+    combined=Image.composite(base,glow,base.getchannel('A'))
     r,g,b,_=glow.split()
     # Reserve 255 for opaque body pixels and discard near-black matte noise.
     intensity=ImageChops.lighter(r,ImageChops.lighter(g,b))
@@ -147,6 +153,11 @@ def fighter(folder,sprites):
                     pixels.extend(im.tobytes())
                 if giant and not hurt: hurt=body
                 off,w,h,ax,ay=cache[key]
+                if folder.name=='Mecha_Naruto' and a in (20,21):
+                    # AIR hurt boxes already reach the ground. Correct only
+                    # the image axis against the first standing frame.
+                    idle_h,_,idle_y=struct.unpack_from('>3h',records[0],6)
+                    y=ay+idle_y+idle_h-h
                 if not records and not frames: scale=max(1,min(5,round(180/h)))
                 def rects(items):
                     if len(items)>16: raise ValueError('rectangle overflow')

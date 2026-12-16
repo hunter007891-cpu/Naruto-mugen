@@ -144,7 +144,14 @@ def export(root,out,slots):
         with gzip.open(out/f'a{i}.gz','wb') as f:
             f.write(art(panel))
             ids=struct.unpack_from('>13i',(out/f'm{i}.bin').read_bytes(),63*4)
-            for state in map(str,ids):
+            for slot,state in enumerate(map(str,ids)):
+                # Kimimaro 1500 switches S9,49 to S9,48 after tick 45.
+                # Store the late hit in the unused eighth move record.
+                if i==81 and slot==7:
+                    assert state=='0' and ids[5]==1500
+                    late=pcm(snd[9,48])
+                    f.write(struct.pack('>III',0,0,len(late)//2)+late+bytes(4))
+                    continue
                 if state=='0':
                     f.write(bytes(16))
                     continue
@@ -152,6 +159,8 @@ def export(root,out,slots):
                 power=re.search(r'(?m)^\s*poweradd\s*=\s*(\d+)',body)
                 f.write(struct.pack('>I',min(int(power[1]),1000) if power else 0))
                 cues=sounds(body,snd,common)
+                if i==63 and state=='3500': cues[1]=snd[1,8]
+                if i==81 and state=='1500': cues[1]=snd[9,49]
                 # Some attacks assign the HitDef to a helper, not the parent.
                 for ctrl in re.split(r'(?m)^\s*\[state\b',body):
                     if not re.search(r'(?m)^\s*type\s*=\s*helper\b',ctrl): continue
@@ -161,6 +170,11 @@ def export(root,out,slots):
                     for j in (1,2):
                         if cues[j] is None: cues[j]=child[j]
                 for field,sound in zip(('swing','hit','guard'),cues):
+                    if sound is None and field in ('guard','hit'):
+                        # Common MUGEN cues only for absent references, never explicit -1.
+                        key=(6,0) if field=='guard' else (5,0)
+                        print('common fallback',i,state,field,key)
+                        sound=common[key]
                     if sound is None: print('unresolved',i,state,field)
                     elif not sound: print('silent',i,state,field)
                     data=pcm(sound) if sound else b''

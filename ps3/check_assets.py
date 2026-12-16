@@ -30,6 +30,12 @@ for i in ids:
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
     counts=struct.unpack_from('>19I',raw,4)
     assert 0<len(raw)-80-276*sum(counts)<=20000000
+    for j in range(sum(counts[:4])):
+        frame=80+276*j
+        assert struct.unpack_from('>h',raw,frame+18)[0]>0,(i,j,'missing body')
+        if i==103 and j<sum(counts[:2]):
+            h,y=struct.unpack_from('>h2xh',raw,frame+6)
+            assert h+y==4,(i,j,'feet',h+y)
     for action in (4,5,*range(8,19)):
         k=action-4 if action<6 else action-6
         assert bool(counts[action])==bool(motion[63+k])

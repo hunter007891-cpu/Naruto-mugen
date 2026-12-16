@@ -367,6 +367,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
                 p->cue=3*k+(q->state==GUARD?3:2);
+                if(p->fighter==81 && k==5 && q->state!=GUARD && p->elapsed>45)
+                    p->cue=3*7+2; // late Kimimaro hit, paired with hud.py
                 p->blocked=q->state==GUARD;
                 int pause=p->motion.hit[k].pause;
                 int extra=p->motion.extraPause[k];

@@ -49,9 +49,53 @@ static void reset(int dir,int gap) {
     }
     game.hitstop=game.over=game.delay=0;game.second=1;
 }
+// Compare actual AIR attack frames against every defender in four poses.
+// Static geometry check only. Choreography and timing are tested separately.
+static void pair_geometry(FILE *input) {
+    static struct { int sx,sy; Frame poses[4]; } targets[134];
+    Actor *a=game.p,*b=a+1;
+    for(int i=0;i<134;i++) {
+        assert(word(input,4)==(unsigned)i);
+        decode(b,input);
+        targets[i].sx=b->motion.sx;targets[i].sy=b->motion.sy;
+        for(int j=0;j<4;j++) {
+            targets[i].poses[j]=b->frames[b->first[j]];
+            assert(targets[i].poses[j].nh);
+        }
+    }
+    unsigned tests=0,hits=0;
+    for(int i=0;i<134;i++) {
+        assert(word(input,4)==(unsigned)i);
+        decode(a,input);
+        a->fighter=i;a->x=a->y=0;
+        for(int k=0;k<13;k++) {
+            a->state=k<2?LIGHT+k:EXTRA1+k-2;
+            for(int f=0;f<a->count[a->state];f++) {
+                a->index=a->first[a->state]+f;
+                if(!a->frames[a->index].na) continue;
+                for(int j=0;j<134;j++) for(int pose=0;pose<4;pose++) {
+                    b->state=pose;b->index=0;b->frames[0]=targets[j].poses[pose];
+                    b->motion.sx=targets[j].sx;b->motion.sy=targets[j].sy;
+                    b->y=pose==JUMP?-160:0;
+                    for(int gap=120;gap<=480;gap+=120) {
+                        int recoil=0;
+                        a->spent=0;a->dir=1;b->dir=-1;b->x=gap;
+                        int damage=contact(a,b,&recoil),spent=a->spent;
+                        a->spent=0;a->dir=-1;b->dir=1;b->x=-gap;
+                        int mirrored=contact(a,b,&recoil);
+                        assert(spent==a->spent && damage==mirrored);
+                        tests++;hits+=spent;
+                    }
+                }
+            }
+        }
+    }
+    fprintf(stderr,"%u mirrored pose comparisons, %u contacts across 134 x 134 pairs\n",tests,hits);
+}
 int main(void) {
     Menu m={.mode=VERSUS,.screen=FIGHT};
     int held[2]={0};
+    pair_geometry(stdin);
     decode(game.p+1,stdin);
     for(int i=0;i<134;i++) {
         int id=word(stdin,4);

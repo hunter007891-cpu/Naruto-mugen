@@ -40,6 +40,7 @@ int main(int argc,char **argv) {
     }
     Menu m={0};
     assert(limit[ROUNDS]==5);
+    assert(limit[KID_AURA]==2);
     defaults(&m.cfg);
     move_menu(&m,SELECT);
     assert(m.screen==SETTINGS);
@@ -56,6 +57,8 @@ int main(int argc,char **argv) {
     }
     move_menu(&m,OK);assert(m.screen==TEST_PAD);
     move_menu(&m,SELECT);assert(m.screen==SETTINGS);
+    assert(!m.cfg.value[KID_AURA]);
+    m.cfg.value[KID_AURA]=1;
     assert(settings_file(&m.cfg,argv[1],1));
     Settings loaded;
     assert(settings_file(&loaded,argv[1],0) && !memcmp(&loaded,&m.cfg,sizeof loaded));

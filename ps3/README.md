@@ -1,4 +1,6 @@
-# Mugen Battle Clímax 0.18 para PS3
+# Mugen Battle Clímax 0.19 para PS3
+
+Por padrão, o Naruto infantil de uma cauda usa a pose transformada sem a camada translúcida. Para ligar o efeito, abra Opções e ative **Aura Naruto 1 cauda**. A quarta casa mantém a cauda vermelha desenhada no sprite.
 
 Em movimento no chão, o lutador vira para onde anda. Ao soltar o direcional, ele volta a olhar para o adversário. Com Sasuke BTM, use Quadrado de perto para trocar de lado. O teleporte tem intervalo de 90 ticks. L1 inicia o Chidori com energia suficiente. Pule para escapar da investida.
 
@@ -12,20 +14,20 @@ Protótipo de combate 1 contra 1. Consulte a [tabela dos 134 personagens](../GOL
 
 No treino, escolha Naruto The Last para testar com energia cheia. Toque X de novo durante o impacto para continuar a sequência. Quadrado usa o segundo ataque. Triângulo e Baixo + Triângulo acionam os ataques adicionais disponíveis. L1 usa o especial e R1 usa o super. Segure L2 para carregar energia quando houver suporte. Esses atalhos são do port.
 
-No XMB, procure **Mugen Battle Clímax** (NMBC00018). A seleção inclui 134 entradas. Use R2 para os disparos disponíveis. Chomei também dispara com Quadrado. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
+No XMB, procure **Mugen Battle Clímax** (NMBC00019). A seleção inclui 134 entradas. Use R2 para os disparos disponíveis. Chomei também dispara com Quadrado. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
 
 
-- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-18/BattleClimax-0.18.pkg)
-- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-18/Combate.mp4)
-- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-18/Camera.jpg)
-- [Ver as 29 arenas testadas no RPCS3 na versão 0.7](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-07/maps07)
-- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-18/Fonte-0.18.zip)
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-19/BattleClimax-0.19.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-19/Combate.mp4)
+- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-19/Camera.jpg)
+- [Ver as 29 arenas testadas no RPCS3 na versão 0.19](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-19/maps19)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-19/Fonte-0.19.zip)
 - [Relatório técnico](../RELATORIO.md)
 - [Controles e compilação](README.md)
 
 No RPCS3, instale o PKG e execute Mugen Battle Clímax em 720p ou 1080p. A imagem interna de 720p é ampliada pelo RSX em 1080p. Em Versus, confirme os dois personagens, confirme a arena para iniciar a luta diretamente. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
 
-O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. O jogador confirmou a 0.17 no PS3 Super Slim. A 0.18 ainda aguarda teste no console físico.
+O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. O jogador confirmou a 0.17 no PS3 Super Slim. A 0.19 ainda aguarda teste no console físico.
 
 ## Navegação
 
@@ -64,7 +66,7 @@ Em formação, cima e baixo alternam a equipe. Esquerda e direita escolhem indiv
 
 ## Configuração
 
-Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00018/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Vida, dificuldade, tempo e velocidade afetam a luta. Vida 1 vs 2 e derrota ao perder aliado continuam pendentes. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
+Em Opções, selecione Salvar para persistir em /dev_hdd0/game/NMBC00019/USRDIR/menu.cfg. O início lê esse arquivo automaticamente. Carregar descarta as edições em memória. Restaurar padrões altera somente a sessão até salvar. Vida, dificuldade, tempo e velocidade afetam a luta. Vida 1 vs 2 e derrota ao perder aliado continuam pendentes. Volumes, repetição, analógico, mapeamentos e animações afetam a interface. O seletor de arena oferece 29 referências disponíveis do arquivo original. A arena ausente foi omitida.
 
 ## Compilação
 
@@ -76,11 +78,11 @@ No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários
 
 A conversão usa o RAR original /workspace/scratch/game.bin, identificado por evidencias/inventario.json. No ZIP de fontes com os recursos prontos, é possível substituir a última etapa por:
 
-    mkdir -p /workspace/scratch/v18
-    cp -r release /workspace/scratch/v18/
+    mkdir -p /workspace/scratch/v19
+    cp -r release /workspace/scratch/v19/
     bash ps3/build.sh --reuse
 
-O resultado fica em /workspace/scratch/v18/v18.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v18/build/v18.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00018/USRDIR.
+O resultado fica em /workspace/scratch/v19/v19.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v19/build/v19.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00019/USRDIR.
 
 O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do PSL1GHT. A cópia de rsxutil.c remove o include não utilizado do Cairo. As fontes de apoio, licenças do SDK, GPLv3 e aviso da fonte de texto estão na pasta upstream do ZIP. Os direitos dos recursos originais permanecem com seus titulares.
 
@@ -89,7 +91,7 @@ O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do 
 Após instalar o PKG e dispensar a tela inicial do RPCS3, execute em terminais separados:
 
     bash tools/pulse.sh
-    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00018/USRDIR/EBOOT.BIN
+    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00019/USRDIR/EBOOT.BIN
 
 Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. O roteiro seleciona Treino. Para gravar em 1080p, configure a saída do RPCS3 e a janela em 1920×1080, ajuste a tela do Xvfb para 1920x1080x24 e passe 1920x1080 como segundo argumento de capture.sh. Use um perfil de teste.
 
@@ -98,9 +100,9 @@ Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, 
 
 A captura usa a saída isolada Game.monitor do PulseAudio. As amostras de FPS vêm do título da janela, em intervalos de aproximadamente um segundo. A taxa de gravação é separada da taxa de emulação.
 
-## Conferência da versão 0.18
+## Conferência da versão 0.19
 
-Após a conversão ou cópia dos arquivos do ZIP, execute `python3 ps3/check_assets.py /workspace/scratch/v18/release/USRDIR` com Python 3.12 e Pillow. O teste confere os limites de câmera e as imagens dos 29 mapas, os 134 pares de retratos, o tamanho dos clipes e os parâmetros de abertura de Madara vs 5 Kage.
+Após a conversão ou cópia dos arquivos do ZIP, execute `python3 ps3/check_assets.py /workspace/scratch/v19/release/USRDIR` com Python 3.12 e Pillow. O teste confere os limites de câmera e as imagens dos 29 mapas, os 134 pares de retratos, o tamanho dos clipes e os parâmetros de abertura de Madara vs 5 Kage.
 
 A conversão completa deve partir do RAR. A opção --reuse consome os dados já convertidos. Não execute visuals.py duas vezes sobre as mesmas faixas, pois a entrada esperada é PCM de 16 bits e a saída usa G.711 µ-law.
 
@@ -116,12 +118,22 @@ Na raiz do ZIP, use o teste nativo abaixo para simular o elenco contra Madara e 
     python3 ps3/check_roster.py release/USRDIR >resultado.txt
     python3 -B ps3/audit_routes.py "$root" release/USRDIR resultado.txt <slots >COMBOS.md
 
-No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00018/USRDIR/startup.txt`, se o arquivo existir.
+No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00019/USRDIR/startup.txt`, se o arquivo existir.
 
 ## Conferência do pacote instalado
 
-Após instalar a versão 0.18 no RPCS3, execute na raiz do projeto, ajustando o diretório do emulador se necessário.
+Após instalar a versão 0.19 no RPCS3, execute na raiz do projeto, ajustando o diretório do emulador se necessário.
 
-    python3 ps3/check_install.py /workspace/scratch/v18/v18.gnpdrm.pkg /workspace/scratch/v18/build/pkg /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00018
+    python3 ps3/check_install.py /workspace/scratch/v19/v19.gnpdrm.pkg /workspace/scratch/v19/build/pkg /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00019
 
 A conferência compara os hashes de dados, PARAM.SFO e ICON0.PNG e contabiliza a tabela de entradas, nomes e preenchimento. Para EBOOT.BIN verifica a assinatura de formato e o comprimento após empacotamento. A inicialização deve ser testada separadamente.
+
+### Testes de imagem e colisão da 0.19
+
+Com os arquivos originais extraídos e o diretório USRDIR convertido, compare a forma infantil de uma cauda com a imagem sem a camada de chakra.
+
+    python3 -B ps3/check_cloak.py /workspace/scratch/assets/* /workspace/scratch/v19/release/USRDIR
+
+O teste check_roster.py também verifica a simetria de todas as duplas em quatro poses e quatro distâncias. Para capturar as arenas com o teclado padrão, inicie no menu principal sobre Versus e use a tela virtual do RPCS3. O roteiro aceita uma lista opcional de números de 0 a 28 depois da tela.
+
+    bash ps3/check_stages.sh :0

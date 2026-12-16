@@ -21,4 +21,5 @@ with tempfile.TemporaryDirectory() as tmp:
     for i in range(134):
         if (d/f'p{i}.gz').exists():
             data.extend(struct.pack('>I',i)+actor(i))
-    subprocess.run([exe],input=data,check=True)
+    roster=data[len(actor(100)):]
+    subprocess.run([exe],input=roster+roster+data,check=True)
