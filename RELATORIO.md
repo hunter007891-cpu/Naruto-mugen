@@ -1,3 +1,35 @@
+# Mugen Battle Clímax 0.21 | NMBC00021
+
+## Apresentação e controles
+
+✔️ Baixei do Drive o PNG de Hunter de 510 × 687. O jogo lê o RGBA sem redesenho, com 16 pixels de margem acima e 17 abaixo na imagem interna de 720p. O retrato aparece à direita em 55 quadros. O crédito “criador do port: Hunter” entra à esquerda em 45. Depois da pausa, a cena escurece por 35 quadros e o menu aparece em 30. Start pula para a entrada do menu. A tela VS usa o grupo 200 de systemHD.sff e os retratos da seleção. Permanece por 120 quadros antes da leitura dos lutadores. O texto de carregamento não mede progresso.
+
+✔️ R2 carrega chakra em todas as 134 entradas. Há 107 taxas importadas e 27 usam 10 pontos por ciclo. É possível remapear “Salto + / Chakra” por jogador. O limite é 9000. No treino, desligue super infinito para observar o ganho. A janela de comando aceita baixo seguido de frente em até 14 ciclos, com diagonal opcional. Use X para especial, Triângulo para super e Quadrado para projétil quando disponíveis. Para o Chidori de estado 1000 das entradas 11 a 21, baixo e trás com X reduz velocidade e duração do avanço. O ajuste de dano vale para impactos corporais de especiais e supers pagos abaixo de 80. Acrescentei 12 no Chidori e um sexto arredondado para cima nos demais, até 80 por impacto. Não alterei a tabela dos normais.
+
+## Combate e testes
+
+✔️ Corrigi o deslocamento do estado 17501 de Naruto infantil e alinhei a imagem de ataque da Chōchō ao chão na ação 1000. A rolagem agora avança. A 800 unidades de Madara, nos dois sentidos, os testes registraram 80 de dano com Naruto infantil e sua versão de uma cauda e 9 com Chōchō. Também ajustei a velocidade do super 3200 de Naruto The Last.
+
+🟡 Baixo e trás com Quadrado nas duas primeiras casas invoca três clones por 1000 pontos. Os auxiliares compartilham os sprites do dono, aproximam-se e verificam os retângulos AIR de X ou Quadrado. Cada um acerta uma vez. A duração, a escolha de movimentos e o dano são adaptações simplificadas. As variantes, o balanceamento e os comandos são decisões do port. Não há interpretação integral dos scripts CNS.
+
+✔️ Passaram as suítes nativas, as verificações de câmera, assets, projéteis, cauda e 3.168.832 comparações de poses espelhadas. Os 134 lutadores aceitaram X → Quadrado e Quadrado → X após o teste isolado de acerto. Na simulação contra Madara em 29 distâncias, 124 conectaram a primeira rota nos dois sentidos, 124 a segunda e 131 pelo menos uma delas. A tabela VARIANTES.md registra os resultados. O contador de combo não garante que o alvo esteja impedido de reagir. Para reproduzir, rode na raiz com slots do ZIP.
+
+    d=/workspace/scratch/v21/release/USRDIR
+    python3 ps3/check_roster.py "$d" > result21.txt 2> mixed.txt
+    python3 ps3/mixed.py mixed.txt < slots > VARIANTES.md
+
+🟡 As rotas mistas falharam contra Madara com Kabuto, Chōmei e Gedō Mazō. Kabuto conectou uma sequência com Triângulo. A simulação encontrou 16 trocas de lado em combo contra 17 na 0.20. Próximos testes devem preservar as ramificações originais ao misturar botões e verificar alvos altos e baixos. Há 51 especiais, 42 supers e 59 disparos convertidos. Ainda faltam variantes e efeitos do original.
+
+## Build e desempenho
+
+✔️ Reutilizei PSL1GHT, Python, Pillow, RPCS3 0.0.44-20769 com firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. Reaproveitei os assets da 0.20, reconverti Chōchō e gerei os dois recursos de apresentação. O ZIP inclui release para compilar com bash ps3/build.sh --reuse conforme ps3/README.md. O PKG de 100.003.184 bytes foi instalado no RPCS3 em tela virtual. O aviso de 50.698 bytes corresponde a metadados e alinhamento. O verificador confirmou 899 arquivos idênticos em 901 entradas.
+
+✔️ A captura de 85,7 segundos em 1280 × 720 a 30 quadros por segundo mostra abertura, menu, seleção, carregamento e três treinos. O vídeo traz o contador da janela do emulador. Nas 83 leituras positivas, a mediana foi 58,74 FPS. A primeira leitura positiva foi 11,71 FPS durante a inicialização. Depois dos primeiros dois segundos, o mínimo foi 31,14 FPS e a mediana 59,04. Houve quedas durante a execução.
+
+❌ Não validei esta versão em PS3 físico ou saída 1080p. Falta medir o custo dos efeitos no console e testar a configuração com dois controles físicos.
+
+---
+
 # Mugen Battle Clímax 0.20 | NMBC00020
 
 ✔️ Restaurei a cauda do Naruto infantil por padrão. O conversor separa os 88 quadros de chakra dos 82 quadros de corpo. A camada usa o tempo da ação AIR e transparência pela diferença entre vermelho e verde, sem somar o fundo branco. Conferi a gravação na neve e no fundo escuro. A opção Cauda Naruto infantil permite desligar a camada.

@@ -12,6 +12,7 @@ typedef uint32_t Pixel;
 typedef struct { int x,y,w,h; Pixel *image; } Sprite;
 enum { FW=374,FH=636, INK=0x09162b, PANEL=0x152d4b, WHITE=0xffffff,
        GOLD=0xffd139, AQUA=0x6becff, PINK=0xff6363 };
+static Pixel hunter[687][510];
 static Pixel (*screen)[W], background[H][W],face[2][FH][FW];
 static unsigned char glyph[95][30][15],mask[H][W],overlay[H][W];
 static Sprite art[7];
@@ -196,6 +197,10 @@ static int load_cloak(void) {
     return ok;
 }
 int init_view(void) {
+    gzFile portrait=gzopen(ROOT "hunter.gz","rb");
+    if(!portrait) return 0;
+    int loaded=read_all(portrait,hunter,sizeof hunter);gzclose(portrait);
+    if(!loaded) return 0;
     if(!load_cloak()) return 0;
     if(!load_sparks()) return 0;
     if(!load_hud()) return 0;
@@ -390,7 +395,7 @@ static void selection(const Menu *m) {
     if(m->status<0 && m->screen==STAGE) label(-1,608,WHITE,"Falha ao carregar a luta");
 }
 static void controls(const Menu *m,const int *pads) {
-    const char *actions[]={"Confirmar","Cancelar","Sortear","Ajuda","Anterior","Proximo","Salto -","Salto +"};
+    const char *actions[]={"Confirmar","Cancelar","Sortear","Ajuda","Anterior","Proximo","Salto -","Salto + / Chakra"};
     box(237,93,806,534,0x13050b);
     if(m->screen==MAPPING) {
 
@@ -456,14 +461,14 @@ static void camera(int reset,int stage,int shake) {
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
-static void draw_actor(Actor *p) {
-    Frame *r=p->frames+p->index;
+static void draw_actor(Actor *p,int xPos,int yPos,int dir,int index) {
+    Frame *r=p->frames+index;
     int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
-    int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*sx/1000;
-    int top=ground+(p->y*zoom+r->y*sy)/1000;
+    int left=project(xPos)+(dir>0?r->x:-r->x-r->w)*sx/1000;
+    int top=ground+(yPos*zoom+r->y*sy)/1000;
     if(left>=W || top>=H || left+r->w*sx/1000<=0 || top+r->h*sy/1000<=0) return;
     const Pixel *pixels=p->pixels+r->offset/4;
-    int mirror=(p->dir<0)^r->flip;
+    int mirror=(dir<0)^r->flip;
     for(int y=0;y<r->h;y++) {
         int y0=top+y*sy/1000,y1=top+(y+1)*sy/1000;
         if(y1<=0 || y0>=H || y0==y1) continue;
@@ -557,7 +562,9 @@ static void fighter_layer(Actor *p,int aura) {
                 paint_effect(seq,cloakPixels,p->dir,x,ground+(p->y*zoom+seq->y*scale)/1000,scale);
             }
         }
-        draw_actor(p);
+        if(p->summon>=35) for(int i=0;i<3;i++) if(!p->clone[i].done)
+            draw_actor(p,p->clone[i].x,0,p->clone[i].dir,p->clone[i].index);
+        draw_actor(p,p->x,p->y,p->dir,p->index);
     }
 }
 static void cast_layer(Actor *p) {
@@ -644,4 +651,44 @@ void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok)
     case RULES:rules(m);break;
     default:selection(m);break;
     }
+}
+
+static void fade(Pixel *dst,int t,int duration) {
+    if(t>=duration) return;
+    unsigned alpha=t*255/duration;
+    for(int i=0;i<W*H;i++) dst[i]=blend(0,dst[i],alpha);
+}
+void opening(Pixel *dst,const Menu *m,int t,const int *pads,int sound) {
+    if(t>=180) {
+        render(dst,m,t-180,pads,sound);
+        fade(dst,t-180,29);
+        return;
+    }
+    screen=(Pixel (*)[W])dst;
+    memset(dst,0,W*H*sizeof(Pixel));
+    int opacity=t<55?t*255/55:255;
+    for(int y=0;y<687;y++) for(int x=0;x<510;x++) {
+        Pixel c=hunter[y][x];
+        screen[y+16][x+730]=blend(0,c>>8,(c&255)*opacity/255);
+    }
+    if(t>=55) label(190,345,blend(0,WHITE,(t-55)*255/45),"criador do port: Hunter");
+    fade(dst,180-t,35);
+}
+void versus(Pixel *dst,const Menu *m,int t) {
+    screen=(Pixel (*)[W])dst;
+    if(!t || cached!=-2) {
+        if(!photo(ROOT "versus.jpg",&background[0][0],W,H)) memset(background,0,sizeof background);
+        cached=-2;
+        for(int i=0;i<2;i++) {
+            int id=m->picks[i][0];
+            char path[128];snprintf(path,sizeof path,ROOT "f%d.jpg",2*id+i);
+            if(portraits[i]!=id) portraits[i]=photo(path,&face[i][0][0],FW,FH)?id:-1;
+            if(portraits[i]<0) continue;
+            for(int x=0;x<331;x++) for(int y=x/10;y<326-x/10;y++)
+                background[201+y][i?1168-x:111+x]=face[i][y+70][i?352-x:x+21];
+        }
+    }
+    memcpy(dst,background,sizeof background);
+    label(-1,650,WHITE,"Carregando...");
+    fade(dst,t,15);
 }

@@ -162,6 +162,7 @@ def fighter(folder,sprites,out=None):
                     pixels.extend(im.tobytes())
                 if giant and not hurt: hurt=body
                 off,w,h,ax,ay=cache[key]
+                if folder.name=="Chocho" and a==1000 and attack: y=ay-h+2
                 if folder.name=='Mecha_Naruto' and a in (20,21):
                     # AIR hurt boxes already reach the ground. Correct only
                     # the image axis against the first standing frame.

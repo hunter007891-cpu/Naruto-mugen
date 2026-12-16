@@ -120,11 +120,11 @@ int main(void) {
     a->frames[2]=a->frames[1];a->frames[1].time=2;
     a->motion.hit[4].damage=10;a->motion.hit[4].stun=10;a->motion.mask[4]=3;
     step_fight(&m,PREV,0,held);
-    assert(a->state==SPECIAL && a->power==0 && b->hp==860);
+    assert(a->state==SPECIAL && a->power==0 && b->hp==858);
     step_fight(&m,0,0,held);
-    assert(b->hp==860);
+    assert(b->hp==858);
     step_fight(&m,0,0,held);
-    assert(b->hp==850 && a->combo==2);
+    assert(b->hp==846 && a->combo==2);
     for(int i=0;i<18;i++) step_fight(&m,0,0,held);
     a->power=3000;a->first[SUPER]=1;a->count[SUPER]=1;
     step_fight(&m,NEXT,0,held);

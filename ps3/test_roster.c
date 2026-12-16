@@ -106,6 +106,35 @@ int main(void) {
         Actor *a=game.p;
         decode(a,stdin);
         a->fighter=id;
+        for(int d=-1;d<=1;d+=2) {
+            reset(d,800);
+            a->power=0;
+            advance(a,0,FAST_LEFT,d);
+            assert(a->power>0);
+            int forward=d>0?RIGHT:LEFT;
+            assert(!command(a,0,DOWN,d));
+            assert(command(a,OK,forward,d)==PREV);
+            for(int k=0;k<2;k++) {
+                reset(d,180);
+                assert(strike(a,k));
+                a->spent=1;
+                advance(a,k?OK:RANDOM,0,d);
+                assert(a->state==(k?LIGHT:HEAVY));
+            }
+            if(id<=1 || id==115) {
+                reset(d,800);
+                for(int t=0;t<155;t++)
+                    update(&m,(int[]){t==0?PREV:0,0},held);
+                assert(game.p[1].hp<10000);
+                fprintf(stderr,"special %d dir %d damage %d\n",id,d,10000-game.p[1].hp);
+            }
+            if(id<=1) {
+                reset(d,800);
+                for(int t=0;t<190;t++)
+                    update(&m,(int[]){t==0?FAST_LEFT:0,0},held);
+                assert(!a->summon && game.p[1].hp<10000);
+            }
+        }
         if(a->motion.script[1].warp) for(int d=-1;d<=1;d+=2) {
             reset(d,800);
             for(int t=0;t<60;t++) {
@@ -134,6 +163,22 @@ int main(void) {
             } else assert(b->hp<10000);
         }
         int best[4]={0},flipped=0;
+        // Require a second, distinct attack to connect against a moving hurtbox.
+        int mixed[2]={0};
+        for(int route=0;route<2;route++) for(int dir=-1;dir<=1;dir+=2)
+        for(int gap=120;gap<=680;gap+=20) {
+            reset(dir,gap);
+            for(int t=0;t<110;t++) {
+                int k=t?0:(route?RANDOM:OK);
+                if(a->spent && a->state==LIGHT+route) k=route?OK:RANDOM;
+                update(&m,(int[]){k,0},held);
+                if(a->spent && a->state==HEAVY-route && a->combo>=2) {
+                    mixed[route]|=dir<0?1:2;
+                    break;
+                }
+            }
+        }
+        fprintf(stderr,"mixed %d %d %d\n",id,mixed[0],mixed[1]);
         for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35)
         for(int route=0;route<4;route++) for(int delay=0;delay<3;delay++) {
             reset(dir,gap);

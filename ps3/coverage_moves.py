@@ -8,11 +8,11 @@ root=Path(sys.argv[1])
 totals=Counter()
 import gzip
 casts=gzip.decompress((root/"casts.gz").read_bytes())
-print('''# Golpes da versão 0.20
+print('''# Golpes da versão 0.21
 
-Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure L2 para carregar nos personagens com ganho por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
-| Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | L1 | R1 | L2 | R2 (custo) |
+| Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|'''.replace('| \n','|\n'))
 for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     name=line.split('\t')[1].replace('|','\\|')
@@ -38,5 +38,5 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     for n,c in zip(ids[4:6],m[198:200]):
         columns.append(f'{n} ({c})' if n else '—')
     state,helper,cost=struct.unpack_from(">3i",casts,13524*i)
-    print('| '+' | '.join(columns+[str(m[200] or '—'),f'{state} ({cost})' if state else '—'])+' |')
+    print('| '+' | '.join(columns+[str(m[200] or 10),f'{state} ({cost})' if state else '—'])+' |')
 print(totals,file=sys.stderr)

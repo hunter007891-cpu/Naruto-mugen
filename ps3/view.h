@@ -6,3 +6,5 @@ int start_reveal(void);
 int animate_intro(uint32_t *dst);
 void render(uint32_t *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok);
 void close_view(void);
+void opening(uint32_t *,const Menu *,int,const int *,int);
+void versus(uint32_t *,const Menu *,int);

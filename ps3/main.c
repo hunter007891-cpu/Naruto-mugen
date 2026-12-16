@@ -43,7 +43,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.20 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.21 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -101,7 +101,7 @@ int main(void) {
     ioPadInit(2);
     sysUtilRegisterCallback(0,event,NULL);
     int sound_ok=sound_init();
-    int pads[2]={0},id=0,flipped=0,intro=m.cfg.value[MOTION],refresh=2;
+    int pads[2]={0},id=0,flipped=0,splash=0,loading=0,intro=0,refresh=2;
     unsigned tick=0;
     uint64_t lastTime=0;
     startup("primeiro quadro",w,h);
@@ -117,18 +117,11 @@ int main(void) {
         }
         int effect=-1;
         if(m.screen==TEST_PAD && (old[0]!=pads[0]||old[1]!=pads[1])) refresh=2;
-        if(m.screen==FIGHT) {
-            int held[2]={pads[0]&15,pads[1]&15};
-            for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
-            for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][6])) held[i]|=FAST_LEFT;
-            uint64_t now=sysGetSystemTime();
-            effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
-            lastTime=now;refresh=2;
-        } else if(k) {
-            intro=0;refresh=2;
-            int prev_screen=m.screen;
-            effect=move_menu(&m,k);
-            if(m.screen==READY) {
+        if(splash<210) {
+            if((k&START) && splash<180) splash=180;
+        } else if(m.screen==READY) {
+            refresh=2;
+            if(++loading>=120) {
                 lastTime=0;
                 padInfo info={0};
                 intro=0;
@@ -137,6 +130,20 @@ int main(void) {
                     m.screen=STAGE;m.status=-1;
                 }
             }
+        } else if(m.screen==FIGHT) {
+            int shoulders=PREV|NEXT|FAST_LEFT|FAST_RIGHT;
+            k1&=~shoulders;k2&=~shoulders;
+            int held[2]={pads[0]&15,pads[1]&15};
+            for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
+            for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][7])) held[i]|=FAST_LEFT;
+            uint64_t now=sysGetSystemTime();
+            effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
+            lastTime=now;refresh=2;
+        } else if(k) {
+            intro=0;refresh=2;
+            int prev_screen=m.screen;
+            effect=move_menu(&m,k);
+            if(m.screen==READY) {loading=0;effect=-1;}
             if(m.screen==PICK && (prev_screen==HOME || prev_screen==RULES || prev_screen==READY)
                 && m.cfg.value[MOTION]) intro=start_reveal();
             if(m.status==SAVE || m.status==LOAD) {
@@ -147,7 +154,13 @@ int main(void) {
         sound_update(&m,effect);
         u32 *dst=staging+id*(stride/4);
         int changed=intro && animate_intro(dst);
-        if(!changed) {
+        if(splash<210) {
+            opening(dst,&m,splash++,pads,sound_ok);
+            changed=1;
+        } else if(m.screen==READY) {
+            versus(dst,&m,loading);
+            changed=1;
+        } else if(!changed) {
             intro=0;
             int moving=m.cfg.value[MOTION] && !m.help &&
                        (m.screen==HOME || m.screen==RULES || m.screen==SETTINGS);

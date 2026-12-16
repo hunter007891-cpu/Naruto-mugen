@@ -11,13 +11,13 @@ assert len(tests)==134
 import gzip
 casts=gzip.decompress((out/"casts.gz").read_bytes())
 shots={i for i in range(134) if struct.unpack_from(">I",casts,13524*i)[0]}
-print('''# Combos e variantes por personagem • 0.20
+print('''# Combos e variantes por personagem • 0.21
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
-As últimas colunas mostram **acertos consecutivos máximos em simulação nativa contra Madara parado**. Testei cinco distâncias, nos dois sentidos. Para os gigantes também testei X e Quadrado isolados de 120 a 680 unidades. X inicia as três rotas terrestres. Continue com X, Quadrado ou Triângulo durante o impacto. No ar, testei X, Quadrado e Triângulo com diferentes tempos de entrada. Para L1 e R1 testei energia máxima e distâncias de 120 a 680 unidades. R2 mostra quantos sentidos de disparo acertaram entre 120 e 1000 unidades. O traço indica golpe ausente. Zero significa que o teste não conseguiu acertar. Para o giro também testei outras aberturas e até três continuações mistas em três distâncias. O giro requer acerto depois da troca de lado em uma sequência. Não cobre todas as combinações de botões, oponentes ou distâncias.
+As últimas colunas mostram **acertos consecutivos máximos em simulação nativa contra Madara parado**. Testei cinco distâncias, nos dois sentidos. Para os gigantes também testei X e Quadrado isolados de 120 a 680 unidades. X inicia as três rotas terrestres. Continue com X, Quadrado ou Triângulo durante o impacto. No ar, testei X, Quadrado e Triângulo com diferentes tempos de entrada. Para ↓↘→ X e ↓↘→ △ testei energia máxima e distâncias de 120 a 680 unidades. ↓↘→ □ mostra quantos sentidos de disparo acertaram entre 120 e 1000 unidades. O traço indica golpe ausente. Zero significa que o teste não conseguiu acertar. Para o giro também testei outras aberturas e até três continuações mistas em três distâncias. O giro requer acerto depois da troca de lado em uma sequência. Não cobre todas as combinações de botões, oponentes ou distâncias.
 
-| Personagem | CMD aéreo | CNS giro | Variantes terrestres | Aéreo no port | Giro no port | X | Quadrado | Triângulo | Ar | Giro acertou | L1 | R1 | R2 (sentidos) |
+| Personagem | CMD aéreo | CNS giro | Variantes terrestres | Aéreo no port | Giro no port | X | Quadrado | Triângulo | Ar | Giro acertou | ↓↘→ X | ↓↘→ △ | ↓↘→ □ (sentidos) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|''')
 def fmt(items):
     return ', '.join(map(str,filter(bool,items))) or '—'
