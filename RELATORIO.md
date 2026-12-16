@@ -1,3 +1,17 @@
+# Mugen Battle Clímax 0.24 | NMBC00024
+
+✔️ O jogador confirmou o funcionamento das versões até a 0.23 no Super Slim. O problema de retorno ao XMB foi resolvido. Esta compilação foi testada no RPCS3.
+
+✔️ Chōmei usa AIR 3430 no Quadrado e 3420 no X com o mesmo HitDef. O projétil fica em baixo, frente e Quadrado. O Gedō Mazō mantém a pose inicial da continuação até o adversário subir, com limite de 28 ciclos. O guia de ambos indica Quadrado seguido de X. Não ampliei as caixas de colisão. As 134 seleções acertaram pelo menos uma rota mista nos dois sentidos em simulação contra Madara parado. As duas rotas funcionaram em 118. Chōmei acertou em 180 e 200 unidades no sentido positivo. Isso não garante que o adversário ativo fique sem reação.
+
+✔️ Os clones independentes avançam em três velocidades e podem ser dispersados por golpes diretos nas caixas AIR. Os testes confirmaram que um golpe alto passa sobre o clone de uma cauda e outro o dispersa sem ferir o dono. Os efeitos de impacto acompanham o clone.
+
+🟡 127 entradas têm sequências de múltiplos quadros no banco. Sete reutilizam a sequência de salto para a descida. As transições de Rock Lee, Darui e Hanzō combinam poses de entrada e repouso. Kaguya usa a alternativa 195. Há cortes na invocação do Gedō Mazō. A gravação revelou fumaça preta opaca e grande demais nos clones. O gancho ainda requer revisão.
+
+Reutilizei PSL1GHT, Python, Pillow, zlib, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, PulseAudio, Xvfb e FFmpeg. Reconverti Chōmei e o banco de entradas. Instalei o PKG e confirmei os 900 arquivos. O aviso de 50.772 bytes corresponde a metadados e alinhamento. A captura de 90 segundos em 720p teve 88 leituras positivas com mediana de 59,755 FPS e mínimo de 17,93 na inicialização. A suíte passou em 29 arenas e 3.168.832 comparações de poses. O vídeo mostra treinos e o combo do Gedō Mazō. A confirmação da sequência de Chōmei vem da simulação. Para compilar com os recursos do ZIP, siga ps3/README.md e use bash ps3/build.sh --reuse.
+
+---
+
 # Mugen Battle Clímax 0.23 | NMBC00023
 
 A 0.23 inclui as alterações da 0.22 descritas abaixo e corrige duas animações em que o auxiliar substituía o lutador. O código e a mídia da [versão anterior](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-22) continuam disponíveis.

@@ -1,6 +1,6 @@
-# Mugen Battle Clímax 0.23 para PS3
+# Mugen Battle Clímax 0.24 para PS3
 
-## Pausa e golpes da versão 0.23
+## Pausa e golpes da versão 0.24
 
 Aperte Start na luta para continuar, consultar o guia, reiniciar a batalha ou sair ao menu principal. O jogador que pausou controla a lista. Esquerda e direita alternam os guias de P1 e P2, com os botões de cada perfil. Círculo volta. Start retoma a partida. Reiniciar zera os rounds e restaura o primeiro lutador de cada equipe.
 
@@ -26,19 +26,19 @@ Na primeira e na segunda casa, ↓↙← + Quadrado chama três clones por 1000 
 
 A abertura usa o desenho original de Hunter. Start pula para o fade de entrada do menu. A tela VS mostra o primeiro lutador de cada lado antes da luta.
 
-No XMB, procure **Mugen Battle Clímax** (NMBC00023). A seleção inclui 134 entradas. Chomei também dispara com Quadrado. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
+No XMB, procure **Mugen Battle Clímax** (NMBC00024). A seleção inclui 134 entradas. Com Chomei, Quadrado usa a animação baixa e o disparo exige ↓↘→ + Quadrado. Com Chomei e Gedo Mazou, toque X logo após acertar Quadrado para continuar pelo alto. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
 
 
-- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-23/BattleClimax-0.23.pkg)
-- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-23/Combate.mp4)
-- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-23/Camera.jpg)
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-24/BattleClimax-0.24.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-24/Combate.mp4)
+- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-24/Camera.jpg)
 - [Ver as 29 arenas testadas no RPCS3 na versão 0.19](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-19/maps19)
-- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-23/Fonte-0.23.zip)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-24/Fonte-0.24.zip)
 - [Relatório técnico](RELATORIO.md)
 - [Controles e compilação](ps3/README.md)
 
 No RPCS3, instale o PKG e execute Mugen Battle Clímax em 720p ou 1080p. A imagem interna de 720p é ampliada pelo RSX em 1080p. Em Versus, confirme os dois personagens, confirme a arena para iniciar a luta diretamente. Com um controle, a CPU assume o segundo lado. X ataca, Quadrado aplica o golpe forte, Círculo defende e Cima pula. Start pausa e Select volta ao menu.
 
-O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. O jogador confirmou a 0.17 no PS3 Super Slim. A 0.23 ainda aguarda teste no console físico.
+O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. O jogador confirmou que todas as versões até a 0.23 funcionam no PS3 Super Slim. O retorno ao XMB está resolvido. A 0.24 ainda aguarda teste no console físico.
 
-No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00023/USRDIR/startup.txt`, se o arquivo existir.
+No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00024/USRDIR/startup.txt`, se o arquivo existir.

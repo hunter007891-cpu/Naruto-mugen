@@ -15,6 +15,16 @@ def pack(folder,slot):
     if len(clips.get(intro,[]))<=1:
         intro=next((k for k in (191,192,193,194) if len(clips.get(k,[]))>1),intro)
     if intro==195: intro=0
+    # Select the intro referenced by the fighter, not the shared common state.
+    if slot==108: intro=195
+    if slot in (33,61,79):
+        seq=clips[190][:1]
+        if slot==33: seq+=clips[191][:1]
+        clips[190]=seq+clips[0][:6]
+    if slot>=122:
+        # Action 3465 is already in the jump slot. Reuse its pixels.
+        intro={122:3466,124:3466,127:3490,131:3466,133:9037}.get(slot,0)
+        if slot==131: clips[intro]=clips[intro][2:]
     for n,k in enumerate((intro,1150,3100,3103,3111,3112,3113,1100)):
         start=len(frames)
         if n==7 and slot in (63,119): k=215 if slot==63 else 425
@@ -27,13 +37,13 @@ def pack(folder,slot):
                     b=im.getbbox()
                     if not b:continue
                     im=im.crop(b)
-                    if im.width>240 or im.height>(320 if slot==119 else 230) or len(pixels)+im.width*im.height*4>1500000:continue
+                    if im.width>(640 if slot>=122 else 240) or im.height>(320 if slot>=119 else 230) or len(pixels)+im.width*im.height*4>1500000:continue
                     cache[key]=(len(pixels),im.width,im.height,ax-b[0],ay-b[1])
                     pixels.extend(im.tobytes())
                 off,w,h,ax,ay=cache[key]
                 boxes=[v for l,t1,r,b in (attack+[[0]*4]*16)[:16] for v in (min(l,r),min(t1,b),max(l,r),max(t1,b))]
                 frames.append(struct.pack('>I8h64h128x',off,w,h,x+(ax-w if flip else -ax),y-ay,min(120 if n==7 else 16,t) if t>0 else 6,flip,min(16,len(attack)),0,*boxes))
-                if t<0:break
+                if t<0 and slot not in (33,61,79):break
         counts.append(len(frames)-start)
     print(slot,folder.name,intro,*counts)
     return zlib.compress(struct.pack('>8I',*counts)+b''.join(frames)+pixels,6)

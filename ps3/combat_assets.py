@@ -137,6 +137,8 @@ def fighter(folder,sprites,out=None):
     # Keep motion selection above this conversion so state 215 remains selectable.
 
     movement,attacks=motion(sprites,clips)
+    # Chomei has a low AIR strike alongside the high 3420. Both use HitDef 3430.
+    if folder.name=="G6_Chomei": attacks[1]=3430
     if folder.name in ('Ashura_Otsutsuki','Kabuto'):
         ashura=folder.name=='Ashura_Otsutsuki'
         body=clips[420 if ashura else 210]

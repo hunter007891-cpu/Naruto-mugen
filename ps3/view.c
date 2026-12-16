@@ -565,13 +565,23 @@ static int play_art(Actor *p,int k,int age,int x,int y,int dir) {
 static int staging(Actor *p) {
     int t=INTRO_TICKS-game.delay;
     if(game.delay && t<56) {
+        if(p->fighter==133) {
+            if(t>=26) draw_actor(p,p->x,0,p->dir,p->first[IDLE]);
+            if(t>=20 && t<44) play_art(p,0,(t-20)/4,p->x+240*p->dir,120,-p->dir);
+            return 1;
+        }
         if(p->artCount[0]) {
             int duration=0;
             for(int i=0;i<p->artCount[0];i++) duration+=p->art[i].time;
-            return play_art(p,0,t*duration/56,p->x,0,p->dir);
+            int y=0;
+            if(p->fighter==33 && t<24) y=-t*(24-t);
+            if(p->fighter==79 && t<20) y=(t-20)*10;
+            return play_art(p,0,t*duration/56,p->x,y,p->dir);
         }
         if(p->motion.attack[0]==3430) {
-            draw_actor(p,p->x,(t-56)*3,p->dir,p->first[KO]);
+            int n=p->count[JUMP];
+            int y=p->fighter==128?(t-56)*4:-(56-t)*(56+t)/6;
+            draw_actor(p,p->x,y,p->dir,p->first[JUMP]+t*n/56);
             return 1;
         }
     }
@@ -623,8 +633,10 @@ static void fighter_layer(Actor *p,int aura) {
         }
         if(p->summon>=35) for(int i=0;i<3;i++) if(!p->clone[i].done)
             draw_actor(p,p->clone[i].x,0,p->clone[i].dir,p->clone[i].index);
-        if(p->summon>=35 && p->summon<50) for(int i=0;i<3;i++)
-            play_art(p,1,p->summon-35,p->clone[i].x,0,p->clone[i].dir);
+        if(p->summon>=35) for(int i=0;i<3;i++) {
+            int age=p->clone[i].done?p->clone[i].done-1:p->summon-35;
+            if(age<15) play_art(p,1,age,p->clone[i].x,0,p->clone[i].dir);
+        }
         draw_actor(p,p->x,p->y,p->dir,p->index);
     }
 }
@@ -663,7 +675,9 @@ static void pause_panel(const Menu *m) {
         const unsigned char *map=m->cfg.map[side];
         int y=321;
         label(260,y,WHITE,"Defesa: %s    Chakra: %s",keys[map[1]],keys[map[7]]);
-        label(260,y+=34,WHITE,"Misture %s e %s ao acertar",keys[map[0]],keys[map[2]]);
+        if(a->fighter==128 || a->fighter==133)
+            label(260,y+=34,AQUA,"Lance com %s e continue com %s",keys[map[2]],keys[map[0]]);
+        else label(260,y+=34,WHITE,"Misture %s e %s ao acertar",keys[map[0]],keys[map[2]]);
         if(a->count[EXTRA1] || a->count[EXTRA2])
             label(260,y+=34,WHITE,"%s%s%s",a->count[EXTRA1]?keys[map[3]]:"",
                   a->count[EXTRA2]?"   Baixo + ":"",a->count[EXTRA2]?keys[map[3]]:"");

@@ -143,7 +143,7 @@ static int load(Actor *p,int id) {
 static void action(Actor *p,int state) {
     p->vx=0;
     p->warped=p->bufferTime=p->blocked=p->buffered=0;
-    p->shortDash=0;
+    p->shortDash=p->launchWait=0;
     if(move_index(state)<0) p->depth=0;
     int k=move_index(state);
     if(k>=0) p->vx=p->dir*p->motion.impact[k].speed;
@@ -273,6 +273,12 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->subX%=1000;
         if(!p->y && !p->vy) p->vx=(int64_t)p->vx*p->motion.friction/1000;
     }
+    // Hold the opening pose until the launched target rises into the
+    // 4055 swing. Time out if another hit changes the trajectory.
+    if(p->fighter==133 && p->state==LIGHT && p->depth && p->elapsed==0) {
+        Actor *q=game.p+(p==game.p);
+        if(q->vy<0 && q->y>-500 && p->launchWait++<28) return;
+    }
     if(p->barrage) return;
     if(p->summon && p->summon<35) {
         if(p->state==HURT) p->summon=0;
@@ -340,7 +346,7 @@ static void advance(Actor *p,int key,int held,int dir) {
             return;
         }
         if(p->cast.state && !p->shot.active && p->power>=p->cast.cost &&
-           ((key&FAST_RIGHT) || (p->cast.helper==34370 && (key&RANDOM)))) {
+           (key&FAST_RIGHT)) {
             action(p,IDLE);p->vx=0;p->power-=p->cast.cost;p->shot.casting=1;
             return;
         }
@@ -473,6 +479,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(game.shake<p->motion.reaction[k].shake)
                     game.shake=p->motion.reaction[k].shake;
                 q->stun=p->motion.hit[k].stun;
+                if(p->fighter==133 && k==1 && q->vy<0 && q->stun<28) q->stun=28;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
                 int damage=p->motion.hit[k].damage;
@@ -620,11 +627,32 @@ static int helpers(Actor *p,Actor *q) {
             c->x=bound_position(p->x+p->dir*offset[i],wall(-1),wall(1));
             c->index=p->first[WALK];
         }
-        if(c->done) continue;
+        if(c->done) {
+            if(c->done<17) c->done++;
+            continue;
+        }
+        // A direct strike can disperse a clone without hitting its owner.
+        if(move_index(q->state)>=0) {
+            Frame *body=p->frames+c->index,*attack=q->frames+q->index;
+            for(int u=0;u<attack->na && !c->done;u++) {
+                Rect r=world(q,attack->attack[u]);
+                for(int v=0;v<body->nh;v++) {
+                    Rect b=body->hurt[v];
+                    int l=c->x+(c->dir>0?b.l:-b.r)*p->motion.sx/1000;
+                    int h=c->x+(c->dir>0?b.r:-b.l)*p->motion.sx/1000;
+                    if(l<=r.r && h>=r.l && b.t*p->motion.sy<=1000*r.b && b.b*p->motion.sy>=1000*r.t) {
+                        c->done=1;
+                        break;
+                    }
+                }
+            }
+            if(c->done) continue;
+        }
+
         if(!c->attacking) {
             c->dir=c->x<q->x?1:-1;
             if(abs(q->x-c->x)>130) {
-                c->x+=c->dir*14;
+                c->x+=c->dir*(16-i*2);
                 if(++c->time>=p->frames[c->index].time) {
                     c->time=0;
                     if(++c->index>=p->first[WALK]+p->count[WALK]) c->index=p->first[WALK];
@@ -642,7 +670,12 @@ static int helpers(Actor *p,Actor *q) {
                 Rect h=world(q,b->hurt[v]);
                 if(left<=h.r && right>=h.l && box.t*p->motion.sy<=1000*h.b && box.b*p->motion.sy>=1000*h.t) {
                     damage+=q->state==GUARD?1:1+p->motion.hit[state-LIGHT].damage/2;
-                    q->stun=8;c->done=1;break;
+                    if(q->state!=GUARD && q->stun<8) q->stun=8;
+                    p->cue=3*(state-LIGHT)+(q->state==GUARD?3:2);
+                    p->fxAge=1;p->fxMove=state-LIGHT+(q->state==GUARD?13:0);
+                    p->fxDir=c->dir;p->fxX=c->x;p->fxY=0;
+                    p->fxTargetX=q->x;p->fxTargetY=q->y;
+                    c->done=1;break;
                 }
             }
         }
@@ -651,6 +684,8 @@ static int helpers(Actor *p,Actor *q) {
             if(++c->index>=p->first[state]+p->count[state]) c->done=1;
         }
     }
+    if(p->clone[0].done>=17 && p->clone[1].done>=17 && p->clone[2].done>=17)
+        p->summon=0;
     return damage;
 }
 // The launcher must connect with a hurtbox before either fighter leaves the ground.

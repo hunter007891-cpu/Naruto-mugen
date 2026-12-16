@@ -149,6 +149,27 @@ int main(void) {
                 for(int t=0;t<190;t++)
                     update(&m,(int[]){t==0?FAST_LEFT:0,0},held);
                 assert(!a->summon && game.p[1].hp<10000);
+                // Disperse only the clone whose hurtbox overlaps the incoming strike.
+                reset(d,800);
+                Actor *foe=game.p+1;
+                a->summon=36;
+                a->clone[0].x=foe->x-d*90;
+                a->clone[0].dir=d;
+                a->clone[0].index=a->first[WALK];
+                a->clone[0].done=a->clone[0].attacking=0;
+                a->clone[1].done=a->clone[2].done=17;
+                if(id==1) {
+                    action(foe,LIGHT);
+                    while(!foe->frames[foe->index].na && foe->index+1<foe->first[LIGHT]+foe->count[LIGHT])
+                        foe->index++;
+                    assert(!helpers(a,foe) && !a->clone[0].done);
+                    a->clone[0].attacking=0;
+                    a->clone[0].index=a->first[WALK];
+                }
+                action(foe,HEAVY);
+                while(!foe->frames[foe->index].na && foe->index+1<foe->first[HEAVY]+foe->count[HEAVY])
+                    foe->index++;
+                assert(!helpers(a,foe) && a->clone[0].done==1 && a->hp==10000);
                 for(int block=0;block<2;block++) {
                     reset(d,170);
                     int buttons[2]={0,block?BACK:0};
@@ -200,11 +221,13 @@ int main(void) {
                 if(a->spent && a->state==LIGHT+route) k=route?OK:RANDOM;
                 update(&m,(int[]){k,0},held);
                 if(a->spent && a->state==HEAVY-route && a->combo>=2) {
+                    if((id==128 || id==133) && dir>0) fprintf(stderr,"launcher %d %d %d\n",id,gap,t);
                     mixed[route]|=dir<0?1:2;
                     break;
                 }
             }
         }
+        assert(mixed[0]==3 || mixed[1]==3);
         fprintf(stderr,"mixed %d %d %d\n",id,mixed[0],mixed[1]);
         for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35)
         for(int route=0;route<4;route++) for(int delay=0;delay<3;delay++) {
