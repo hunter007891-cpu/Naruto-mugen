@@ -1,0 +1,29 @@
+0.png  stages/ZoneOfTheFirstOrb.def
+1.png  stages/Amegakure no Sato.def
+2.png  stages/GreatSnowfieldofIron.def
+3.png  stages/TrainingField.def
+4.png  stages/Valley of the End - Day.def
+5.png  stages/Konohagakure Village.def
+6.png  stages/Konoha Destroyed.def
+7.png  stages/Y.def
+8.png  stages/Sasuke Hideout Destroyed.def
+9.png  stages/AmegakureNoSato.def
+10.png  stages/Bridge Samurai - Upper.def
+11.png  stages/Bridge.def
+12.png  stages/Bridge Samurai.def
+13.png  stages/Madara vs 5 Kage.def
+14.png  stages/Tsukuyomi Battle.def
+15.png  stages/Valley of the End - Night.def
+16.png  stages/KDES.def
+17.png  stages/OroSaru.def
+18.png  stages/River.def
+19.png  stages/C.def
+20.png  stages/Uchiha Hideout.def
+21.png  stages/Oro.def
+22.png  stages/Battlefield.def
+23.png  stages/5 Kages Meeting.def
+24.png  stages/Tailed Beast Ruins.def
+25.png  stages/Crater.def
+26.png  stages/Mitsuki Stage.def
+27.png  stages/Naruto_VS_Sasuke_Final_HD.def
+28.png  stages/Ninja World Tournament.def
