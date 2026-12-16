@@ -1,4 +1,4 @@
-# Mugen Battle Clímax 0.15 para PS3
+# Mugen Battle Clímax 0.16 para PS3
 
 Protótipo de combate 1 contra 1. Consulte a [tabela dos 134 personagens](GOLPES.md) para ver golpes e custos disponíveis em cada seleção.
 
@@ -6,14 +6,14 @@ Protótipo de combate 1 contra 1. Consulte a [tabela dos 134 personagens](GOLPES
 
 No treino, escolha Naruto The Last para testar com energia cheia. Toque X de novo durante o impacto para continuar a sequência. Quadrado usa o segundo ataque. Triângulo e Baixo + Triângulo acionam os ataques adicionais disponíveis. L1 usa o especial e R1 usa o super. Segure L2 para carregar energia quando houver suporte. Esses atalhos são do port.
 
-No XMB, procure **Mugen Battle Clímax** (NMBC00015). A seleção inclui 134 entradas. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
+No XMB, procure **Mugen Battle Clímax** (NMBC00016). A seleção inclui 134 entradas. Use R2 para os disparos disponíveis. Chomei também dispara com Quadrado. Os nove gigantes recuperados usam as animações 3450, 3460, 3465 e 3470 para repouso, caminhada, salto e defesa. Com Shukaku, Saiken ou Gedo Mazou, use Quadrado contra alvos baixos. Com Fuu, teste Quadrado e Triângulo no ar.
 
 
-- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-15/BattleClimax-0.15.pkg)
-- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-15/Combate.mp4)
-- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-15/Camera.jpg)
+- [Baixar PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-16/BattleClimax-0.16.pkg)
+- [Baixar vídeo do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-16/Combate.mp4)
+- [Ver a câmera durante a luta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-16/Camera.jpg)
 - [Ver as 29 arenas testadas no RPCS3 na versão 0.7](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-07/maps07)
-- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-15/Fonte-0.15.zip)
+- [Baixar fontes e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-16/Fonte-0.16.zip)
 - [Relatório técnico](RELATORIO.md)
 - [Controles e compilação](ps3/README.md)
 
@@ -21,4 +21,4 @@ No RPCS3, instale o PKG e execute Mugen Battle Clímax em 720p ou 1080p. A image
 
 O jogo ainda usa regras próprias de combate. A compatibilidade com MUGEN é parcial. Não houve teste em console físico.
 
-No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00015/USRDIR/startup.txt`, se o arquivo existir.
+No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00016/USRDIR/startup.txt`, se o arquivo existir.

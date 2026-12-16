@@ -31,11 +31,15 @@ static void decode(Actor *p,FILE *f) {
         for(int x=0;x<136;x++) v[x]=word(f,2);
         memcpy(&r->w,v,sizeof v);
     }
+    unsigned data[sizeof(CastData)/4];
+    for(size_t j=0;j<sizeof data/4;j++) data[j]=word(f,4);
+    memcpy(&p->cast,data,sizeof data);
 }
 static void reset(int dir,int gap) {
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
-        memset(&a->fighter,0,offsetof(Actor,first)-offsetof(Actor,fighter));
+        memset(&a->fxAge,0,offsetof(Actor,first)-offsetof(Actor,fxAge));
+        a->shot=(Flight){0};
         a->dir=i?-dir:dir;
         a->hp=a->trail=10000;a->power=9000;
         a->x=640+(i?1:-1)*dir*gap/2;
@@ -52,6 +56,7 @@ int main(void) {
         int id=word(stdin,4);
         Actor *a=game.p;
         decode(a,stdin);
+        a->fighter=id;
         int best[4]={0},flipped=0;
         for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=260;gap+=35)
         for(int route=0;route<4;route++) for(int delay=0;delay<3;delay++) {
@@ -113,6 +118,39 @@ int main(void) {
                 if(a->warped && a->spent && a->dir!=1 && a->combo>=2) flipped=1;
             }
         }
-        printf("%d %d %d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped,powerHits[0],powerHits[1]);
+        int shots=0;
+        if(a->cast.state) for(int dir=-1;dir<=1;dir+=2) {
+            int connected=0;
+            for(int gap=120;gap<=1000;gap+=20) {
+                reset(dir,gap);
+                for(int t=0;t<320;t++) {
+                    update(&m,(int[]){t?0:FAST_RIGHT,0},held);
+                    if(!t) assert(a->shot.casting && a->power==9000-a->cast.cost);
+                    if(a->combo) {assert(a->combo==1);connected=1;}
+                }
+            }
+            shots+=connected;
+        }
+        if(a->cast.state) {
+            reset(1,500);
+            if(a->cast.cost) {
+                a->power=a->cast.cost-1;
+                advance(a,FAST_RIGHT,0,1);
+                assert(!a->shot.casting && a->power==a->cast.cost-1);
+            }
+            a->power=9000;
+            advance(a,FAST_RIGHT,0,1);
+            for(int tick=0;tick<a->cast.spawn;tick++) {
+                assert(!a->shot.active);
+                fly(a);
+            }
+            assert(a->shot.active);
+            a->state=HURT;
+            fly(a);
+            assert(!a->shot.casting);
+            for(int tick=0;tick<501;tick++) fly(a);
+            assert(!a->shot.active);
+        }
+        printf("%d %d %d %d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped,powerHits[0],powerHits[1],shots);
     }
 }

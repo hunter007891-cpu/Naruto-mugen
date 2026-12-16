@@ -1,3 +1,15 @@
+# Mugen Battle Clímax 0.16 | NMBC00016
+
+✔️ R2 dispara em 54 entradas. Quadrado também dispara com Chomei. O conversor exporta uma combinação de preparação e entidade auxiliar por lutador compatível, posições, custo, velocidade, dano e caixas AIR. A simulação contra Madara confirmou acertos nos dois sentidos. Os 51 especiais e 42 supers carregados acertaram nas distâncias simuladas, incluindo os ajustes de posição e velocidade de Kisame, Haku e Tobi. A câmera considera o tamanho visual dos gigantes.
+
+✔️ Há 165 efeitos temporizados para 72 lutadores, além dos efeitos de impacto. O banco compartilhado usa zlib e dois espaços de até 3,2 MB para as imagens dos lutadores atuais. Testes em ps3/check_casts.py e ps3/check_roster.py. O primeiro pacote de teste excedeu o limite de 1.024 entradas do SDK. Agrupei os cabeçalhos e reinstalei. Confirmei as 898 entradas, 896 arquivos idênticos e 50.468 bytes de metadados e alinhamento. O instalador ainda aborta ao encerrar após registrar sucesso.
+
+Reutilizei PSL1GHT, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. O vídeo em 720p mostra o treino. Nas janelas de 16 a 26 e 40 a 54 segundos, a mediana de 23 amostras foi 59,95 FPS. Em 1080p sem captura contínua, Shukaku contra Madara, 22 amostras tiveram mediana de 57,14 FPS.
+
+🟡 Sem teste físico ou garantia de 60 FPS. Apenas um disparo ativo por lado, trajetória linear e primeira configuração de caixas do auxiliar. Faltam auxiliares encadeados, condições dinâmicas, sons de lançamento e reprodução completa dos scripts. Os testes de contato não garantem fidelidade visual. Consulte ps3/README.md para compilar.
+
+---
+
 # Mugen Battle Clímax 0.15 | NMBC00015
 
 ## Instalação e Super Slim

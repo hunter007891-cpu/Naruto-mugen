@@ -1,4 +1,5 @@
 #pragma once
+#include "casts.h"
 #include "menu.h"
 enum {INTRO_TICKS=76, TIMER_TICKS=9};
 enum {IDLE,WALK,JUMP,GUARD,LIGHT,HEAVY,HURT,KO,EXTRA1,EXTRA2,SPECIAL,SUPER,B1,B2,C1,C2,AIR1,AIR2,AIR3,ACTIONS};
@@ -23,6 +24,9 @@ typedef struct {
     int freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
     int bufferTime,warped,buffered,blocked,first[ACTIONS],active[ACTIONS],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
+    CastData cast;
+    Flight shot;
+    uint32_t atlas[800000];
 } Actor;
 typedef struct {
     Actor p[2];

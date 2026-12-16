@@ -16,13 +16,31 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     if(fitY>fit) fit=fitY;
     int topA=a->y-a->motion.height,topB=b->y-b->motion.height;
     int top=topA<topB?topA:topB;
+    // Huge sprites extend well beyond their push boxes. Fit the current
+    // artwork and idle silhouette, keeping zoom steady between walk frames.
+    int giant=0,bottom=0;
+    for(int i=0;i<2;i++) {
+        const Actor *p=g->p+i;
+        if(p->motion.attack[0]!=3430) continue;
+        giant=1;
+        for(int j=0;j<=1;j++) {
+            const Frame *f=p->frames+(j?p->index:p->first[IDLE]);
+            int x=p->x+(p->dir>0?f->x:-f->x-f->w)*p->motion.sx/1000;
+            int y=p->y+f->y*p->motion.sy/1000;
+            if(x<left) left=x;
+            if(x+f->w*p->motion.sx/1000>right) right=x+f->w*p->motion.sx/1000;
+            if(y<top) top=y;
+            if(y+f->h*p->motion.sy/1000>bottom) bottom=y+f->h*p->motion.sy/1000;
+        }
+    }
     int rise=-(a->y<b->y?a->y:b->y);
     int spread=camera_limit(b->x-a->x-160+rise/2,0,800);
     int close=camera_limit(g->stage.maxZoom+180,900,1100);
     int far=camera_limit(g->stage.minZoom,fit,close-80);
     int target=close-(close-far)*spread/800;
     int ceiling=1160000/(right-left+1);
-    int vertical=544000/(1-top);
+    int vertical=(giant?536000:544000)/(1+bottom-top);
+    if(giant) fit=1;
     if(fit>vertical) fit=vertical;
     if(vertical<ceiling) ceiling=vertical;
     int z=reset?target:ease(*scale,target,22);
@@ -34,7 +52,7 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     focus+=(mid-focus)*3/4;
     int x=reset?focus:ease(*cx,focus,18);
     x=camera_limit(x,right-half+32,left+half-32);
-    *cx=camera_limit(x,640+g->stage.left+half,640+g->stage.left+width-half);
+    *cx=giant?x:camera_limit(x,640+g->stage.left+half,640+g->stage.left+width-half);
     int lift=camera_limit(rise-g->stage.threshold/2,0,720);
     int base=camera_limit(g->floor,580,628)+lift*camera_limit(g->stage.follow,350,900)/2000;
     int y=reset?base:ease(*floorY,base,12);
@@ -44,6 +62,7 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     int high=-g->stage.top*z/1000;
     if(high<headroom) high=headroom;
     *floorY=camera_limit(y,720-(g->stage.top+height)*z/1000,high);
+    if(giant) *floorY=camera_limit(y,148-top*z/1000,696-bottom*z/1000);
     *scale=z;
 }
 

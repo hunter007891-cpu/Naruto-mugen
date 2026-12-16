@@ -8,10 +8,12 @@ import tempfile
 
 d=Path(sys.argv[1])
 src=Path(__file__).resolve().parent
+casts=gzip.decompress((d/"casts.gz").read_bytes())
+assert len(casts)==134*13524
 def actor(i):
     raw=gzip.decompress((d/f'p{i}.gz').read_bytes())
     count=sum(struct.unpack_from('>19I',raw,4))
-    return (d/f'm{i}.bin').read_bytes()+raw[:80+276*count]
+    return (d/f'm{i}.bin').read_bytes()+raw[:80+276*count]+casts[13524*i:13524*(i+1)]
 with tempfile.TemporaryDirectory() as tmp:
     exe=Path(tmp)/'roster'
     subprocess.run(['gcc','-O2','-std=c11','-fsanitize=undefined',src/'test_roster.c',src/'menu.c','-lz','-o',exe],check=True)

@@ -8,7 +8,7 @@ from PIL import Image,ImageChops
 from assets import SFF
 
 
-def actions(path):
+def actions(path,include_empty=False):
     clips={}
     for part in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',path.read_text('latin1'))[1:]:
         if not re.match(r'\d+',part): continue
@@ -30,7 +30,7 @@ def actions(path):
                 f=line.split(',')
                 try: g,i,x,y,t=map(int,f[:5])
                 except ValueError: continue
-                if g<0 and (t<1 or number not in (230,310,320,410,415,420,600,610,620,1704)): continue
+                if g<0 and not include_empty and (t<1 or number not in (230,310,320,410,415,420,600,610,620,1704)): continue
                 if t: frames.append(((g,i),x,y,t,'h' in (f+[''])[5],boxes.get(1,defaults.get(1,[])),boxes.get(2,defaults.get(2,[]))))
                 boxes={}
     return clips

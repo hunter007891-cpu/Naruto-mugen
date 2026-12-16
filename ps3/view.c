@@ -458,22 +458,12 @@ static void draw_actor(Actor *p) {
         }
     }
 }
-static void draw_spark(const Actor *a) {
-    if(!a->fxAge) return;
-    Spark *s=&sparks[a->fighter][a->fxMove];
-    int age=a->fxAge-1,j=0;
-    while(j<s->n && age>=s->frames[j].time) age-=s->frames[j++].time;
-    if(j>=s->n) return;
-    SparkFrame *r=s->frames+j;
-    int dir=s->dir*a->fxDir;
-    int x0=project((s->target?a->fxTargetX:a->fxX)+s->x*a->fxDir+(dir<0?-r->x-4*r->w:r->x));
-    int y0=ground+((s->target?a->fxTargetY:a->fxY)+s->y+r->y)*zoom/1000;
-    int scale=4*zoom;
+static void paint_effect(const SparkFrame *r,const Pixel *pixels,int dir,int x0,int y0,int scale) {
     for(int y=0;y<r->h;y++) {
         int lo=clamp(y0+y*scale/1000,0,H),hi=clamp(y0+(y+1)*scale/1000,0,H);
         if(lo==hi) continue;
         for(int x=0;x<r->w;x++) {
-            Pixel c=sparkPixels[r->off+y*r->w+(dir<0?r->w-1-x:x)];
+            Pixel c=pixels[r->off+y*r->w+(dir<0?r->w-1-x:x)];
             unsigned alpha=c&255;
             if(!alpha) continue;
             c>>=8;
@@ -490,6 +480,48 @@ static void draw_spark(const Actor *a) {
             }
         }
     }
+}
+static void draw_spark(const Actor *a) {
+    if(!a->fxAge) return;
+    Spark *s=&sparks[a->fighter][a->fxMove];
+    int age=a->fxAge-1,j=0;
+    while(j<s->n && age>=s->frames[j].time) age-=s->frames[j++].time;
+    if(j>=s->n) return;
+    SparkFrame *r=s->frames+j;
+    int dir=s->dir*a->fxDir;
+    int x0=project((s->target?a->fxTargetX:a->fxX)+s->x*a->fxDir+(dir<0?-r->x-4*r->w:r->x));
+    int y0=ground+((s->target?a->fxTargetY:a->fxY)+s->y+r->y)*zoom/1000;
+    int scale=4*zoom;
+    paint_effect(r,sparkPixels,dir,x0,y0,scale);
+}
+static void track(const Actor *p,int id,int age,int x,int y,int dir,int loop) {
+    const Track *s=p->cast.tracks+id;
+    age-=s->start;
+    if(age<0 || !s->count) return;
+    int duration=0;
+    for(int i=0;i<s->count;i++) duration+=s->frame[i].time;
+    if(loop) age%=duration;
+    else if(id==13 && age>=duration) age=duration-1;
+    for(int i=0;i<s->count;i++) {
+        const EffectFrame *f=s->frame+i;
+        if(age>=f->time) {age-=f->time;continue;}
+        SparkFrame r={f->off,f->w,f->h,f->x,f->y,f->time,f->add?256:0};
+        int px=project(x+(dir>0?f->x:-f->x-4*f->w));
+        paint_effect(&r,p->atlas,f->flip?-dir:dir,px,ground+(y+f->y)*zoom/1000,4*zoom);
+        return;
+    }
+}
+static void fighter_layer(Actor *p) {
+    if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
+    else draw_actor(p);
+}
+static void cast_layer(Actor *p) {
+    Flight *s=&p->shot;
+    int k=move_index(p->state);
+    if(k>=0) track(p,k,p->elapsed,p->x,p->y,p->dir,0);
+    if(s->casting) track(p,16,s->casting-1,p->x,p->y,p->dir,0);
+    if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
+    if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);
 }
 static void battle(const Menu *m) {
     int changed=cached!=20+m->stage;
@@ -517,8 +549,9 @@ static void battle(const Menu *m) {
         if(move>=0) priority[i]=p->motion.impact[move].priority;
     }
     int front=priority[0]>priority[1]?0:1;
-    draw_actor(game.p+(1-front));
-    draw_actor(game.p+front);
+    fighter_layer(game.p+(1-front));
+    fighter_layer(game.p+front);
+    cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
     hud();
