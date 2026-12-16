@@ -21,7 +21,7 @@ typedef struct {
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
-    int barrage,inputTime,forward,turn,depth,shortDash,summon;
+    int helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done;} clone[3];
     int warpLock,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;

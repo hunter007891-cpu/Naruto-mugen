@@ -17,7 +17,8 @@ def pack(folder,slot):
     if intro==195: intro=0
     for n,k in enumerate((intro,1150,3100,3103,3111,3112,3113,1100)):
         start=len(frames)
-        if k and (not n or slot<2):
+        if n==7 and slot in (63,119): k=215 if slot==63 else 425
+        if k and (not n or slot<2 or (n==7 and slot in (63,119))):
             for key,x,y,t,flip,attack,hurt in clips[k][:24] if k in clips else []:
                 if key[0]<0: continue
                 if key not in cache:
@@ -26,12 +27,12 @@ def pack(folder,slot):
                     b=im.getbbox()
                     if not b:continue
                     im=im.crop(b)
-                    if im.width>240 or im.height>230 or len(pixels)+im.width*im.height*4>1500000:continue
+                    if im.width>240 or im.height>(320 if slot==119 else 230) or len(pixels)+im.width*im.height*4>1500000:continue
                     cache[key]=(len(pixels),im.width,im.height,ax-b[0],ay-b[1])
                     pixels.extend(im.tobytes())
                 off,w,h,ax,ay=cache[key]
                 boxes=[v for l,t1,r,b in (attack+[[0]*4]*16)[:16] for v in (min(l,r),min(t1,b),max(l,r),max(t1,b))]
-                frames.append(struct.pack('>I8h64h128x',off,w,h,x+(ax-w if flip else -ax),y-ay,min(16,t) if t>0 else 6,flip,min(16,len(attack)),0,*boxes))
+                frames.append(struct.pack('>I8h64h128x',off,w,h,x+(ax-w if flip else -ax),y-ay,min(120 if n==7 else 16,t) if t>0 else 6,flip,min(16,len(attack)),0,*boxes))
                 if t<0:break
         counts.append(len(frames)-start)
     print(slot,folder.name,intro,*counts)

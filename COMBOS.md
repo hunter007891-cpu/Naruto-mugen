@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.22
+# Combos e variantes por personagem • 0.23
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -69,7 +69,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 | G6_Raikage_Ay | 600, ifelse(statetype = a,1580,1500) | — | 310, 320, 410, 420 | 600, 610, 620 | — | 4 | 2 | 3 | 3 | — | 1 | 1 | 2 |
 | Darui | 1080, 600 | — | 310, 410 | 600, 610 | — | 4 | 2 | 1 | 2 | — | — | 1 | 2 |
 | G6_Kabuto | 600, ifelse(statetype = a,1280,1200) | 1501, 420, 3210, 3250 | 410, 420 | 600, 610, 620 | 420 | 5 | 2 | 3 | 3 | sim | 1 | — | — |
-| Kabuto | 2600, 600 | — | 320, 410 | 600, 610 | — | 1 | 1 | 2 | 2 | — | 1 | — | — |
+| Kabuto | 2600, 600 | — | 320, 410 | 600, 610 | — | 1 | 2 | 2 | 2 | — | 1 | — | — |
 | G6_Kabuto_Sennin | 600 | — | 310, 410, 420 | 600, 610, 620 | — | 5 | 2 | 3 | 3 | — | — | 1 | — |
 | J'War Orochimaru | 221 | — | — | 221, 222, 223 | — | 2 | 2 | 1 | 2 | — | — | — | — |
 | G6_Juugo | 600, ifelse(statetype = a,1180,1100), ifelse(statetype = a,1280,1200) | — | 410 | 600, 610, 620 | — | 5 | 2 | 2 | 3 | — | 1 | 1 | — |

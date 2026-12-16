@@ -1,3 +1,23 @@
+# Mugen Battle Clímax 0.23 | NMBC00023
+
+A 0.23 inclui as alterações da 0.22 descritas abaixo e corrige duas animações em que o auxiliar substituía o lutador. O código e a mídia da [versão anterior](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-22) continuam disponíveis.
+
+✔️ Ashura mantém o corpo da ação 420 durante Baixo + Triângulo. A Gudodama aparece no local do adversário a partir do sexto ciclo, com a escala de 0,6 do CNS, mistura subtrativa do AIR e colisão espelhada. A imagem e a área vulnerável do lutador permanecem presentes nos nove quadros do auxiliar.
+
+✔️ Kabuto mantém o corpo da ação 210 enquanto a cobra aparece após cinco ciclos. O efeito e as caixas de ataque da ação 215 usam o deslocamento original de 60 unidades locais à frente. As duas rotas mistas conectaram contra Madara nos dois sentidos. O total passou para 132 de 134 seleções com pelo menos uma rota mista confirmada.
+
+✔️ Reutilizei as ferramentas e os arquivos da 0.22. Reconverti os dois lutadores e o banco de entradas e efeitos, recompilei com PSL1GHT e instalei no RPCS3. Os 900 arquivos conferem com o pacote. O aviso de 50.762 bytes corresponde a metadados e alinhamento. Repeti a suíte de testes da 0.22, inclusive os oito cenários de Barrage, e conferi os 14 quadros dos dois auxiliares com o teste adicional abaixo.
+
+    python3 ps3/check_helpers.py release/USRDIR
+
+🟡 Continuam pendentes os combos mistos de Chōmei e Gedō Mazō contra Madara, os efeitos e scripts ainda não convertidos, as entradas condicionais e o comportamento completo dos clones. O guia mostra os comandos disponíveis e custos. Ainda não ensina passo a passo cada sequência avançada. O teste de contato não garante que um oponente ativo não consiga escapar.
+
+❌ Esta versão ainda não passou por teste no Super Slim físico nem em saída 1080p.
+
+A captura em 1280 × 720 mostra o menu, a seleção, a pausa, os guias e treinos de Ashura e Kabuto. O contador do RPCS3 registrou 68 amostras positivas com mediana de 59,645 FPS e mínimo de 19,94 FPS durante a inicialização. Os dois vídeos são capturas a 30 quadros por segundo. A gravação da 0.22 mostra também o Barrage e a rolagem de Chōchō.
+
+---
+
 # Mugen Battle Clímax 0.22 | NMBC00022
 
 ## Alterações

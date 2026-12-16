@@ -200,6 +200,7 @@ static void queue_button(Actor *p,int key) {
 static void choreography(Actor *p,int k) {
     Actor *other=p==game.p?game.p+1:game.p;
     int t=p->elapsed+1;
+    if(p->fighter==119 && k==3 && t==7) p->helperX=other->x;
     // CNS time 0 follows the startup, and AnimElem 4 begins after 25 ticks.
     if(k==4 && p->fighter==83 && t==66) p->vx=p->dir*100000;
     if(k==4 && p->fighter==90 && t==58) {
@@ -432,6 +433,11 @@ static int contact(Actor *p,Actor *q,int *recoil) {
     Frame *a=p->frames+p->index,*b=q->frames+q->index;
     for(int i=0;i<a->na;i++) {
         Rect r=world(p,a->attack[i]);
+        if(p->fighter==119 && k==3) {
+            Rect b=a->attack[i];
+            r=(Rect){p->helperX+(p->dir>0?-b.r:b.l)*24/10,20+b.t*24/10,
+                     p->helperX+(p->dir>0?-b.l:b.r)*24/10,20+b.b*24/10};
+        }
         for(int j=0;j<b->nh;j++) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {

@@ -133,8 +133,19 @@ def fighter(folder,sprites,out=None):
         for base in (0,20,21,41,130):
             if clips.get(13000+base): clips[base]=clips[13000+base]
         clips[300]=clips[310]
-        clips[400]=clips[425]
+    # Helpers contribute attack boxes, never the owner's sprite or hurtbox.
+    # Keep motion selection above this conversion so state 215 remains selectable.
+
     movement,attacks=motion(sprites,clips)
+    if folder.name in ('Ashura_Otsutsuki','Kabuto'):
+        ashura=folder.name=='Ashura_Otsutsuki'
+        body=clips[420 if ashura else 210]
+        layered=body[:2]
+        for j,helper in enumerate(clips[425 if ashura else 215]):
+            pose=body[2] if j<len(clips[425 if ashura else 215])-1 else body[-1]
+            boxes=helper[5] if ashura else [[l+60,t,r+60,b] for l,t,r,b in helper[5]]
+            layered.append((*pose[:3],helper[3],pose[4],boxes,pose[6]))
+        clips[400 if ashura else 215]=layered
     if folder.name=='G6_Naruto_Kid_1_Tail' and out is not None:
         export_cloak(folder,clips,s,attacks,out/'cloak.gz')
     cache={}

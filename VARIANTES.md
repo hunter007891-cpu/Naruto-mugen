@@ -1,4 +1,4 @@
-# Variantes mistas da 0.22
+# Variantes mistas da 0.23
 
 Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exige que o segundo golpe diferente acerte dentro do contador de combo. Cada sentido pode ter conectado a uma distância diferente. A simulação registra o contato mesmo quando o defensor já poderia reagir. Uma falha vale apenas para os cenários testados.
 
@@ -67,7 +67,7 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | G6_Raikage_Ay | ambos os lados | ambos os lados |
 | Darui | ambos os lados | ambos os lados |
 | G6_Kabuto | ambos os lados | ambos os lados |
-| Kabuto | sem acerto | sem acerto |
+| Kabuto | ambos os lados | ambos os lados |
 | G6_Kabuto_Sennin | ambos os lados | ambos os lados |
 | J'War Orochimaru | ambos os lados | sem acerto |
 | G6_Juugo | ambos os lados | ambos os lados |

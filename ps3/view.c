@@ -501,11 +501,19 @@ static void paint_effect(const SparkFrame *r,const Pixel *pixels,int dir,int x0,
             unsigned alpha=c&255;
             if(!alpha) continue;
             c>>=8;
-            if(r->add) c=blend(0,c,alpha*r->add/256);
+            if(r->add>0) c=blend(0,c,alpha*r->add/256);
             int start=clamp(x0+x*scale/1000,0,W),end=clamp(x0+(x+1)*scale/1000,0,W);
             for(int dy=lo;dy<hi;dy++) for(int dx=start;dx<end;dx++) {
                 Pixel *dest=&screen[dy][dx];
-                if(!r->add) *dest=blend(*dest,c,alpha);
+                if(r->add<0) {
+                    unsigned color=0;
+                    for(int shift=0;shift<24;shift+=8) {
+                        int d=(*dest>>shift)&255;
+                        int amount=((c>>shift)&255)*alpha/255;
+                        if(d>amount) color|=(unsigned)(d-amount)<<shift;
+                    }
+                    *dest=color;
+                } else if(!r->add) *dest=blend(*dest,c,alpha);
                 else {
                     unsigned sum=*dest+c;
                     unsigned carry=(sum^*dest^c)&0x1010100;
@@ -582,6 +590,19 @@ static int staging(Actor *p) {
         if(age<6 || age>=14) play_art(p,1,age<6?age:age-14,x,q->y,dir);
     }
     return play_art(p,3,t<26?t:t-26,p->x,p->y,p->dir);
+}
+static void draw_helper(Actor *p) {
+    if(p->fighter==63 && p->state==HEAVY && p->elapsed>=5)
+        play_art(p,7,p->elapsed-5,p->x+240*p->dir,0,p->dir);
+    if(p->fighter!=119 || p->state!=EXTRA2 || p->elapsed<6) return;
+    int index=art_index(p,7,p->elapsed-6);
+    if(index<0) return;
+    const Frame *f=p->art+index;
+    int scale=zoom*24/10;
+    int x=project(p->helperX)+(p->dir>0?-f->x-f->w:f->x)*scale/1000;
+    int y=ground+(20*zoom+f->y*scale)/1000;
+    SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,-1};
+    paint_effect(&r,p->artPixels,-p->dir,x,y,scale);
 }
 static void fighter_layer(Actor *p,int aura) {
     if(staging(p)) return;
@@ -686,6 +707,7 @@ static void battle(const Menu *m) {
     int front=priority[0]>priority[1]?0:1;
     fighter_layer(game.p+(1-front),m->cfg.value[KID_AURA]);
     fighter_layer(game.p+front,m->cfg.value[KID_AURA]);
+    draw_helper(game.p);draw_helper(game.p+1);
     cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
