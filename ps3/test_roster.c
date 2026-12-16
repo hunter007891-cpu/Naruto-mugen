@@ -81,6 +81,10 @@ static void pair_geometry(FILE *input) {
                         int recoil=0;
                         a->spent=0;a->dir=1;b->dir=-1;b->x=gap;
                         int damage=contact(a,b,&recoil),spent=a->spent;
+                        if(spent) {
+                            assert(a->fxMove==k+(pose==GUARD?13:0));
+                            if(pose==GUARD) assert(damage==chip(a->motion.hit[k].damage,a->motion.hit[k].chip));
+                        }
                         a->spent=0;a->dir=-1;b->dir=1;b->x=-gap;
                         int mirrored=contact(a,b,&recoil);
                         assert(spent==a->spent && damage==mirrored);

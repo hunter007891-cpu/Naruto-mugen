@@ -1,3 +1,17 @@
+# Mugen Battle Clímax 0.20 | NMBC00020
+
+✔️ Restaurei a cauda do Naruto infantil por padrão. O conversor separa os 88 quadros de chakra dos 82 quadros de corpo. A camada usa o tempo da ação AIR e transparência pela diferença entre vermelho e verde, sem somar o fundo branco. Conferi a gravação na neve e no fundo escuro. A opção Cauda Naruto infantil permite desligar a camada.
+
+✔️ Converti o JPEG enviado pelo Drive em PNG de 588 × 237 e gerei ICON0.PNG em 320 × 176, mantendo a proporção. Confirmei que o arquivo instalado é idêntico. Acrescentei 59 efeitos de defesa de 13 entradas e três de impacto. O jogo usa 967 efeitos de impacto. Os testes passaram em 3.168.832 comparações de poses nos dois sentidos, 1.163 movimentos, 10.440 amostras de câmera e 29 arenas. A simulação de comandos contra Madara não mudou em relação à 0.19.
+
+Reutilizei PSL1GHT, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. O instalador registrou sucesso e abortou ao encerrar. O verificador encontrou 899 entradas, 897 arquivos idênticos e 50.566 bytes de metadados e alinhamento. Executei o pacote instalado em 720p. A gravação incluiu 58 amostras do contador, mediana de 59,86 FPS e mínimo de 46,45 FPS.
+
+🟡 Nem todos os efeitos, transformações e combos do jogo original estão disponíveis. A cor da cauda é adaptada e não houve nova medição em 1080p nesta versão.
+
+❌ Sem teste em PS3 físico desta versão.
+
+---
+
 # Mugen Battle Clímax 0.19 | NMBC00019
 
 ## Correções visuais

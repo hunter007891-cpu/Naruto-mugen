@@ -376,9 +376,9 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(extra<0) {p->freeze=-extra;pause+=extra;}
                 if(pause>game.hitstop) game.hitstop=pause;
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
-                if(q->state==GUARD) return chip(p->motion.hit[k].damage,p->motion.hit[k].chip);
-                p->fxAge=1;p->fxMove=k;p->fxDir=p->dir;
+                p->fxAge=1;p->fxMove=k+(p->blocked?13:0);p->fxDir=p->dir;
                 p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
+                if(p->blocked) return chip(p->motion.hit[k].damage,p->motion.hit[k].chip);
                 if(q->y<0) {
                     *recoil=-p->dir*p->motion.reaction[k].airX;
                     q->vy=p->motion.reaction[k].airY;

@@ -1,32 +1,31 @@
-"""Verify the default child form against SFF independently of its aura atlas."""
+"""Validate the separate Kyubi timeline and compare the unmodified body."""
 from pathlib import Path
 import gzip
 import struct
 import sys
-from unittest.mock import patch
-
+from PIL import Image
 import combat_assets
 
 root,out=map(Path,sys.argv[1:])
 folder=root/'chars/G6_Naruto_Kid_1_Tail'
-with patch.object(combat_assets,'cloak_rules',return_value={}):
-    _,reference=combat_assets.fighter(folder,folder)
-actual=gzip.decompress((out/'p1.gz').read_bytes())
-# First word is a legacy height estimate including the optional aura.
-assert reference[4:80]==actual[4:80]
-total=sum(struct.unpack_from('>19I',actual,4))
-start=80+total*276
-
-def body(raw,j):
-    offset,w,h,x,y,_,flip=struct.unpack_from('>I6h',raw,80+276*j)
-    pixels=raw[start+offset:start+offset+4*w*h]
-    # Compare coordinates relative to the AIR axis, even if cropping differs.
-    return {(x+(w-1-k%w if flip else k%w),y+k//w):pixels[4*k:4*k+3]
-            for k in range(w*h) if pixels[4*k+3]==255}
-
-for j in range(total):
-    assert body(actual,j)==body(reference,j),j
-    header=80+276*j
-    assert actual[header+12:header+276]==reference[header+12:header+276]
-assert any(0<a<255 for a in actual[start+3::4])
-print(total,'frames retain original body, timing and collisions without aura')
+_,reference=combat_assets.fighter(folder,folder)
+assert reference==gzip.decompress((out/'p1.gz').read_bytes())
+counts=struct.unpack_from('>19I',reference,4)
+with gzip.open(out/'cloak.gz') as f:
+    timelines=[]
+    for count in counts:
+        n=struct.unpack('>I',f.read(4))[0]
+        assert n<=16 and (not count or n)
+        timelines.append([struct.unpack('>7i',f.read(28)) for _ in range(n)])
+    size=struct.unpack('>I',f.read(4))[0]
+    pixels=f.read()
+assert len(pixels)==size<=2000000
+assert [r[5] for r in timelines[0]]==[8]*12
+for seq in timelines:
+    for off,w,h,x,y,t,add in seq:
+        assert 0<=off and (off+w*h)*4<=size and 1<=t<=10000 and not add
+        im=Image.frombytes('RGBA',(w,h),pixels[4*off:4*(off+w*h)])
+        assert im.getbbox() and im.getchannel('A').getextrema()[0]==0
+        for r,g,b,a in im.get_flattened_data() if hasattr(im,"get_flattened_data") else im.getdata():
+            if a: assert r-g>32
+print(sum(counts),'unchanged body frames and',sum(map(len,timelines)),'independent chakra frames')

@@ -86,36 +86,52 @@ def cloak_rules(folder):
     return rules
 
 
-def cloak(sprite,layer,rule,source,x,y):
-    im,ax,ay=sprite
-    fx,u,v=source.sprite(layer[0])
-    _,dx,dy,sx,sy=rule
-    left=round(ax-x+dx+layer[1]-u*sx)
-    top=round(ay-y+dy+layer[2]-v*sy)
-    fx=fx.resize((round(fx.width*sx),round(fx.height*sy)),Image.Resampling.NEAREST)
-    ox,oy=max(0,-left),max(0,-top)
-    size=(ox+max(im.width,left+fx.width),oy+max(im.height,top+fx.height))
-    base=Image.new('RGBA',size)
-    base.paste(im,(ox,oy))
-    glow=Image.new('RGBA',size)
-    glow.paste(fx,(left+ox,top+oy),fx)
-    # Preserve the unmodified body. The renderer can skip all aura pixels.
-    combined=Image.composite(base,glow,base.getchannel('A'))
-    r,g,b,_=glow.split()
-    # Reserve 255 for opaque body pixels and discard near-black matte noise.
-    intensity=ImageChops.lighter(r,ImageChops.lighter(g,b))
-    mask=intensity.point(lambda v: 0 if v<=19 else min(v,254))
-    combined.putalpha(ImageChops.lighter(base.getchannel('A'),mask))
-    return combined,ax+ox,ay+oy
+def export_cloak(folder,clips,source,attacks,path):
+    # Keep the bound Explod on its own AIR clock, behind the untouched body.
+    rules=cloak_rules(folder)
+    data=bytearray()
+    header=bytearray()
+    cache={}
+    for action in (0,20,41,130,*attacks[:2],5000,5110,*attacks[2:]):
+        rule=rules.get(action%100000000,rules[0]) if action>=0 else None
+        frames=clips[rule[0]] if rule else []
+        assert len(frames)<=16
+        header.extend(struct.pack('>I',len(frames)))
+        for key,x,y,t,flip,*_ in frames:
+            _,dx,dy,sx,sy=rule
+            ident=(key,sx,sy,flip)
+            if ident not in cache:
+                im,u,v=source.sprite(key)
+                im=im.resize((round(im.width*sx),round(im.height*sy)),Image.Resampling.NEAREST)
+                # SFF additive art has a near-black matte. Recover coverage
+                # from red chroma instead of adding its entire RGB rectangle.
+                r,g,b,a=im.split()
+                red=ImageChops.subtract(r,g)
+                alpha=ImageChops.multiply(a,red.point(lambda c:max(0,min(255,2*(c-32)))))
+                im.putalpha(alpha)
+                bounds=alpha.getbbox()
+                if not bounds: raise ValueError(('empty cloak',key))
+                im=im.crop(bounds)
+                left=bounds[0]-round(u*sx)
+                if flip:
+                    im=im.transpose(Image.Transpose.FLIP_LEFT)
+                    left=-left-im.width
+                cache[ident]=(len(data)//4,*im.size,left,bounds[1]-round(v*sy))
+                data.extend(im.tobytes())
+            off,w,h,l,top=cache[ident]
+            header.extend(struct.pack('>7i',off,w,h,l+x+dx,top+y+dy,t if t>0 else 1,0))
+    assert len(data)<=2000000
+    path.write_bytes(gzip.compress(header+struct.pack('>I',len(data))+data,6,mtime=0))
 
 
-def fighter(folder,sprites):
+def fighter(folder,sprites,out=None):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
     select_form(folder.name,clips)
     movement,attacks=motion(sprites,clips)
-    rules=cloak_rules(folder) if folder.name=='G6_Naruto_Kid_1_Tail' else {}
+    if folder.name=='G6_Naruto_Kid_1_Tail' and out is not None:
+        export_cloak(folder,clips,s,attacks,out/'cloak.gz')
     cache={}
     pixels=bytearray()
     records=[]
@@ -130,20 +146,13 @@ def fighter(folder,sprites):
         frames=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
-                original=key
-                rule=rules.get(a%100000000)
-                if rules and a in (5000,5010,5110,5100): rule=rules[0]
-                layers=clips.get(rule[0]) if rule else None
-                if layers and key[0]>=0: key=(*key,a,len(frames))
                 if key[0]<0:
                     if key not in cache:
                         cache[key]=(len(pixels),1,1,0,0)
                         pixels.extend(bytes(4))
                 if key not in cache:
                     try:
-                        sprite=s.sprite(original)
-                        if layers: sprite=cloak(sprite,layers[len(frames)%len(layers)],rule,s,x,y)
-                        im,ax,ay=sprite
+                        im,ax,ay=s.sprite(key)
                     except (ValueError,KeyError,OSError,IndexError): continue
                     bounds=im.getbbox()
                     if not bounds: continue
@@ -250,7 +259,7 @@ if __name__=='__main__':
             im=combo.sprite((0,ord(ch)))[0]
             f.write(struct.pack('>I',im.width)+im.tobytes())
     for i,name in enumerate(slots[:134]):
-        try: movement,raw=fighter(root/'chars'/name,art/'chars'/name)
+        try: movement,raw=fighter(root/'chars'/name,art/'chars'/name,out)
         except Exception as e:
             print('FAIL',i,name,repr(e))
             continue

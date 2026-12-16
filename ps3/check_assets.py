@@ -70,11 +70,11 @@ for i in ids:
 print('29 stages, 134 portraits,',clips,'nonempty audio clips')
 with gzip.open(d/'sparks.gz') as fx:
     size,count=struct.unpack('>II',fx.read(8))
-    assert 0<size<=24000000 and 0<count<=1742
+    assert 0<size<=24000000 and 0<count<=3484
     seen=set()
     for _ in range(count):
         actor,k,target,x,y,facing,n=struct.unpack('>7i',fx.read(28))
-        assert actor in ids and 0<=k<13 and 1<=n<=16 and (actor,k) not in seen
+        assert actor in ids and 0<=k<26 and 1<=n<=16 and (actor,k) not in seen
         assert target in (0,1) and facing in (-1,1)
         seen.add((actor,k))
         for _ in range(n):
@@ -82,7 +82,9 @@ with gzip.open(d/'sparks.gz') as fx:
             assert 0<w<=384 and 0<h<=384 and t>0 and 0<=alpha<=256
             assert offset>=0 and (offset+w*h)*4<=size
     assert len(fx.read())==size
-    print(len(seen),'impact effects for',len({i for i,k in seen}),'fighters')
+    for base in (0,13):
+        events=[i for i,k in seen if base<=k<base+13]
+        print(len(events),"guard" if base else "hit","effects for",len(set(events)),"fighters")
 
 # Compare actual atlas pixels, since matching state numbers are common across forms.
 def pose(i,action):

@@ -29,6 +29,7 @@ int main(void) {
     held[0]=BACK;
     assert(step_fight(&m,0,OK,held)==1);
     assert(game.p[0].hp==990);
+    assert(game.p[1].fxAge==1 && game.p[1].fxMove==13);
     int t=game.time;
     step_fight(&m,START,0,held);
     assert(game.paused && game.time==t);

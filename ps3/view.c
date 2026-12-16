@@ -152,16 +152,16 @@ static void hud(void) {
 
 typedef struct { int off,w,h,x,y,time,add; } SparkFrame;
 typedef struct { int target,x,y,dir,n; SparkFrame frames[16]; } Spark;
-static Spark sparks[134][13];
+static Spark sparks[134][26];
 static Pixel sparkPixels[6000000];
 static int load_sparks(void) {
     gzFile f=gzopen(ROOT "sparks.gz","rb");
     unsigned size,count;
     if(!f) return 0;
-    int ok=read_all(f,&size,4) && size<=sizeof sparkPixels && read_all(f,&count,4) && count<=1742;
+    int ok=read_all(f,&size,4) && size<=sizeof sparkPixels && read_all(f,&count,4) && count<=3484;
     for(unsigned i=0;ok && i<count;i++) {
         unsigned id,k;
-        if(!read_all(f,&id,4)||id>=134||!read_all(f,&k,4)||k>=13) {ok=0;break;}
+        if(!read_all(f,&id,4)||id>=134||!read_all(f,&k,4)||k>=26) {ok=0;break;}
         Spark *s=&sparks[id][k];
         ok=read_all(f,s,20) && s->n>0 && s->n<=16 && read_all(f,s->frames,s->n*sizeof(SparkFrame));
         for(int j=0;ok && j<s->n;j++) {
@@ -174,7 +174,29 @@ static int load_sparks(void) {
     gzclose(f);
     return ok;
 }
+static struct { unsigned count; SparkFrame frames[16]; } cloak[ACTIONS];
+static Pixel cloakPixels[500000];
+static int load_cloak(void) {
+    gzFile f=gzopen(ROOT "cloak.gz","rb");
+    if(!f) return 0;
+    unsigned end=0,size=0;
+    int ok=1;
+    for(int i=0;i<ACTIONS && ok;i++) {
+        ok=read_all(f,&cloak[i].count,4) && cloak[i].count<=16;
+        for(unsigned j=0;ok && j<cloak[i].count;j++) {
+            SparkFrame *r=&cloak[i].frames[j];
+            ok=read_all(f,r,sizeof *r) && r->off>=0 && r->off<500000 &&
+                r->w>0 && r->w<=512 && r->h>0 && r->h<=512 && r->time>0 && r->time<=10000;
+            if(ok && (unsigned)(r->off+r->w*r->h)>end) end=r->off+r->w*r->h;
+        }
+    }
+    ok=ok && read_all(f,&size,4) && size==end*4 && size<=sizeof cloakPixels &&
+        read_all(f,cloakPixels,size);
+    gzclose(f);
+    return ok;
+}
 int init_view(void) {
+    if(!load_cloak()) return 0;
     if(!load_sparks()) return 0;
     if(!load_hud()) return 0;
     gzFile ui=gzopen(ROOT "ui.gz","rb");
@@ -434,7 +456,7 @@ static void camera(int reset,int stage,int shake) {
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
-static void draw_actor(Actor *p,int aura) {
+static void draw_actor(Actor *p) {
     Frame *r=p->frames+p->index;
     int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
     int left=project(p->x)+(p->dir>0?r->x:-r->x-r->w)*sx/1000;
@@ -456,16 +478,7 @@ static void draw_actor(Actor *p,int aura) {
             if(x0<0) x0=0;
             if(x1>W) x1=W;
             if(x0>=x1) continue;
-            if(p->fighter==1 && alpha<255) {
-                if(!aura) continue;
-                // Bound Kyubi Explods use additive AIR blending on transparent pixels.
-                for(int dy=y0;dy<y1;dy++) for(int dx=x0;dx<x1;dx++) {
-                    Pixel bg=screen[dy][dx];
-                    screen[dy][dx]=(clamp(((bg>>16)&255)+(c>>16),0,255)<<16) |
-                        (clamp(((bg>>8)&255)+((c>>8)&255),0,255)<<8) |
-                        clamp((bg&255)+(c&255),0,255);
-                }
-            } else if(alpha==255) {
+            if(alpha==255) {
                 for(int dy=y0;dy<y1;dy++)
                     for(int dx=x0;dx<x1;dx++) screen[dy][dx]=c;
             } else {
@@ -530,7 +543,22 @@ static void track(const Actor *p,int id,int age,int x,int y,int dir,int loop) {
 }
 static void fighter_layer(Actor *p,int aura) {
     if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
-    else draw_actor(p,aura);
+    else {
+        if(aura && p->fighter==1) {
+            const SparkFrame *seq=cloak[p->state].frames;
+            unsigned n=cloak[p->state].count;
+            int length=0;
+            for(unsigned i=0;i<n;i++) length+=seq[i].time;
+            if(length) {
+                int age=p->elapsed%length;
+                while(age>=seq->time) {age-=seq->time;seq++;}
+                int scale=p->motion.sx*zoom/1000;
+                int x=project(p->x)+(p->dir>0?seq->x:-seq->x-seq->w)*scale/1000;
+                paint_effect(seq,cloakPixels,p->dir,x,ground+(p->y*zoom+seq->y*scale)/1000,scale);
+            }
+        }
+        draw_actor(p);
+    }
 }
 static void cast_layer(Actor *p) {
     Flight *s=&p->shot;

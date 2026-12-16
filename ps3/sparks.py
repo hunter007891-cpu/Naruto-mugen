@@ -1,4 +1,4 @@
-"""Extract first literal hit Explod per attack, sharing identical sprite pixels."""
+"""Extract first literal hit and guard Explods per attack, sharing identical sprite pixels."""
 import gzip
 import re
 import struct
@@ -23,13 +23,16 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     air=max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size).read_text('latin1')
     parts=re.split(r'(?im)^\s*\[begin\s+action\s+(\d+)\s*\]',air)
     animations=dict(zip(parts[1::2],parts[2::2]))
-    for k,n in enumerate(actions):
+    for k,n in enumerate(actions*2):
         if not n: continue
         for ctrl in re.split(r'(?m)^\s*\[state\b',states[str(n)]):
             h=fields(ctrl)
-            if h.get('type')!='explod' or not re.search(r'trigger\d+\s*=\s*movehit\b',ctrl): continue
+            if h.get('type')!='explod': continue
+            event='moveguarded' if k>=13 else 'movehit'
+            triggers=[v.replace(' ','') for key,v in h.items() if re.fullmatch(r'trigger\d+',key)]
+            if not any(t in (event,event+'=1','movecontact','movecontact=1') for t in triggers): continue
             a=h.get('anim','')
-            if a not in animations or not 7000<=int(a)<7100: continue
+            if a not in animations or not (7000<=int(a)<7100 or a in ('6010','6016','11202')): continue
             try:
                 x,y=map(int,h.get('pos','0,0').split(','))
                 sx,sy=map(float,h.get('scale','1,1').split(','))
