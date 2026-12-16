@@ -1,3 +1,35 @@
+# Mugen Battle Clímax 0.19 | NMBC00019
+
+## Correções visuais
+
+✔️ **Mecha Naruto**. A borda inferior da imagem de repouso ficava quatro pixels abaixo do eixo AIR. Os seis quadros da caminhada ficavam a 3, 11, 11, 3, 11 e 11 pixels. O conversor ajusta apenas a origem vertical das imagens 20 e 21 para alinhar os pés ao repouso. Os seis quadros exportados da ação 20 agora terminam em 4. Mantive as durações, a velocidade e as caixas AIR, que já acompanhavam o piso. Veja Mecha.jpg e o vídeo perto de 20 s.
+
+✔️ **Naruto infantil de uma cauda**. A segunda casa mantém as poses transformadas. Retirei a composição de brilho sobre o corpo. As partículas externas ficam desligadas por padrão e podem ser reativadas em Opções → Aura Naruto 1 cauda. A quarta casa mantém o desenho de cauda vermelha original. O vídeo mostra as duas juntas perto de 43 s. O teste check_cloak.py comparou os 82 quadros da segunda casa com uma conversão sem nenhuma camada de aura. O corpo opaco coincidiu pixel a pixel em coordenadas AIR, incluindo espelhamento. A duração e as caixas coincidiram. O teste do menu também verificou a persistência da opção.
+
+✔️ **Orochimaru**. A troca de pose na 0.17 deixou a ação de repouso sem Clsn2. Recuperei as caixas da ação 310 para a mesma imagem 0,0 com os mesmos deslocamentos e orientação, sem copiar o ataque. A validação agora exige caixa corporal em cada quadro de repouso, caminhada, salto e defesa nas 134 entradas.
+
+## Combate e som
+
+Os testes nativos passaram nos 1.163 movimentos e nos 3.510 pares de limites espelhados. Acrescentei 3.168.832 comparações espelhadas entre 134 atacantes e 134 defensores, em quatro distâncias e quatro poses. Em 1.528.137 houve contato. Os dois lados concordaram em contato e dano. Um ataque fora de alcance deve errar. Esses números medem simetria em poses estáticas, sem afirmar que cada combinação tenha sido jogada no console.
+
+Para Kabuto e Kimimaro, resolvi as referências condicionais de impacto do banco original. O super 1500 de Kimimaro alterna entre S9,49 e S9,48 após o tick 45 do golpe no port. Para as outras 15 referências ausentes usei os sons comuns 5,0 e 6,0 de impacto e defesa, mantendo silêncios explícitos. Consulte hud19.log no ZIP. O pacote tem 3.459 clipes referenciados com áudio, deduplicados em 159 blocos PCM. Permanecem 59 disparos, 211 efeitos temporizados em 86 lutadores e 964 efeitos de impacto em 127.
+
+## Instalação e testes
+
+Reutilizei os arquivos do projeto, PSL1GHT, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, Xvfb, PulseAudio e FFmpeg. O instalador sem janela registrou sucesso e abortou ao encerrar. O verificador confirmou as 898 entradas, 896 arquivos idênticos e 50.513 bytes de metadados e alinhamento. Executei o EBOOT instalado pelo pacote.
+
+O vídeo em 720p dura 58,2 segundos e contém áudio, seleção, carregamento, luta e o contador do RPCS3 em legendas. Nas janelas de 19 a 27 e 43 a 56 segundos, 21 amostras deram mediana de 59,87 FPS e mínimo de 47,62 FPS. Os testes de câmera cobriram 10.440 amostras numéricas nas 29 arenas.
+
+Também abri as 29 arenas em Versus no RPCS3. A primeira passagem capturou uma transição preta no campo de treino e a seleção na última arena. Aumentei o intervalo de entrada, repeti ambas e confirmei as imagens das lutas. A galeria Arenas.jpg resume as capturas em maps19, com a correspondência de nomes em INDEX.txt.
+
+Em 1080p ampliado pelo RSX, Mecha Naruto contra Naruto infantil de uma cauda, 22 amostras sem captura contínua deram mediana de 52,88 FPS e mínimo de 41,85 FPS.
+
+🟡 A galeria mostra uma abertura por cenário. Não testa cada salto ou extremo de câmera em todas as duplas. Ainda há combos, transformações, sons e efeitos condicionais sem reprodução completa. A aura opcional acompanha os quadros do corpo. A validação no emulador foi com a configuração padrão.
+
+❌ Sem teste da 0.19 no PS3 físico. A versão confirmada pelo jogador no Super Slim foi a 0.17.
+
+---
+
 # Mugen Battle Clímax 0.18 | NMBC00018
 
 ✔️ O jogador confirmou o funcionamento da 0.17 no PS3 Super Slim. A 0.18 usa uma pasta nova no XMB para manter a instalação anterior disponível. O teste desta versão foi feito no RPCS3.
