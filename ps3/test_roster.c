@@ -34,6 +34,19 @@ static void decode(Actor *p,FILE *f) {
     unsigned data[sizeof(CastData)/4];
     for(size_t j=0;j<sizeof data/4;j++) data[j]=word(f,4);
     memcpy(&p->cast,data,sizeof data);
+    int n=0;
+    for(int j=0;j<8;j++) {
+        p->artFirst[j]=n;
+        p->artCount[j]=word(f,4);
+        assert((unsigned)p->artCount[j]<=24);
+        n+=p->artCount[j];
+    }
+    for(int j=0;j<n;j++) {
+        Frame *r=p->art+j;r->offset=word(f,4);
+        short v[136];
+        for(int x=0;x<136;x++) v[x]=word(f,2);
+        memcpy(&r->w,v,sizeof v);
+    }
 }
 static void reset(int dir,int gap) {
     for(int i=0;i<2;i++) {
@@ -83,7 +96,10 @@ static void pair_geometry(FILE *input) {
                         int damage=contact(a,b,&recoil),spent=a->spent;
                         if(spent) {
                             assert(a->fxMove==k+(pose==GUARD?13:0));
-                            if(pose==GUARD) assert(damage==chip(a->motion.hit[k].damage,a->motion.hit[k].chip));
+                            if(pose==GUARD) {
+                                int loss=chip(a->motion.hit[k].damage,a->motion.hit[k].chip);
+                                assert(damage==((k==4 || k==5) && loss>15?15:loss));
+                            }
                         }
                         a->spent=0;a->dir=-1;b->dir=1;b->x=-gap;
                         int mirrored=contact(a,b,&recoil);
@@ -133,6 +149,17 @@ int main(void) {
                 for(int t=0;t<190;t++)
                     update(&m,(int[]){t==0?FAST_LEFT:0,0},held);
                 assert(!a->summon && game.p[1].hp<10000);
+                for(int block=0;block<2;block++) {
+                    reset(d,170);
+                    int buttons[2]={0,block?BACK:0};
+                    for(int t=0;t<145;t++) {
+                        buttons[0]=t==0?DOWN:t==1?(d>0?LEFT:RIGHT):0;
+                        update(&m,(int[]){t==1?HELP:0,0},buttons);
+                    }
+                    int damage=10000-game.p[1].hp;
+                    fprintf(stderr,"Barrage %d d%d guard%d damage %d power %d\n",id,d,block,damage,a->power);
+                    assert(damage==(block?6:198) && a->power==(block?8500:6000));
+                }
             }
         }
         if(a->motion.script[1].warp) for(int d=-1;d<=1;d+=2) {
@@ -214,6 +241,7 @@ int main(void) {
             }
         }
         int powerHits[2]={0};
+        int maxDamage[2]={0};
         for(int kind=0;kind<2;kind++) if(a->count[SPECIAL+kind])
         for(int dir=-1;dir<=1;dir+=2) for(int gap=120;gap<=680;gap+=40) {
             reset(dir,gap);
@@ -221,8 +249,13 @@ int main(void) {
                 update(&m,(int[]){t?0:kind?NEXT:PREV,0},held);
                 if(!t) assert(a->state==SPECIAL+kind);
                 if(a->combo>powerHits[kind]) powerHits[kind]=a->combo;
+                int dealt=10000-game.p[1].hp;
+                if(dealt>maxDamage[kind]) maxDamage[kind]=dealt;
             }
         }
+        if(id==34) assert(maxDamage[1]==215);
+        if(id==115) assert(maxDamage[0]==82);
+        fprintf(stderr,"paid %d %d %d\n",id,maxDamage[0],maxDamage[1]);
         // Try alternative starters and mixed follow-ups for back attacks.
         for(int start=0;start<5 && !flipped;start++)
         for(int seq=0;seq<27 && !flipped;seq++)

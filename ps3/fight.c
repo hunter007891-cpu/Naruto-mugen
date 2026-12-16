@@ -54,6 +54,40 @@ static int load_cast(Actor *p,int id) {
     p->shot=(Flight){0};
     return ok;
 }
+static int entry_error(int id,int line,int detail) {
+    FILE *debug=fopen(ROOT "entry-error.txt","w");
+    if(debug) {fprintf(debug,"fighter %d line %d detail %d",id,line,detail);fclose(debug);}
+    return 0;
+}
+static int load_entries(Actor *p,int id) {
+    uint32_t entry[2];
+    FILE *f=fopen(ROOT "entries.bin","rb");
+    if(!f) return 0;
+    static Bytef compressed[1600000],raw[1600000];
+    int ok=!fseek(f,id*8,SEEK_SET) && fread(entry,1,8,f)==8 &&
+        entry[1]<=sizeof compressed && !fseek(f,entry[0],SEEK_SET) && fread(compressed,1,entry[1],f)==entry[1];
+    fclose(f);
+    uLongf size=sizeof raw;
+    if(!ok) return entry_error(id,__LINE__,entry[1]);
+    int status=uncompress(raw,&size,compressed,entry[1]);
+    if(status!=Z_OK || size<32) return entry_error(id,__LINE__,status);
+    memcpy(p->artCount,raw,32);
+    int n=0;
+    for(int i=0;i<8;i++) {
+        if((unsigned)p->artCount[i]>24) return entry_error(id,__LINE__,p->artCount[i]);
+        p->artFirst[i]=n;n+=p->artCount[i];
+    }
+    unsigned split=32+n*sizeof(Frame);
+    if(size<split || size-split>sizeof p->artPixels) return entry_error(id,__LINE__,size);
+    memcpy(p->art,raw+32,split-32);
+    memcpy(p->artPixels,raw+split,size-split);
+    for(int i=0;i<n;i++) {
+        Frame *r=p->art+i;
+        if(r->w<=0 || r->h<=0 || r->offset>size-split ||
+           r->w*r->h>(size-split-r->offset)/4 || (unsigned)r->na>16) return entry_error(id,__LINE__,i);
+    }
+    return 1;
+}
 static int load(Actor *p,int id) {
     char path[128];
     snprintf(path,sizeof path,ROOT "m%d.bin",id);
@@ -74,7 +108,7 @@ static int load(Actor *p,int id) {
     if(ok) ok=gzread(f,p->frames,n*sizeof(Frame))==n*sizeof(Frame);
     int len=ok?gzread(f,p->pixels,sizeof p->pixels):0;
     gzclose(f);
-    if(len<=0) return 0;
+    if(len<=0 || !load_entries(p,id)) return 0;
     snprintf(path,sizeof path,ROOT "a%d.gz",id);
     f=gzopen(path,"rb");
     if(!f) return 0;
@@ -131,7 +165,7 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
-    p->summon=p->inputTime=p->turn=0;
+    p->barrage=p->summon=p->inputTime=p->turn=0;
     p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
@@ -178,7 +212,7 @@ static void choreography(Actor *p,int k) {
     }
     if(k==5 && p->fighter==9 && t>=32) p->vx=t<42?p->dir*80000:0;
     if(k==4 && p->fighter==115 && t>=35)
-        p->vx=p->spent?0:p->dir*(t>=39?48000:8000);
+        p->vx=p->spent?0:p->dir*(t>=39?24000:6000);
     if(chidori(p) && t>=71) {
         p->vx=!p->spent && (t<=72 || p->frames[p->index].na) && t<=150?p->dir*(p->shortDash?24000:40000):0;
         return;
@@ -238,6 +272,7 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->subX%=1000;
         if(!p->y && !p->vy) p->vx=(int64_t)p->vx*p->motion.friction/1000;
     }
+    if(p->barrage) return;
     if(p->summon && p->summon<35) {
         if(p->state==HURT) p->summon=0;
         else return;
@@ -295,6 +330,10 @@ static void advance(Actor *p,int key,int held,int dir) {
         if(strike(p,k)) return;
     }
     if(!p->y && !p->vy) {
+        if((key&L3) && p->fighter<=1 && !p->summon && p->power>=3000 && p->artCount[2]) {
+            action(p,IDLE);p->power-=500;p->barrage=1;p->cue=1;
+            return;
+        }
         if((key&FAST_LEFT) && p->fighter<=1 && !p->summon && p->power>=1000) {
             action(p,IDLE);p->power-=1000;p->summon=1;
             return;
@@ -372,6 +411,8 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
             q->vy=a->lift;q->stun=a->stun;
             p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
             p->comboTicks=100;
+            if(a->cost && a->damage>210) return 210;
+            if(a->cost && a->damage>0 && a->damage<38) return 38;
             return a->damage;
         }
     }
@@ -407,7 +448,10 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 *recoil=-p->dir*(q->state==GUARD?p->motion.impact[k].guard:p->motion.impact[k].ground);
                 p->fxAge=1;p->fxMove=k+(p->blocked?13:0);p->fxDir=p->dir;
                 p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
-                if(p->blocked) return chip(p->motion.hit[k].damage,p->motion.hit[k].chip);
+                if(p->blocked) {
+                    int loss=chip(p->motion.hit[k].damage,p->motion.hit[k].chip);
+                    return (k==4 || k==5) && loss>15?15:loss;
+                }
                 if(q->y<0) {
                     *recoil=-p->dir*p->motion.reaction[k].airX;
                     q->vy=p->motion.reaction[k].airY;
@@ -429,6 +473,12 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if((k==4 || k==5) && p->motion.cost[k-4]>0 && damage>0 && damage<80) {
                     int bonus=chidori(p)?12:(damage+5)/6;
                     damage+=bonus>80-damage?80-damage:bonus;
+                }
+                if(k==4 && p->fighter==115) return 82;
+                if((k==4 || k==5) && p->motion.cost[k-4]>0 && damage>0) {
+                    int cap=k==5?215:135;
+                    if(damage>cap) damage=cap;
+                    if(!p->motion.mask[k] && damage<45 && !chidori(p)) damage=45;
                 }
                 return damage;
             }
@@ -543,6 +593,7 @@ static int command(Actor *p,int key,int held,int facing) {
     if(!p->turn || !(key&(OK|RANDOM|HELP))) return key;
     int back=p->turn<0;
     p->turn=p->inputTime=0;
+    if(back && (key&HELP) && p->fighter<=1) return L3;
     if(back && (key&RANDOM) && p->fighter<=1) return FAST_LEFT;
     if(key&OK) return PREV|(back?R3:0);
     return key&HELP?NEXT:FAST_RIGHT;
@@ -595,6 +646,39 @@ static int helpers(Actor *p,Actor *q) {
         }
     }
     return damage;
+}
+// The launcher must connect with a hurtbox before either fighter leaves the ground.
+static int barrage(Actor *p,Actor *q,int *push) {
+    if(!p->barrage) return 0;
+    int t=p->barrage++;
+    if(p->state==HURT || p->state==KO) {p->barrage=0;return 0;}
+    if(t<60) {
+        int idx=art_index(p,2,t-1);
+        if(idx<0) {p->barrage=0;return 0;}
+        Frame *a=p->art+idx,*b=q->frames+q->index;
+        for(int i=0;i<a->na;i++) for(int j=0;j<b->nh;j++) {
+            Rect r=world(p,a->attack[i]),h=world(q,b->hurt[j]);
+            if(r.l>h.r || r.r<h.l || r.t>h.b || r.b<h.t) continue;
+            if(q->state==GUARD) {p->barrage=0;return 6;}
+            p->power-=2500;p->barrage=61;
+            p->vy=-20000;q->vy=-22000;q->stun=55;
+            p->combo=1;p->comboTicks=100;p->cue=2;game.shake=4;
+            *push=0;
+            return 36;
+        }
+    } else if(t>=61) {
+        if(q->state!=HURT || t>=104) {p->barrage=0;return 0;}
+        if(t==69 || t==77 || t==85 || t==93) {
+            q->stun=18;q->vy=t==93?20000:-5200;
+            p->vy=t==93?9000:-4200;
+            p->combo++;p->comboTicks=100;p->cue=5;game.shake=5;
+            p->fxAge=1;p->fxMove=1;p->fxDir=p->dir;
+            p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
+            *push=t==93?p->dir*24000:0;
+            return t==93?66:32;
+        }
+    }
+    return 0;
 }
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {game.delay--;return -1;}
@@ -650,6 +734,7 @@ static int update(Menu *m,int *key,int *held) {
     damage[1]=contact(p,p+1,recoil+1);
     for(int i=0;i<2;i++) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
     for(int i=0;i<2;i++) damage[i]+=helpers(p+1-i,p+i);
+    for(int i=0;i<2;i++) damage[i]+=barrage(p+1-i,p+i,recoil+i);
     int timeup=game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
@@ -675,8 +760,32 @@ int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     game.p[0].cue=game.p[1].cue=0;
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
     if(game.finished && (k1&(START|OK))) {begin_fight(m,game.second);return -1;}
-    if(!game.over && ((k1|k2)&START)) game.paused^=1;
-    if(game.paused) return -1;
+    if(!game.over && ((k1|k2)&START)) {
+        game.paused=!game.paused;
+        game.pauseOwner=game.pauseSide=!!(k2&START);
+        game.guide=game.pauseRow=0;
+        game.pending[0]=game.pending[1]=0;
+        return -1;
+    }
+    if(game.paused) {
+        int key=game.pauseOwner?k2:k1;
+        if(key&(LEFT|RIGHT)) game.pauseSide^=1;
+        if(key&BACK) {
+            if(game.guide) game.guide=0;
+            else game.paused=0;
+        } else if(game.guide) {
+            if(key&OK) game.guide=0;
+        } else if(key&UP) game.pauseRow=(game.pauseRow+3)%4;
+        else if(key&DOWN) game.pauseRow=(game.pauseRow+1)%4;
+        else if(key&OK) {
+            if(!game.pauseRow) game.paused=0;
+            else if(game.pauseRow==1) game.guide=1;
+            else if(game.pauseRow==2 && begin_fight(m,game.second)) return -1;
+            else {m->screen=HOME;game.paused=0;return 2;}
+        }
+        return -1;
+    }
+
     game.pending[0]|=k1;game.pending[1]|=k2;
     // At most four ticks after a stall. Never advance during pause or loading.
     if(micros>66666) micros=66666;

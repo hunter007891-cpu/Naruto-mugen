@@ -147,7 +147,7 @@ static void hud(void) {
         announce(1,game.endTick);
         if(game.endTick) label(-1,420,WHITE,"%d  -  %d",game.wins[0],game.wins[1]);
     }
-    else if(game.paused) label(-1,345,WHITE,"PAUSA");
+    else if(game.paused) return;
     else if(game.delay) announce(0,INTRO_TICKS-game.delay);
 }
 
@@ -461,13 +461,12 @@ static void camera(int reset,int stage,int shake) {
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
 }
-static void draw_actor(Actor *p,int xPos,int yPos,int dir,int index) {
-    Frame *r=p->frames+index;
+static void draw_frame(Actor *p,int xPos,int yPos,int dir,Frame *r,const Pixel *atlas) {
     int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
     int left=project(xPos)+(dir>0?r->x:-r->x-r->w)*sx/1000;
     int top=ground+(yPos*zoom+r->y*sy)/1000;
     if(left>=W || top>=H || left+r->w*sx/1000<=0 || top+r->h*sy/1000<=0) return;
-    const Pixel *pixels=p->pixels+r->offset/4;
+    const Pixel *pixels=atlas+r->offset/4;
     int mirror=(dir<0)^r->flip;
     for(int y=0;y<r->h;y++) {
         int y0=top+y*sy/1000,y1=top+(y+1)*sy/1000;
@@ -546,7 +545,46 @@ static void track(const Actor *p,int id,int age,int x,int y,int dir,int loop) {
         return;
     }
 }
+static void draw_actor(Actor *p,int x,int y,int dir,int index) {
+    draw_frame(p,x,y,dir,p->frames+index,p->pixels);
+}
+static int play_art(Actor *p,int k,int age,int x,int y,int dir) {
+    int idx=art_index(p,k,age);
+    if(idx<0) return 0;
+    draw_frame(p,x,y,dir,p->art+idx,p->artPixels);
+    return 1;
+}
+static int staging(Actor *p) {
+    int t=INTRO_TICKS-game.delay;
+    if(game.delay && t<56) {
+        if(p->artCount[0]) {
+            int duration=0;
+            for(int i=0;i<p->artCount[0];i++) duration+=p->art[i].time;
+            return play_art(p,0,t*duration/56,p->x,0,p->dir);
+        }
+        if(p->motion.attack[0]==3430) {
+            draw_actor(p,p->x,(t-56)*3,p->dir,p->first[KO]);
+            return 1;
+        }
+    }
+    if(p->summon>0 && p->summon<35)
+        return play_art(p,7,p->summon-1,p->x,0,p->dir);
+    if(!p->barrage) return 0;
+    t=p->barrage-61;
+    if(t<0) return play_art(p,2,p->barrage-1,p->x,p->y,p->dir);
+    Actor *q=game.p+(p==game.p);
+    for(int i=0;i<3;i++) {
+        int age=t-8*i;
+        if(age<0 || age>=19) continue;
+        int dir=i==1?-p->dir:p->dir;
+        int x=q->x-dir*96;
+        play_art(p,4+i,40+age,x,q->y+56,dir);
+        if(age<6 || age>=14) play_art(p,1,age<6?age:age-14,x,q->y,dir);
+    }
+    return play_art(p,3,t<26?t:t-26,p->x,p->y,p->dir);
+}
 static void fighter_layer(Actor *p,int aura) {
+    if(staging(p)) return;
     if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
     else {
         if(aura && p->fighter==1) {
@@ -564,6 +602,8 @@ static void fighter_layer(Actor *p,int aura) {
         }
         if(p->summon>=35) for(int i=0;i<3;i++) if(!p->clone[i].done)
             draw_actor(p,p->clone[i].x,0,p->clone[i].dir,p->clone[i].index);
+        if(p->summon>=35 && p->summon<50) for(int i=0;i<3;i++)
+            play_art(p,1,p->summon-35,p->clone[i].x,0,p->clone[i].dir);
         draw_actor(p,p->x,p->y,p->dir,p->index);
     }
 }
@@ -581,6 +621,42 @@ static void cast_layer(Actor *p) {
     if(s->casting) track(p,16,s->casting-1,p->x,p->y,p->dir,0);
     if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
     if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);
+}
+static void pause_panel(const Menu *m) {
+    const char *items[]={"Continuar","Guia de golpes","Reiniciar batalha","Menu principal"};
+    int side=game.pauseSide;
+    Actor *a=game.p+side;
+    for(int y=180;y<666;y++) for(int x=228;x<1052;x++)
+        screen[y][x]=blend(screen[y][x],INK,224);
+    layer(a->portrait,246,185,240,138,0,240);
+    layer(a->name,534,226,292,14,0,292);
+    label(534,262,GOLD,"<  P%d   %s  >",side+1,game.guide?"GUIA":"PAUSA");
+    if(!game.guide) {
+        for(int i=0;i<4;i++) {
+            int y=340+i*62;
+            if(i==game.pauseRow) box(310,y-6,660,42,0x451321);
+            label(-1,y,i==game.pauseRow?GOLD:WHITE,"%s",items[i]);
+        }
+    } else {
+        const char *keys[]={"X","Circulo","Quadrado","Triangulo","L1","R1","L2","R2"};
+        const unsigned char *map=m->cfg.map[side];
+        int y=321;
+        label(260,y,WHITE,"Defesa: %s    Chakra: %s",keys[map[1]],keys[map[7]]);
+        label(260,y+=34,WHITE,"Misture %s e %s ao acertar",keys[map[0]],keys[map[2]]);
+        if(a->count[EXTRA1] || a->count[EXTRA2])
+            label(260,y+=34,WHITE,"%s%s%s",a->count[EXTRA1]?keys[map[3]]:"",
+                  a->count[EXTRA2]?"   Baixo + ":"",a->count[EXTRA2]?keys[map[3]]:"");
+        if(a->count[SPECIAL]) label(260,y+=34,WHITE,"Especial  Baixo, frente + %s  %d",keys[map[0]],a->motion.cost[0]);
+        if(a->count[SUPER]) label(260,y+=34,WHITE,"Super     Baixo, frente + %s  %d",keys[map[3]],a->motion.cost[1]);
+        if(a->cast.state) label(260,y+=34,WHITE,"Disparo   Baixo, frente + %s  %d",keys[map[2]],a->cast.cost);
+        if(a->fighter<2) {
+            label(260,y+=34,AQUA,"Clones    Baixo, tras + %s  1000",keys[map[2]]);
+            label(260,y+=34,AQUA,"Barrage   Baixo, tras + %s  3000",keys[map[3]]);
+        }
+        if(a->fighter>=11 && a->fighter<=21 && a->motion.attack[4]==1000)
+            label(260,y+=34,AQUA,"Chidori curto   Baixo, tras + %s",keys[map[0]]);
+    }
+    label(-1,612,GOLD,"< > Trocar lutador     START Continuar");
 }
 static void battle(const Menu *m) {
     int changed=cached!=20+m->stage;
@@ -614,6 +690,7 @@ static void battle(const Menu *m) {
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
     hud();
+    if(game.paused) pause_panel(m);
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
     screen=(Pixel (*)[W])dst;

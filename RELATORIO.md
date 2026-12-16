@@ -1,3 +1,33 @@
+# Mugen Battle Clímax 0.22 | NMBC00022
+
+## Alterações
+
+✔️ Start pausa a simulação e abre quatro ações. O guia começa no lado do controle que pausou, lê os slots de ataque e custos do personagem ativo e respeita o remapeamento. Esquerda e direita alternam entre os dois lutadores. A tela usa os retratos e nomes do HUD, a fonte do port e o realce das opções. Reiniciar restaura ambos os times e zera o placar. Testei a pausa do P2 e a troca de guia em simulação e a pausa do P1, os dois guias e o reinício no RPCS3.
+
+✔️ A rolagem da Chōchō passou de 48 para 24 unidades por ciclo no avanço principal. O acerto a 800 unidades passou de 9 para 82 de dano. O super 3200 da Tenten passou de 400 para 215. Os testes usam Madara parado como referência. Especiais e supers corporais pagos têm teto de 135 e 215 por impacto. Golpes pagos de impacto único sem máscara recebem piso de 45, com exceção do Chidori. Disparos pagos com dano positivo ficam entre 38 e 210. São ajustes do port e ainda é necessário comparar o dano total de sequências entre adversários diferentes.
+
+✔️ Ashura agora usa o conjunto de sprites 13000 para repouso, caminhada, salto e defesa, mantendo a roupa dos ataques. O Triângulo e o Baixo + Triângulo usam as poses 310 e 425 no lugar das poses repetidas. Esses dois comandos mantêm as regras dos estados 300 e 400. A mudança não implementa a transformação completa.
+
+🟡 Nas duas primeiras seleções de Naruto, baixo, trás e Triângulo ativa uma adaptação do Uzumaki Barrage de Supers.cns. O golpe de abertura usa as caixas da ação 3100. A continuação usa 3103 e os auxiliares 3111 a 3113. O primeiro impacto lança os dois lutadores, depois três clones entram em sequência. Os próximos impactos usam tempos fixos após a confirmação inicial. Não há simulação independente das caixas de cada clone nessa continuação. Os testes nos dois sentidos registraram 198 de dano e custo de 3000 ao acertar, 6 de dano e custo de 500 na defesa. Os clones independentes ganharam preparação da ação 1100 quando disponível e fumaça 1150. A IA deles continua simplificada.
+
+🟡 O conversor reuniu 120 sequências de entrada com vários quadros e quatro poses únicas para Rock, Darui, Hanzō e Kaguya. A exibição ajusta a duração para 56 ciclos. Nas dez seleções sem sequência extra, o código usa descida com a pose 3465 quando o ataque base é 3430 e repouso nos outros casos. Faltam as condições de entrada específicas de cada confronto, vozes e efeitos de várias ações. O banco compactado usa um índice por seleção e descompacta apenas os recursos dos dois lutadores ativos. O primeiro teste falhou ao ler o banco porque faltava posicionar a leitura no deslocamento do personagem. Corrigi e reinstalei o pacote antes da captura final.
+
+## Validação
+
+✔️ Reutilizei os arquivos originais já extraídos e as instalações de PSL1GHT, zlib, Pillow, RPCS3 0.0.44-20769, firmware 4.93, OpenGL, PulseAudio, Xvfb e FFmpeg. Reconverti Ashura e gerei entries.bin. O ZIP traz o diretório release para compilar com bash ps3/build.sh --reuse seguindo ps3/README.md. O instalador reconheceu o título NMBC00022. O aviso de 50.766 bytes corresponde ao alinhamento e metadados. O verificador comparou os 900 arquivos instalados com os da build e confirmou todos.
+
+✔️ Testes de 29 arenas, 10.440 posições de câmera, 3.168.832 comparações de poses e 1.163 slots de ação. As rotas mistas conectaram dos dois lados em 131 seleções contra Madara. Kabuto, Chōmei e Gedō Mazō continuam sem confirmação nessas duas rotas. Os resultados por seleção estão em VARIANTES.md. Para reproduzir os testes a partir da raiz do ZIP, execute os comandos abaixo.
+
+    bash ps3/check.sh
+    python3 ps3/check_roster.py release/USRDIR >result22.txt 2>mixed22.txt
+    python3 ps3/mixed.py mixed22.txt <slots >VARIANTES.md
+
+✔️ O vídeo tem 105 segundos em 720p com 102 leituras positivas do contador do RPCS3. A mediana foi 59,57 FPS e o mínimo foi 19,60 na inicialização. O vídeo mostra o guia, o reinício e três treinos.
+
+❌ A revisão do vídeo revelou que a ação 425 do Ashura substitui o corpo durante Baixo + Triângulo. É preciso separar o efeito Gudodama do lutador. Ainda faltam validação física, efeitos e scripts completos.
+
+---
+
 # Mugen Battle Clímax 0.21 | NMBC00021
 
 ## Apresentação e controles

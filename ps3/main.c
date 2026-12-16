@@ -43,7 +43,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.21 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.22 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -131,7 +131,7 @@ int main(void) {
                 }
             }
         } else if(m.screen==FIGHT) {
-            int shoulders=PREV|NEXT|FAST_LEFT|FAST_RIGHT;
+            int shoulders=L3|R3|PREV|NEXT|FAST_LEFT|FAST_RIGHT;
             k1&=~shoulders;k2&=~shoulders;
             int held[2]={pads[0]&15,pads[1]&15};
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;

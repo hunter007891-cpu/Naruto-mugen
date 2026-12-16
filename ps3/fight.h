@@ -21,7 +21,7 @@ typedef struct {
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
-    int inputTime,forward,turn,depth,shortDash,summon;
+    int barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done;} clone[3];
     int warpLock,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
@@ -29,11 +29,15 @@ typedef struct {
     CastData cast;
     Flight shot;
     uint32_t atlas[900000];
+    int artCount[8],artFirst[8];
+    Frame art[192];
+    uint32_t artPixels[375000];
 } Actor;
 typedef struct {
     Actor p[2];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int wins[2],finished,ticks,pending[2],fraction;
+    int pauseOwner,pauseSide,pauseRow,guide;
     int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
 } Fight;
 extern Fight game;
@@ -41,3 +45,11 @@ int begin_fight(Menu *m,int second);
 int step_fight(Menu *m,int k1,int k2,int *held);
 int timed_fight(Menu *,int,int,int *,unsigned);
 int photo(const char *,unsigned *,int,int);
+static inline int art_index(const Actor *p,int track,int t) {
+    int i=p->artFirst[track],n=p->artCount[track];
+    for(int j=0;j<n;j++) {
+        t-=p->art[i+j].time;
+        if(t<0) return i+j;
+    }
+    return -1;
+}

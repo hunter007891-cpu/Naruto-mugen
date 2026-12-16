@@ -129,6 +129,11 @@ def fighter(folder,sprites,out=None):
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
     select_form(folder.name,clips)
+    if folder.name=="Ashura_Otsutsuki":
+        for base in (0,20,21,41,130):
+            if clips.get(13000+base): clips[base]=clips[13000+base]
+        clips[300]=clips[310]
+        clips[400]=clips[425]
     movement,attacks=motion(sprites,clips)
     if folder.name=='G6_Naruto_Kid_1_Tail' and out is not None:
         export_cloak(folder,clips,s,attacks,out/'cloak.gz')
