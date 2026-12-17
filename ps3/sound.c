@@ -9,16 +9,18 @@
 static audioPortConfig port;
 static u32 number;
 static int enabled,idx,track=-1,playing=-1;
-static FILE *streams[3];
+#define STB_VORBIS_NO_PUSHDATA_API
+#include "stb_vorbis.c"
+static stb_vorbis *stream;
 static short effects[3][65536];
-static unsigned char samples[4096];
+static short samples[4096];
 static short linear[256];
 static unsigned length[3],pos,next,available;
 static int load_music(int i) {
     char path[120];
-    snprintf(path,sizeof path,ROOT "music%d.pcm",i);
-    streams[i]=fopen(path,"rb");
-    return streams[i]!=NULL;
+    snprintf(path,sizeof path,ROOT "music%d.ogg",i);
+    stream=stb_vorbis_open_filename(path,NULL,NULL);
+    return stream!=NULL;
 }
 void sound_end(void) {
     if(enabled) {
@@ -27,10 +29,8 @@ void sound_end(void) {
         audioQuit();
         enabled=0;
     }
-    for(int i=0;i<3;i++) if(streams[i]) {
-        fclose(streams[i]);
-        streams[i]=NULL;
-    }
+    if(stream) stb_vorbis_close(stream);
+    stream=NULL;track=-1;
 }
 int sound_init(void) {
     for(int i=0;i<256;i++) {
@@ -46,7 +46,7 @@ int sound_init(void) {
         length[i]=fread(effects[i],sizeof(short),65536,f);
         fclose(f);
     }
-    if(!load_music(0)||!load_music(1)||!load_music(2)||audioInit()) return 0;
+    if(audioInit()) return 0;
     audioPortParam param={0};
     param.numChannels=AUDIO_PORT_2CH;
     param.numBlocks=AUDIO_BLOCK_32;
@@ -60,17 +60,23 @@ int sound_init(void) {
 }
 void sound_update(const Menu *m,int effect) {
     if(!enabled) return;
-    int bg=m->screen==FIGHT?2:m->screen==PICK || m->screen==STAGE || m->screen==READY;
+    int bg=m->screen==FIGHT?3+m->stage:m->screen==PICK || m->screen==STAGE || m->screen==READY;
     if(bg!=track) {
         track=bg;
-        rewind(streams[track]);
+        if(stream) stb_vorbis_close(stream);
+        if(!load_music(track) && track>=3) load_music(2);
         available=next=0;
     }
-    static unsigned cursor[2],clip[2];
+    static unsigned cursor[2],clip[2],event[2],offset[2];
     if(m->screen==FIGHT) {
         playing=-1;
         for(int i=0;i<2;i++) {
-            if(game.delay==INTRO_TICKS) cursor[i]=24000;
+            if(game.delay==INTRO_TICKS) {cursor[i]=24000;event[i]=0;}
+            if(game.p[i].event) {
+                event[i]=game.p[i].event;
+                offset[i]=0;
+                game.p[i].event=0;
+            }
             if(game.p[i].cue) {
                 clip[i]=game.p[i].cue-1;
                 cursor[i]=0;
@@ -87,13 +93,19 @@ void sound_update(const Menu *m,int effect) {
         for(int i=0;i<256;i++) {
             if(next>=available) {
                 next=0;
-                available=2*fread(samples,1,4096,streams[track]);
-                if(!available) {rewind(streams[track]);samples[0]=255;available=2;}
+                available=stream?2*stb_vorbis_get_samples_short_interleaved(stream,1,samples,4096):0;
+                if(!available) {if(stream) stb_vorbis_seek_start(stream);samples[0]=0;available=2;}
             }
-            float value=linear[samples[next++/2]]*v[MUSIC];
+            float value=samples[next++/2]*v[MUSIC];
             if(playing>=0 && pos<length[playing]) value+=effects[playing][pos++]*v[EFFECT];
             if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
                 Actor *a=game.p+side;
+                if(event[side]) {
+                    unsigned k=event[side]-1;
+                    if(offset[side]/4<a->eventLength[k])
+                        value+=linear[a->samples[k][offset[side]++/4]]*v[EFFECT];
+                    else event[side]=0;
+                }
                 unsigned j=clip[side];
                 if(cursor[side]/3<a->length[j])
                     value+=a->clips[j][cursor[side]++/3]*v[EFFECT];

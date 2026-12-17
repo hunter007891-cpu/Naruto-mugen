@@ -1,11 +1,11 @@
-# Golpes da versão 0.25
+# Golpes da versão 0.26
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Nas duas primeiras casas, ↓↙← + Triângulo usa o Barrage (3000) e ↓↙← + Quadrado chama clones (1000). Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|
-| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17501 (1000) | 18100 (2500) | 10 | — |
-| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17501 (1000) | 18100 (2500) | 10 | — |
+| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1050 (500) | — | 10 | — |
+| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17050 (1000) | 18100 (2500) | 10 | — |
 | G6_Naruto | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3100 (2500) |
 | naruto_1_cola | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3800 (2500) |
 | G6_Naruto_4_Tails | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
@@ -16,7 +16,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Naruto_The_Last | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1100 (500) | 3200 (3000) | 10 | — |
 | Naruto Nanadaime | 200 → 210 → 220 ⇒ 230 | 210 | 220 | 230 | 1100 (1000) | 1600 (2000) | 10 | — |
 | G6_Sasuke_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
-| G6_Sasuke_Kid_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
+| G6_Sasuke_Kid_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17000 (1000) | 17400 (1000) | 10 | — |
 | G6_Sasuke_Hebi | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Hebi_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Hebi_BC | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |

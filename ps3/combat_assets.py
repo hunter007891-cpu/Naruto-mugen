@@ -55,14 +55,14 @@ def select_form(name,clips):
         idle=clips[1][0]
         body=next(f[6] for f in clips[310] if f[:3]==idle[:3] and f[4]==idle[4] and f[6])
         clips[0]=[(*idle[:5],[],body)]
-    base={'G6_Naruto_Kid_1_Tail':15000,'G6_Sasuke_Kid_CS2':15000,
+    base={'G6_Minato_Jonin':15000,'G6_Naruto_Kid_1_Tail':15000,'G6_Sasuke_Kid_CS2':15000,
           'G6_Sasuke_Hebi_CS2':15000,'G6_Naruto_4_Tails':11000,
           'G6_Naruto_KCM2':11000,'Ashura_Otsutsuki':13000}.get(name)
     if base:
         for n in (0,20,21,41,130,1000,1110):
             variant=clips.get((15000 if base==11000 else base)+n)
             if variant: clips[{1000:5000,1110:5110}.get(n,n)]=variant
-        for n in (200,210,220,230,300,310,320,400,410,415,420,600,610,620):
+        for n in (200,210,215,220,230,300,310,320,400,410,415,420,600,610,620):
             aliases={'G6_Naruto_4_Tails':{220:400},'G6_Naruto_KCM2':{310:320},
                      'G6_Sasuke_Kid_CS2':{420:410,620:610},'G6_Sasuke_Hebi_CS2':{220:420}}
             variant=clips.get(base+aliases.get(name,{}).get(n,n),[])
@@ -139,6 +139,31 @@ def fighter(folder,sprites,out=None):
     # Keep motion selection above this conversion so state 215 remains selectable.
 
     movement,attacks=motion(sprites,clips)
+    # Bind the hand helper to the actor, keeping its own Clsn1 and the
+    # fighter's Clsn2. Its axis is in local coordinates, before mirroring.
+    composite={}
+    if folder.name in ('G6_Naruto_Kid','G6_Naruto_Kid_1_Tail'):
+        base=17000 if folder.name.endswith('Tail') else 1000
+        orb=336 if base==17000 else 338
+        pose=clips[base+1][0]
+        ball=clips[orb][0]
+        actor,ax,ay=s.sprite(pose[0])
+        fx,bx,by=s.sprite(ball[0])
+        size=48 if base==17000 else 26
+        fx=fx.resize((size,size),Image.Resampling.LANCZOS)
+        fx.putalpha(fx.convert("RGB").convert("L"))
+        bx=by=size//2
+        dx,dy=8,-30
+        l,t=min(-ax,dx-bx),min(-ay,dy-by)
+        r,b=max(actor.width-ax,dx-bx+fx.width),max(actor.height-ay,dy-by+fx.height)
+        im=Image.new('RGBA',(r-l,b-t))
+        im.alpha_composite(actor,(-ax-l,-ay-t))
+        im.alpha_composite(fx,(dx-bx-l,dy-by-t))
+        key=(990000,0)
+        composite[key]=(im,-l,-t)
+        boxes=[[x+dx,y+dy,u+dx,v+dy] for x,y,u,v in ball[5]]
+        clips[base+50]=clips[base]+[(key,0,0,24,False,boxes,pose[6])]
+
     # Chomei has a low AIR strike alongside the high 3420. Both use HitDef 3430.
     if folder.name=="G6_Chomei": attacks[1]=3430
     if folder.name in ('Ashura_Otsutsuki','Kabuto'):
@@ -172,7 +197,7 @@ def fighter(folder,sprites,out=None):
                         pixels.extend(bytes(4))
                 if key not in cache:
                     try:
-                        im,ax,ay=s.sprite(key)
+                        im,ax,ay=composite[key] if key in composite else s.sprite(key)
                     except (ValueError,KeyError,OSError,IndexError): continue
                     bounds=im.getbbox()
                     if not bounds: continue
@@ -199,7 +224,7 @@ def fighter(folder,sprites,out=None):
             if frames: break
         if not records and not frames: raise ValueError('no idle')
         if len(counts)>=8 and a!=-1 and (len(frames)!=len(clips[a]) or not any(struct.unpack_from('>h',f,16)[0] for f in frames)):
-            print('skipped incomplete move',folder.name,a)
+            print('skipped incomplete move',folder.name,a,len(frames),len(clips[a]))
             frames=[]
             meta=list(struct.unpack('>357i',movement))
             k=len(counts)-6

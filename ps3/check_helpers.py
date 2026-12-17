@@ -10,7 +10,7 @@ bank=(root/'entries.bin').read_bytes()
 for slot,state,delay,length in [(63,5,5,5),(119,9,6,9)]:
     off,size=struct.unpack_from('>II',bank,slot*8)
     helper=zlib.decompress(bank[off:off+size])
-    counts=struct.unpack_from('>8I',helper)
+    counts=struct.unpack_from('>10I',helper)
     assert counts[7]==length
     main=gzip.decompress((root/f'p{slot}.gz').read_bytes())
     actions=struct.unpack_from('>19I',main,4)
@@ -24,7 +24,7 @@ for slot,state,delay,length in [(63,5,5,5),(119,9,6,9)]:
         if j<2:
             time+=t
             continue
-        fx=32+(sum(counts[:7])+j-2)*276
+        fx=40+(sum(counts[:7])+j-2)*276
         assert struct.unpack_from('>h',helper,fx+12)[0]==t
         assert struct.unpack_from('>h',helper,fx+16)[0]==na
     assert time==delay

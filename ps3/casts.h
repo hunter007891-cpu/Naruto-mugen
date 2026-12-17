@@ -9,6 +9,6 @@ typedef struct {
     int bytes;
 } CastData;
 typedef struct {
-    int casting,age,dir,x,y,active,burst,bx,by;
+    int casting,age,dir,x,y,active,burst,bx,by,hits,wait;
 } Flight;
 _Static_assert(sizeof(CastData)==13524,"cast file format");

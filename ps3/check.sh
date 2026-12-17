@@ -8,3 +8,5 @@ gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined ps3/menu.c ps3/test_menu
 "$tmp/test_menu" "$tmp/menu.cfg"
 gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/fight.c ps3/test_fight.c -lz -o "$tmp/fight"
 "$tmp/fight"
+gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_flow.c -lz -o "$tmp/flow"
+"$tmp/flow"

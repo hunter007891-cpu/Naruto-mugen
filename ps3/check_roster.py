@@ -17,9 +17,9 @@ def actor(i):
     count=sum(struct.unpack_from('>19I',raw,4))
     off,size=struct.unpack_from(">II",entries,i*8)
     art=zlib.decompress(entries[off:off+size])
-    n=sum(struct.unpack_from(">8I",art))
-    assert len(art)-32-276*n<=1500000
-    return (d/f'm{i}.bin').read_bytes()+raw[:80+276*count]+casts[13524*i:13524*(i+1)]+art[:32+276*n]
+    n=sum(struct.unpack_from(">10I",art))
+    assert len(art)-40-276*n<=1500000
+    return (d/f'm{i}.bin').read_bytes()+raw[:80+276*count]+casts[13524*i:13524*(i+1)]+art[:40+276*n]
 with tempfile.TemporaryDirectory() as tmp:
     exe=Path(tmp)/'roster'
     subprocess.run(['gcc','-O2','-std=c11','-fsanitize=undefined',src/'test_roster.c',src/'menu.c','-lz','-o',exe],check=True)

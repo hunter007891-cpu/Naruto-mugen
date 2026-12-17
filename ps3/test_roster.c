@@ -35,7 +35,7 @@ static void decode(Actor *p,FILE *f) {
     for(size_t j=0;j<sizeof data/4;j++) data[j]=word(f,4);
     memcpy(&p->cast,data,sizeof data);
     int n=0;
-    for(int j=0;j<8;j++) {
+    for(int j=0;j<10;j++) {
         p->artFirst[j]=n;
         p->artCount[j]=word(f,4);
         assert((unsigned)p->artCount[j]<=24);
@@ -315,9 +315,14 @@ int main(void) {
                 for(int t=0;t<320;t++) {
                     update(&m,(int[]){t?0:FAST_RIGHT,0},held);
                     if(!t) assert(a->shot.casting && a->power==9000-a->cast.cost);
-                    if(a->combo) {assert(a->combo==1);connected=1;}
+                    if(a->combo) {
+                        assert(a->combo==1 || (id==86 && a->combo<=3));
+                        if(id==78) assert(a->shot.hits==1);
+                        connected=1;
+                    }
                 }
             }
+            if(id==86) assert(connected);
             shots+=connected;
         }
         if(a->cast.state) {

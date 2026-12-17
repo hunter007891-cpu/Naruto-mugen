@@ -1,0 +1,44 @@
+#include "fight.c"
+#include <assert.h>
+int main(void) {
+    Menu m={.screen=FIGHT,.mode=VERSUS,.filled={1,1}};
+    defaults(&m.cfg);
+    game.second=1;
+    Actor *a=game.p,*b=a+1;
+    int held[]={0,BACK};
+    for(int i=0;i<2;i++) {
+        Actor *p=a+i;
+        p->hp=p->trail=3000;p->x=400+80*i;p->dir=i?-1:1;
+        p->motion.sx=p->motion.sy=4000;
+        p->frames[0]=(Frame){.time=120,.nh=1,.hurt={{-12,-48,12,0}}};
+        p->frames[1]=(Frame){.time=12,.na=1,.attack={{10,-40,25,-15}}};
+        for(int j=0;j<ACTIONS;j++) p->count[j]=1;
+        p->first[LIGHT]=p->first[SPECIAL]=1;
+        p->motion.hit[0].damage=50;
+    }
+    for(int i=1;i<=5;i++) {
+        action(a,IDLE);
+        step_fight(&m,OK,0,held);
+        if(i<5) assert(b->state==GUARD && b->guards==i);
+        game.hitstop=0;
+    }
+    assert(b->state==HURT && b->stun==90);
+    for(int i=1;i<90;i++) {
+        step_fight(&m,0,0,held);
+        assert(b->state==HURT);
+    }
+    step_fight(&m,0,0,held);
+    assert(b->state==GUARD);
+    a->power=1000;a->motion.cost[0]=500;
+    action(a,LIGHT);a->spent=1;game.hitstop=2;
+    held[0]=DOWN;step_fight(&m,0,0,held);
+    held[0]=RIGHT;step_fight(&m,OK,0,held);
+    held[0]=0;step_fight(&m,0,0,held);
+    assert(a->state==SPECIAL && a->power==500);
+    game.hitstop=0;action(a,LIGHT);a->spent=1;
+    action(b,HURT);b->vy=-20000;b->stun=5;
+    a->motion.jump=-32000;
+    step_fight(&m,UP,0,held);
+    assert(a->state==JUMP && a->vy<0 && b->stun>=22);
+    puts("5 blocks, 90 stun ticks, hitstop cancel and jump pursuit OK");
+}

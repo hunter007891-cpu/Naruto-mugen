@@ -1,3 +1,40 @@
+# Mugen Battle Clímax 0.26 | NMBC00026
+
+## ✔️ Entrega e testes
+
+O [pacote](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-26/BattleClimax-0.26.pkg) instala uma versão separada da 0.25. A [gravação](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-26/Combate.mp4) de 80,2 s mostra a abertura, o menu, a escolha de personagens, a tela VS, a luta de treino, o guia e o Barrage com clones. Aos 68 s, os clones aparecem junto ao oponente no ar.
+
+Reutilizei PSL1GHT, ps3toolchain, zlib, stb, FFmpeg, PulseAudio, Xvfb e RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL. Extraí do arquivo do jogo os MP3 dos cenários. O build incorpora o decodificador stb_vorbis da revisão já usada para stb_image. A conversão de vozes requer Python 3.11 ou 3.12 com audioop. O [ZIP](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-26/Fonte-0.26.zip) contém release com os recursos convertidos. Consulte ps3/README.md para compilar com --reuse.
+
+O instalador sem interface registrou sucesso e abortou durante o encerramento no fixed_typemap. O aviso de 52.987 bytes foi conferido com check_install.py. Esse valor corresponde aos metadados e alinhamento do pacote. São 933 entradas, 931 arquivos comparados por SHA-256 e executável SELF validado separadamente. Iniciei o EBOOT instalado no disco virtual. O registro de inicialização confirmou 1280 × 720.
+
+A janela do emulador forneceu 79 amostras positivas, com mediana de 59,92 FPS e mínimo de 4,59 na inicialização. Entre 33 e 79 segundos, incluindo pausa e reinício, 45 amostras ficaram entre 53,38 e 60,41 FPS, mediana 60. O vídeo foi capturado a 30 quadros por segundo com áudio AAC, média de −22,1 dB e pico de −4,7 dB na captura. Estes dados não medem o Super Slim físico.
+
+## ✔️ Combate
+
+- O teste test_flow.c confirma quebra após cinco impactos defendidos, recuperação após 90 ticks, cancelamento em especial durante a pausa de impacto e salto para perseguir um lançamento. A velocidade padrão corresponde a 60 ticks por segundo. Pausas de impacto e outras velocidades alteram o tempo real.
+- O conversor usa o corpo do Naruto infantil e a caixa AIR do helper do Rasengan. A esfera foi redimensionada e posicionada na mão. No teste com distância inicial de 800, o dano foi 98 na forma normal e 118 com uma cauda nos dois sentidos. O normal perdeu o Odama da transformação. O Barrage continua separado e encadeia o gancho com os clones.
+- Sasuke criança com marca usa o estado 17000 e AIR 17050 no Chidori negro. Minato jounin usa as variantes 15000 disponíveis e a preparação 17300. Minato jounin e Hokage se deslocam após acertar a kunai sem defesa.
+- Os projéteis usam 70% da velocidade anterior, ou 50% no caso do Kakashi adulto da casa 28. O corte de Mifune atravessa o alvo com um acerto. A bola de fogo do Itachi Edo pode acertar três vezes com intervalo de sete ticks. O deslocamento do Orochimaru foi reduzido em 25% e a animação de ataque avança em três de cada quatro ticks.
+
+## 🟡 Cobertura e adaptações
+
+A verificação nativa processou 134 seleções, 1.162 espaços de golpes e 3.502 pares de limites de contato espelhados. As 3.158.112 comparações de poses entre duplas verificam simetria, sem reproduzir toda a lógica CNS. Os 59 lançadores acertaram em ambas as direções em pelo menos uma distância contra Madara. Há 51 seleções com especial direto, 41 com super direto e 22 com os dois. Consulte [golpes](GOLPES.md), [combos](COMBOS.md) e [variantes](VARIANTES.md).
+
+O banco adicional contém corrida para 121 seleções e carga para 116. Os controles usam duplo toque para correr, R2 para carregar e R2 com Triângulo para transformar sete formas base ao custo de 3000. A troca lê os recursos em disco, conserva vida e posição e pode causar uma pausa. Os tempos e o custo são ajustes do port.
+
+As entradas agora duram 120 ticks antes do anúncio. Há sons de entrada para 132 seleções, usando PlaySnd ou um trecho do grupo 0 como alternativa. Isso inclui efeitos e falas que podem estar fora de contexto. Faltam entradas de Orochimaru da guerra e Mecha Naruto. Há 27 entradas com indicação EnvShake convertida em tremida curta, sons de salto para os 134, lançamento para 59 e impacto adicional para 47. A música é lida em blocos mono de 24 kHz. As 29 faixas vieram dos campos bgmusic dos DEF, com trechos de até 90 segundos em repetição para caber no limite por arquivo do GitHub.
+
+A largura do panorama cresceu cerca de 40%, ou 67% no Ninja World Tournament. O cenário é esticado horizontalmente. Kurama Chakra Mode teve escala reduzida em 20%. As medidas são aproximações. O YouTube devolveu HTTP 403 na tentativa de acessar a playlist.
+
+Em outra execução no RPCS3, selecionei Naruto criança contra Sasuke criança e confirmei a [transformação](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-26/Transformacao.png) com R2 + Triângulo. A barra caiu do nível 9 para o 6.
+
+## ❌ Pendências
+
+Ainda faltam a revisão visual completa das formas e dos golpes de cada lutador, incluindo Naruto adolescente, Tobi Serious Mode, marionetes, invocações temporárias, Susanoo defensivo, puxões de Pain e Sasuke, auras e demais efeitos condicionais. Faltam finalizações cinematográficas, transições de super, tela de vitória com falas, tutorial inicial, animações de cenário e a seleção Solo, Duo e Team no formato solicitado. Os nomes no guia, variantes, golpes de fogo, cortes contínuos, equilíbrio de dano, controle aéreo e sons ainda têm cobertura parcial. A versão 0.26 precisa de teste no PS3 físico.
+
+## Histórico da versão anterior
+
 # Mugen Battle Clímax 0.25 | NMBC00025
 
 ## Menus e controles

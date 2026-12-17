@@ -35,6 +35,7 @@ def export(folder,meta):
     air=max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size)
     additive=set()
     clips=actions(air,include_empty=True,additive=additive)
+    if folder.name=='G6_Minato_Jonin': clips[1300]=clips[17300]
     sff=SFF(max(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     cmd=re.sub(';[^\n]*','',next(folder.glob('*.[cC][mM][dD]')).read_text('latin1').lower())
     data=bytearray()

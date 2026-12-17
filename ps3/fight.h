@@ -2,8 +2,15 @@
 #include "casts.h"
 #include "menu.h"
 static const int barrage_hit[4]={22,45,70,96};
-enum {INTRO_TICKS=76, TIMER_TICKS=9};
+enum {INTRO_TICKS=196, TIMER_TICKS=9};
 enum {IDLE,WALK,JUMP,GUARD,LIGHT,HEAVY,HURT,KO,EXTRA1,EXTRA2,SPECIAL,SUPER,B1,B2,C1,C2,AIR1,AIR2,AIR3,ACTIONS};
+static inline int next_form(int fighter) {
+    switch(fighter) {
+        case 0: case 2: case 11: case 13: case 29: case 47: return fighter+1;
+        case 53: return 55;
+        default: return -1;
+    }
+}
 static inline int move_index(int state) {
     if(state==LIGHT || state==HEAVY) return state-LIGHT;
     return state>=EXTRA1 && state<ACTIONS?state-EXTRA1+2:-1;
@@ -22,7 +29,7 @@ typedef struct {
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
-    int launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
+    int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
     int warpLock,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
@@ -30,9 +37,11 @@ typedef struct {
     CastData cast;
     Flight shot;
     uint32_t atlas[900000];
-    int artCount[8],artFirst[8];
-    Frame art[192];
+    int artCount[10],artFirst[10];
+    Frame art[240];
     uint32_t artPixels[375000];
+    unsigned eventLength[4],introShake;
+    unsigned char samples[4][18000];
 } Actor;
 typedef struct {
     Actor p[2];

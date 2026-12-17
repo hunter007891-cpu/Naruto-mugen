@@ -5,6 +5,7 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
+static int bound_position(int v,int min,int max);
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
     int edge=640+game.stage.left+(side>0?game.stage.width:0);
@@ -13,7 +14,7 @@ static int wall(int side) {
     return edge<1280+game.stage.maxX?edge:1280+game.stage.maxX;
 }
 static int chidori(const Actor *p) {
-    return p->state==SPECIAL && p->fighter>=11 && p->fighter<=21 && p->motion.attack[4]==1000;
+    return p->state==SPECIAL && p->fighter>=11 && p->fighter<=21 && (p->motion.attack[4]==1000 || p->motion.attack[4]==17000);
 }
 _Static_assert(sizeof(game.p[0].motion)==357*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
@@ -70,16 +71,16 @@ static int load_entries(Actor *p,int id) {
     uLongf size=sizeof raw;
     if(!ok) return entry_error(id,__LINE__,entry[1]);
     int status=uncompress(raw,&size,compressed,entry[1]);
-    if(status!=Z_OK || size<32) return entry_error(id,__LINE__,status);
-    memcpy(p->artCount,raw,32);
+    if(status!=Z_OK || size<40) return entry_error(id,__LINE__,status);
+    memcpy(p->artCount,raw,40);
     int n=0;
-    for(int i=0;i<8;i++) {
+    for(int i=0;i<10;i++) {
         if((unsigned)p->artCount[i]>24) return entry_error(id,__LINE__,p->artCount[i]);
         p->artFirst[i]=n;n+=p->artCount[i];
     }
-    unsigned split=32+n*sizeof(Frame);
+    unsigned split=40+n*sizeof(Frame);
     if(size<split || size-split>sizeof p->artPixels) return entry_error(id,__LINE__,size);
-    memcpy(p->art,raw+32,split-32);
+    memcpy(p->art,raw+40,split-40);
     memcpy(p->artPixels,raw+split,size-split);
     for(int i=0;i<n;i++) {
         Frame *r=p->art+i;
@@ -142,7 +143,7 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
-    p->warped=p->bufferTime=p->blocked=p->buffered=0;
+    p->cancel=p->warped=p->bufferTime=p->blocked=p->buffered=0;
     p->shortDash=p->launchWait=0;
     if(move_index(state)<0) p->depth=0;
     int k=move_index(state);
@@ -165,13 +166,49 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
+    FILE *events=fopen(ROOT "events.bin","rb");
+    if(!events) return 0;
+    unsigned entry[9];
+    ok=!fseek(events,m->picks[i][slot]*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
+    for(int j=0;ok && j<4;j++) {
+        unsigned n=p->eventLength[j]=entry[j*2+1];
+        ok=n<=sizeof p->samples[j] && !fseek(events,134*sizeof entry+entry[j*2],SEEK_SET)
+            && fread(p->samples[j],1,n,events)==n;
+    }
+    fclose(events);
+    if(!ok) return 0;
+    p->introShake=entry[8];
+    p->dash=p->charging=p->tap=p->tapTime=0;
+    p->guards=p->guardTime=p->event=0;
     p->barrage=p->summon=p->inputTime=p->turn=0;
     p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
+    if(p->fighter==132) {
+        p->motion.sx=p->motion.sx*4/5;p->motion.sy=p->motion.sy*4/5;
+        p->motion.front=p->motion.front*4/5;p->motion.rear=p->motion.rear*4/5;
+        p->motion.height=p->motion.height*4/5;
+    }
     if(m->mode==TRAINING) p->power=9000;
     action(p,IDLE);
     return 1;
+}
+// Keep the selection intact so the next round starts in the selected form.
+static int transform(Menu *m,int side) {
+    Actor *a=game.p+side;
+    if(a->power<3000 || a->state>WALK || a->y || a->vy || a->shot.active ||
+       a->shot.casting || a->summon || a->barrage || a->freeze) return 0;
+    int form=next_form(a->fighter);
+    if(form<0) return 0;
+    int slot=a->slot,original=m->picks[side][slot];
+    int hp=a->hp,trail=a->trail,power=a->power,x=a->x,dir=a->dir;
+    m->picks[side][slot]=form;
+    int ok=enter(m,side,slot);
+    m->picks[side][slot]=original;
+    if(!ok && !enter(m,side,slot)) {m->screen=HOME;return 0;}
+    a->x=x;a->dir=dir;a->hp=hp;a->trail=trail;a->power=power-(ok?3000:0);
+    if(ok) {a->event=1;game.shake=6;}
+    return ok;
 }
 int begin_fight(Menu *m,int second) {
     char path[128];
@@ -179,6 +216,12 @@ int begin_fight(Menu *m,int second) {
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
     int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
+    if(!ok) {fclose(f);return 0;}
+    int extra=game.stage.width/(m->stage==28?3:5);
+    game.stage.left-=extra;
+    game.stage.width+=2*extra;
+    game.stage.minX-=extra;
+    game.stage.maxX+=extra;
     game.floor=game.stage.floor;
     game.ticks=game.fraction=game.pending[0]=game.pending[1]=0;
     if(game.stage.width<=0||game.stage.height<=0||game.stage.maxZoom<=0) ok=0;
@@ -207,14 +250,14 @@ static void choreography(Actor *p,int k) {
         p->x=other->x;p->subX=0;p->warped=1;
     }
     if(k==4 && p->fighter==70 && t>=71 && t<=281) p->vx=p->dir*80000;
-    if(k==4 && p->fighter<=1 && p->motion.attack[k]==17501 && t==44) {
-        p->x=other->x-p->dir*(p->motion.front+other->motion.front);
-        p->subX=0;
+    if(k==4 && p->fighter<=1 && (p->motion.attack[k]==1050 || p->motion.attack[k]==17050)) {
+        p->vx=p->frames[p->index].na && !p->spent?p->dir*34000:0;
+        return;
     }
     if(k==5 && p->fighter==9 && t>=32) p->vx=t<42?p->dir*80000:0;
     if(k==4 && p->fighter==115 && t>=35)
         p->vx=p->spent?0:p->dir*(t>=39?24000:6000);
-    if(chidori(p) && t>=71) {
+    if(chidori(p) && (t>=71 || p->frames[p->index].na)) {
         p->vx=!p->spent && (t<=72 || p->frames[p->index].na) && t<=150?p->dir*(p->shortDash?24000:40000):0;
         return;
     }
@@ -258,6 +301,9 @@ static int strike(Actor *p,int k) {
     return 1;
 }
 static void advance(Actor *p,int key,int held,int dir) {
+    p->charging=0;
+    if(p->tapTime && !--p->tapTime) p->tap=0;
+    if(p->dash) p->dash--;
     if(p->warpLock) p->warpLock--;
     if(p->flash) p->flash--;
     else if(p->trail>p->hp) p->trail-=5;
@@ -289,6 +335,25 @@ static void advance(Actor *p,int key,int held,int dir) {
     int a=p->state;
     int current=move_index(a);
     if(current>=0) {
+        Actor *other=p==game.p?game.p+1:game.p;
+        key|=p->cancel;p->cancel=0;
+        if(p->spent && !p->blocked && p->depth<4 && current!=4 && current!=5) {
+            if((key&UP) && !p->y && other->state==HURT && (other->vy<0 || other->y<0)) {
+                action(p,JUMP);p->vy=p->motion.jump;p->event=2;
+                if(other->stun<other->elapsed+22) other->stun=other->elapsed+22;
+                return;
+            }
+            if(!p->y && (key&(PREV|NEXT)) && strike(p,key&NEXT?5:4)) {
+                p->depth++;
+                if(chidori(p) && (key&R3)) p->shortDash=1;
+                return;
+            }
+            if(!p->y && (((key&FAST_RIGHT) && p->cast.state && !p->shot.active && p->power>=p->cast.cost)
+                || ((key&L3) && p->fighter<=1 && !p->summon && p->power>=3000 && p->artCount[2]))) {
+                action(p,IDLE);current=-1;
+            }
+        }
+        if(current<0) goto free_input;
         queue_button(p,key);
         if(p->spent && p->buffered) {
             int edge=p->motion.script[current].link[p->buffered-1];
@@ -296,6 +361,9 @@ static void advance(Actor *p,int key,int held,int dir) {
             // Add mixed grounded follow-ups after a confirmed hit.
             if(current<2 && !p->blocked && !p->y && p->buffered==2-current && p->depth<2)
                 edge=2-current;
+            // Grounded launch routes use only attacks present in the current DEF.
+            if(!edge && !p->blocked && !p->y && current<2 && p->buffered==3 &&
+               p->count[EXTRA1] && p->depth<2) edge=3;
             if(edge && p->depth<4 && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) {
                 p->depth++;
                 return;
@@ -313,7 +381,8 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->vx=0;
         p->age=p->frames[p->index].time;
     }
-    if(++p->age>=p->frames[p->index].time) {
+    int slow=(p->fighter==45 || p->fighter==65) && current>=0 && p->elapsed%4==0;
+    if(!slow && ++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
             if(current==4 && p->fighter==115 && p->elapsed<126 && !p->spent)
@@ -330,6 +399,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     }
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
+free_input:
     p->dir=dir;
     if(p->y<0 && (key&(OK|RANDOM|HELP))) {
         // Fuu has distinct aerial starters on B and C.
@@ -347,7 +417,7 @@ static void advance(Actor *p,int key,int held,int dir) {
         }
         if(p->cast.state && !p->shot.active && p->power>=p->cast.cost &&
            (key&FAST_RIGHT)) {
-            action(p,IDLE);p->vx=0;p->power-=p->cast.cost;p->shot.casting=1;
+            action(p,IDLE);p->vx=0;p->power-=p->cast.cost;p->shot.casting=1;p->event=3;
             return;
         }
         int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
@@ -356,19 +426,29 @@ static void advance(Actor *p,int key,int held,int dir) {
             return;
         }
         if(held&FAST_LEFT) {
+            p->charging=1;
             p->power+=p->motion.charge?p->motion.charge:10;
             if(p->power>9000) p->power=9000;
             if(p->state!=IDLE) action(p,IDLE);
             return;
         }
     }
-    if(!p->y && key&UP) p->vy=p->motion.jump;
+    if(!p->y && key&UP) {p->vy=p->motion.jump;p->event=2;}
     int dx=!!(held&RIGHT)-!!(held&LEFT);
     int state=p->y||p->vy?JUMP:held&BACK?GUARD:dx?WALK:IDLE;
-    if(state==WALK) p->dir=dx;
+    if(state==WALK) {
+        p->dir=dx;
+        if(p->artCount[8] && (key&(dx>0?RIGHT:LEFT))) {
+            if(p->tap==dx && p->tapTime) {p->dash=10;p->tapTime=p->tap=0;}
+            else {p->tap=dx;p->tapTime=12;}
+        }
+    } else p->dash=0;
     if(state!=p->state) action(p,state);
     if(state!=GUARD && dx) {
-        p->subX+=dx*(state==WALK || dx==dir?p->motion.forward:p->motion.back);
+        int speed=state==WALK || dx==dir?p->motion.forward:p->motion.back;
+        if(p->dash) speed=26000;
+        if(p->fighter==45 || p->fighter==65) speed=speed*3/4;
+        p->subX+=dx*(!p->dash && speed>18000?18000:speed);
         p->x+=p->subX/1000;
         p->subX%=1000;
     }
@@ -384,13 +464,16 @@ static void fly(Actor *p) {
     if(s->burst && ++s->burst>120) s->burst=0;
     if(s->active) {
         s->age++;
-        s->x+=s->dir*a->vx;s->y+=a->vy;
+        if(s->wait) s->wait--;
+        int rate=p->fighter==27?5:7;
+        if(p->fighter==86 && s->hits) rate=1;
+        s->x+=s->dir*a->vx*rate/10;s->y+=a->vy*rate/10;
         if(s->age>=500 || s->x<wall(-1)*1000 || s->x>wall(1)*1000 || s->y>0) s->active=0;
     }
     if(!s->casting) return;
     if(p->state==HURT || p->state==KO) {s->casting=0;return;}
     if(s->casting==a->spawn) {
-        s->active=1;s->age=0;s->dir=p->dir;
+        s->active=1;s->hits=s->wait=s->age=0;s->dir=p->dir;
         s->x=(p->x+s->dir*a->x)*1000;s->y=(p->y+a->y)*1000;
     }
     if(++s->casting>a->duration) s->casting=0;
@@ -403,7 +486,7 @@ static int chip(int damage,int authored) {
 static int projectile_contact(Actor *p,Actor *q,int *recoil) {
     Flight *s=&p->shot;
     CastData *a=&p->cast;
-    if(!s->active) return 0;
+    if(!s->active || s->wait) return 0;
     Frame *target=q->frames+q->index;
     for(int i=0;i<a->n;i++) {
         int *box=a->box[i],x=s->x/1000,y=s->y/1000;
@@ -411,13 +494,28 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
         for(int j=0;j<target->nh;j++) {
             Rect h=world(q,target->hurt[j]);
             if(l>h.r || r<h.l || y+box[1]>h.b || y+box[3]<h.t) continue;
-            s->active=0;s->burst=1;s->bx=x;s->by=y;
+            int fire=p->fighter==86 && a->state==1100;
+            int slash=p->fighter==78 && a->state==3000;
+            s->hits++;
+            if(slash) s->wait=501;
+            else if(fire && s->hits<3) s->wait=7;
+            else s->active=0;
+            s->burst=1;s->bx=x;s->by=y;
+            if(p->eventLength[3]) p->event=4;
             *recoil=-s->dir*a->push;
             if(q->freeze<a->freeze) q->freeze=a->freeze;
             if(q->state==GUARD) return chip(a->damage,a->chip);
+            if((p->fighter==53 || p->fighter==54) && a->helper==1352 && p->state!=HURT && p->state!=KO) {
+                int gap=p->motion.front+q->motion.front;
+                p->x=bound_position(q->x+s->dir*gap,wall(-1)+p->motion.rear,wall(1)-p->motion.rear);
+                p->subX=p->vx=0;p->warped=1;p->dir=p->x<q->x?1:-1;
+                *recoil=0;
+            }
             q->vy=a->lift;q->stun=a->stun;
+            if(fire && s->active) {q->vy=0;*recoil=0;}
             p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
             p->comboTicks=100;
+            if(fire) return (a->damage>180?180:a->damage)/3+6;
             if(a->cost && a->damage>210) return 210;
             if(a->cost && a->damage>0 && a->damage<38) return 38;
             return a->damage;
@@ -487,6 +585,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                     int bonus=chidori(p)?12:(damage+5)/6;
                     damage+=bonus>80-damage?80-damage:bonus;
                 }
+                if(k==4 && p->fighter<=1 && (p->motion.attack[k]==1050 || p->motion.attack[k]==17050)) return p->fighter?118:98;
                 if(k==4 && p->fighter==115) return 82;
                 if((k==4 || k==5) && p->motion.cost[k-4]>0 && damage>0) {
                     int cap=k==5?215:135;
@@ -738,7 +837,15 @@ static int barrage(Actor *p,Actor *q,int *push) {
     return 0;
 }
 static int update(Menu *m,int *key,int *held) {
-    if(game.delay) {game.delay--;return -1;}
+    if(game.delay) {
+        if(game.shake) game.shake--;
+        for(int i=0;i<2;i++) if(game.delay==INTRO_TICKS-4-72*i) {
+            game.p[i].event=1;
+            if(game.p[i].introShake) game.shake=6;
+        }
+        game.delay--;
+        return -1;
+    }
     for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
@@ -748,7 +855,12 @@ static int update(Menu *m,int *key,int *held) {
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
             Actor *a=game.p+i;
-            if(a->spent) queue_button(a,key[i]);
+            if(a->spent) {
+                int d=a->x<game.p[1-i].x?1:-1;
+                int input=command(a,key[i],held[i],d);
+                a->cancel|=input&(PREV|NEXT|FAST_RIGHT|UP|L3|R3);
+                queue_button(a,input);
+            }
             if(a->steps) {
                 int move=a->shift/a->steps;
                 a->x=bound_position(a->x+move,wall(-1)+width(a,-1),wall(1)-width(a,1));
@@ -781,6 +893,7 @@ static int update(Menu *m,int *key,int *held) {
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }
+        if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
         advance(p+i,command(p+i,k,h,d),h,d);
     }
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
@@ -795,10 +908,17 @@ static int update(Menu *m,int *key,int *held) {
     int timeup=game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
+        if(a->guardTime && !--a->guardTime) a->guards=0;
         if(damage[i] || recoil[i]) {
             a->hp-=damage[i];a->flash=8;
 
-            if(a->state!=GUARD) action(a,HURT);
+            if(a->state==GUARD) {
+                a->guardTime=180;
+                if(++a->guards>=5) {
+                    a->guardTime=a->guards=a->freeze=0;
+                    action(a,HURT);a->stun=90;game.shake=8;
+                }
+            } else action(a,HURT);
             a->vx=recoil[i];
             a->subX=0;
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;

@@ -148,7 +148,7 @@ static void hud(void) {
         if(game.endTick) label(-1,420,WHITE,"%d  -  %d",game.wins[0],game.wins[1]);
     }
     else if(game.paused) return;
-    else if(game.delay) announce(0,INTRO_TICKS-game.delay);
+    else if(game.delay && game.delay<=76) announce(0,76-game.delay);
 }
 
 typedef struct { int off,w,h,x,y,time,add; } SparkFrame;
@@ -622,7 +622,8 @@ static int play_art(Actor *p,int k,int age,int x,int y,int dir) {
 }
 static int staging(Actor *p) {
     int t=INTRO_TICKS-game.delay;
-    if(game.delay && t<56) {
+    if(game.delay && t<120) {
+        t=t*56/120;
         if(p->fighter==133) {
             if(t>=26) draw_actor(p,p->x,0,p->dir,p->first[IDLE]);
             if(t>=20 && t<44) play_art(p,0,(t-20)/4,p->x+240*p->dir,120,-p->dir);
@@ -695,6 +696,11 @@ static void draw_helper(Actor *p) {
 }
 static void fighter_layer(Actor *p,int aura) {
     if(staging(p)) return;
+    if((p->charging && p->state==IDLE) || (p->dash && p->state==WALK)) {
+        int k=p->charging?9:8,duration=0;
+        for(int j=0;j<p->artCount[k];j++) duration+=p->art[p->artFirst[k]+j].time;
+        if(duration && play_art(p,k,p->elapsed%duration,p->x,p->y,p->dir)) return;
+    }
     if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
     else {
         if(aura && p->fighter==1) {
@@ -765,14 +771,14 @@ static void pause_panel(const Menu *m) {
         button(767,y,map[low?2:0]);label(814,y,ink,"+");button(865,y,map[low?0:2]);
         if(a->count[EXTRA1]) guide_move(y+=38,"Ataque extra",0,map[3],0);
         if(a->count[EXTRA2]) guide_move(y+=38,"Ataque baixo",2,map[3],0);
-        if(a->count[SPECIAL]) guide_move(y+=38,"Especial",front,map[0],a->motion.cost[0]);
-        if(a->count[SUPER]) guide_move(y+=38,"Super",front,map[3],a->motion.cost[1]);
-        if(a->cast.state) guide_move(y+=38,"Disparo",front,map[2],a->cast.cost);
+        if(a->count[SPECIAL]) guide_move(y+=38,a->fighter<2?"Rasengan":a->fighter==12?"Chidori negro":a->fighter==11?"Chidori":"Especial",front,map[0],a->motion.cost[0]);
+        if(a->count[SUPER]) guide_move(y+=38,a->fighter==1?"Odama":a->fighter==11?"Shishi Rendan":"Super",front,map[3],a->motion.cost[1]);
+        if(a->cast.state) guide_move(y+=38,a->fighter==53 || a->fighter==54?"Hiraishin":a->fighter==86?"Gokakyu":"Disparo",front,map[2],a->cast.cost);
         if(a->fighter<2) {
             guide_move(y+=38,"Clones",-front,map[2],1000);
             guide_move(y+=38,"Barrage",-front,map[3],3000);
         }
-        if(a->fighter>=11 && a->fighter<=21 && a->motion.attack[4]==1000)
+        if(a->fighter>=11 && a->fighter<=21 && (a->motion.attack[4]==1000 || a->motion.attack[4]==17000))
             guide_move(y+=38,"Chidori curto",-front,map[0],a->motion.cost[0]);
     }
     footer(m,game.pauseOwner);

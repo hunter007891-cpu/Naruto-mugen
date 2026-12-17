@@ -65,6 +65,17 @@ def routes(folder,states,clips,base):
                 options.append(target)
                 break
         picks.append(min(options,key=gates.get) if options else 0)
+    # These DEF folders share CMDs containing moves for both forms.
+    if folder.name in ('G6_Naruto_Kid','G6_Naruto_Kid_1_Tail'):
+        tail=folder.name.endswith('Tail')
+        helper=17050 if tail else 1050
+        picks[4:]=[helper,18100 if tail else 0]
+        eligible[helper]=helper
+        gates[helper]=gates.get(17000 if tail else 1000) or 1000
+    if folder.name=='G6_Sasuke_Kid_CS2':
+        picks[4:]=[17000,17400]
+        eligible.update({17000:17050,17400:17400})
+        gates[17000]=gates[17400]=1000
     return picks,edges,[gates.get(n,0) for n in picks[4:]],[eligible.get(n,-1) for n in picks[2:]]
 
 

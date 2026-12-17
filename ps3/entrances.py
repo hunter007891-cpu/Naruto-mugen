@@ -26,10 +26,12 @@ def pack(folder,slot):
         # Action 3465 is already in the jump slot. Reuse its pixels.
         intro={122:3466,124:3466,127:3490,131:3466,133:9037}.get(slot,0)
         if slot==131: clips[intro]=clips[intro][2:]
-    for n,k in enumerate((intro,1150,3100,3103,3111,3112,3113,1100)):
+    for n,k in enumerate((intro,1150,3100,3103,3111,3112,3113,1100,100,500)):
         start=len(frames)
         if n==7 and slot in (63,119): k=215 if slot==63 else 425
-        if k and (not n or slot<2 or (n==7 and slot in (63,119))):
+        if n>=8 and slot in (1,12,14,54): k+=15000
+        if n>=8 and slot>=122: k=0
+        if k and (n>=8 or not n or slot<2 or (n==7 and slot in (63,119))):
             for key,x,y,t,flip,attack,hurt in clips[k][:24] if k in clips else []:
                 if key[0]<0: continue
                 if key not in cache:
@@ -47,7 +49,7 @@ def pack(folder,slot):
                 if t<0 and slot not in (33,61,79):break
         counts.append(len(frames)-start)
     print(slot,folder.name,intro,*counts)
-    return zlib.compress(struct.pack('>8I',*counts)+b''.join(frames)+pixels,6)
+    return zlib.compress(struct.pack('>10I',*counts)+b''.join(frames)+pixels,6)
 
 root,out=map(Path,sys.argv[1:])
 folders=[root/'chars'/s.split('\t')[1] for s in sys.stdin.read().splitlines()[:134]]
