@@ -2,6 +2,6 @@
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd /workspace/scratch
-awk '$2=="FPS:" && $3+0>0' fps29.txt > amostras29.txt
-python3 "$repo/ps3/captions.py" amostras29.txt fps29.srt
-ffmpeg -loglevel error -y -i menu29.mp4 -vf "subtitles=fps29.srt:force_style='Alignment=2,MarginV=4,FontSize=11,Outline=1'" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a copy -movflags +faststart Combate29.mp4
+awk '$2=="FPS:" && $3+0>0' fps30.txt > amostras30.txt
+python3 "$repo/ps3/captions.py" amostras30.txt fps30.srt
+ffmpeg -loglevel error -y -i menu30.mp4 -vf "subtitles=fps30.srt:force_style='Alignment=2,MarginV=4,FontSize=11,Outline=1'" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a copy -movflags +faststart Combate30.mp4

@@ -43,9 +43,15 @@ int main(void) {
     a->motion.script[0].link[0]=2|(3<<8);
     a->motion.attack[1]=210;a->motion.attack[2]=310;
     assert(contact_target(a,0,0)==-1); // legacy cache
-    a->motion.edge[0]=0x434e5301;a->blocked=0;
+    a->motion.edge[0]=0x434e5302;a->blocked=0;
     assert(contact_target(a,0,0)==1);
     a->blocked=1;assert(contact_target(a,0,0)==2);
+    a->motion.script[0].link[0]|=(7<<16)|(21<<24);
+    a->elapsed=20;assert(contact_target(a,0,0)==-1);
+    a->elapsed=21;assert(contact_target(a,0,0)==2);
+    a->blocked=0;a->elapsed=6;assert(contact_target(a,0,0)==-1);
+    a->elapsed=7;assert(contact_target(a,0,0)==1);
+    a->blocked=1;
     a->motion.attack[2]=0;assert(contact_target(a,0,0)==-1);
     game.endTick=0;a->hp=b->hp=500;round_end();assert(game.result==ROUND_TIME);
     game.endTick=0;b->hp=0;b->shot.active=1;b->stun=99;a->combo=4;round_end();

@@ -8,7 +8,7 @@ root=Path(sys.argv[1])
 totals=Counter()
 import gzip
 casts=gzip.decompress((root/"casts.gz").read_bytes())
-print('''# Golpes da versão 0.29
+print('''# Golpes da versão 0.30
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
@@ -31,7 +31,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
         edge=word&255
         k=edge-1
         assert k<13 and ids[k]
-        chain+=(' → ' if (word>>8)==edge else ' ⇒ ')+str(ids[k])
+        chain+=(' → ' if ((word>>8)&255)==edge else ' ⇒ ')+str(ids[k])
     totals.update(actors=1,chains=bool(seen),three=len(seen)>=2,special=bool(ids[4]),
                   super=bool(ids[5]),both=bool(ids[4] and ids[5]),charge=bool(m[200]),
                   multi=sum(x.bit_count()>1 for x in m[201:214]),moves=sum(map(bool,ids)))

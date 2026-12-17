@@ -1,4 +1,4 @@
-> Arquivo histórico da 0.28. Consulte [Contatos](CONTATOS.md) para a 0.29.
+> Arquivo histórico da 0.28. Consulte [Contatos](CONTATOS.md) para a 0.30.
 
 # Sequências verificadas na 0.27
 

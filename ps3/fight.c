@@ -99,7 +99,7 @@ static int load(Actor *p,int id) {
     if(!cfg) return 0;
     int validMotion=fread(&p->motion,sizeof p->motion,1,cfg)==1;
     fclose(cfg);
-    if(!validMotion || p->motion.edge[0]!=0x434e5301 || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
+    if(!validMotion || p->motion.edge[0]!=0x434e5302 || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
     if(id>=FIRST_MOD) mod_path(path,0,id,"p.gz");
     else snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
@@ -306,9 +306,12 @@ static void choreography(Actor *p,int k) {
 }
 // Only transitions compiled from one complete human CNS trigger group.
 static int contact_target(const Actor *p,int k,int button) {
-    if(p->motion.edge[0]!=0x434e5301 || k<0 || k>=13 || button<0 || button>=3) return -1;
+    if(p->motion.edge[0]!=0x434e5302 || k<0 || k>=13 || button<0 || button>=3) return -1;
     unsigned word=p->motion.script[k].link[button];
-    int slot=((word>>(p->blocked?8:0))&255)-1;
+    unsigned shift=p->blocked?8:0;
+    int earliest=(word>>(16+shift))&255;
+    if(p->elapsed<earliest) return -1;
+    int slot=((word>>shift)&255)-1;
     return slot>=0 && slot<13 && p->motion.attack[slot]>0?slot:-1;
 }
 static int strike(Actor *p,int k) {

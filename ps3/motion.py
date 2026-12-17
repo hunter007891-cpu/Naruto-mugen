@@ -71,7 +71,9 @@ def motion(folder,clips,serious=False):
         if h.get('type')=='poweradd' and h.get('trigger1')=='1' and h.get('value','').isdigit():
             charge=min(100,int(h['value']))
     masks=[activations(states[str(n)]) if n else 0 for n in selected]
-    scripts=[v for n in selected for v in script(n,states,selected)]
+    from contact_rules import human_ai_flag
+    ai_flag=human_ai_flag(folder)
+    scripts=[v for n in selected for v in script(n,states,selected,ai_flag)]
     pauses=[pause_difference(states[str(n)]) if n else 0 for n in selected]
     return struct.pack('>357i',*values,*edges,*costs,charge,*masks,*scripts,*pauses),[eligible.get(k,-1) for k in selected[:2]]+extra
 

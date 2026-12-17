@@ -1,6 +1,6 @@
-# PS3 | 0.29
+# PS3 | 0.30
 
-Use os dois ZIPs da 0.29 juntos para recompilar com --reuse. A 0.28 usa outro formato de ligações.
+Use os dois ZIPs da 0.30 juntos para recompilar com --reuse. A 0.29 usa outro formato de ligações.
 
 ## Compilação
 
@@ -12,11 +12,11 @@ No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários
 
 A conversão usa o RAR original /workspace/scratch/game.bin, identificado por evidencias/inventario.json. Depois de extrair os dois ZIPs juntos com os recursos prontos, é possível substituir a última etapa por:
 
-    mkdir -p /workspace/scratch/v29
-    cp -r release /workspace/scratch/v29/
+    mkdir -p /workspace/scratch/v30
+    cp -r release /workspace/scratch/v30/
     bash ps3/build.sh --reuse
 
-O resultado fica em /workspace/scratch/v29/v29.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v29/build/v29.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00029/USRDIR.
+O resultado fica em /workspace/scratch/v30/v30.gnpdrm.pkg. Para gerar apenas os binários sem PKG, use ELF_ONLY=1. Para testes de desenvolvimento use v30/build/v30.elf, processado pelo PSL1GHT, com os recursos instalados no diretório NMBC00030/USRDIR.
 
 O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do PSL1GHT. A cópia de rsxutil.c remove o include não utilizado do Cairo. As fontes de apoio, licenças do SDK, GPLv3 e aviso da fonte de texto estão na pasta upstream do ZIP. Os direitos dos recursos originais permanecem com seus titulares.
 
@@ -25,7 +25,7 @@ O script parte do Makefile de padtest e de rsxutil do exemplo graphics/cairo do 
 Após instalar o PKG e dispensar a tela inicial do RPCS3, execute em terminais separados:
 
     bash tools/pulse.sh
-    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00029/USRDIR/EBOOT.BIN
+    PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00030/USRDIR/EBOOT.BIN
 
 Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. Para gravar a abertura, inicie capture.sh antes da execução do jogo em uma tela de número conhecido com o cache do RPCS3 já preparado. O roteiro seleciona Treino. Para gravar em 1080p, configure a saída do RPCS3 e a janela em 1920×1080, ajuste a tela do Xvfb para 1920x1080x24 e passe 1920x1080 como segundo argumento de capture.sh. Use um perfil de teste.
 
@@ -34,9 +34,9 @@ Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, 
 
 A captura usa a saída isolada Game.monitor do PulseAudio. As amostras de FPS vêm do título da janela, em intervalos de aproximadamente um segundo. A taxa de gravação é separada da taxa de emulação.
 
-## Conferência da versão 0.29
+## Conferência da versão 0.30
 
-Após a conversão ou cópia dos arquivos do ZIP, execute `python3 ps3/check_assets.py /workspace/scratch/v29/release/USRDIR` com Python 3.12 e Pillow. O teste confere os limites de câmera e as imagens dos 29 mapas, os 134 pares de retratos, o tamanho dos clipes e os parâmetros de abertura de Madara vs 5 Kage.
+Após a conversão ou cópia dos arquivos do ZIP, execute `python3 ps3/check_assets.py /workspace/scratch/v30/release/USRDIR` com Python 3.12 e Pillow. O teste confere os limites de câmera e as imagens dos 29 mapas, os 134 pares de retratos, o tamanho dos clipes e os parâmetros de abertura de Madara vs 5 Kage.
 
 A conversão completa deve partir do RAR. A opção --reuse consome os dados já convertidos. Não execute visuals.py duas vezes sobre as mesmas faixas, pois a entrada esperada é PCM de 16 bits e a saída usa G.711 µ-law.
 
@@ -52,21 +52,21 @@ Na raiz do ZIP, use o teste nativo abaixo para simular o elenco contra Madara e 
     python3 ps3/check_roster.py release/USRDIR >resultado.txt
     python3 -B ps3/audit_routes.py "$root" release/USRDIR resultado.txt <slots >COMBOS.md
 
-No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00029/USRDIR/startup.txt`, se o arquivo existir.
+No Super Slim, use um sistema compatível com homebrew. Se o jogo voltar ao menu, confira a última etapa em `/dev_hdd0/game/NMBC00030/USRDIR/startup.txt`, se o arquivo existir.
 
 ## Conferência do pacote instalado
 
-Após instalar a versão 0.29 no RPCS3, execute na raiz do projeto, ajustando o diretório do emulador se necessário.
+Após instalar a versão 0.30 no RPCS3, execute na raiz do projeto, ajustando o diretório do emulador se necessário.
 
-    python3 ps3/check_install.py /workspace/scratch/v29/v29.gnpdrm.pkg /workspace/scratch/v29/build/pkg /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00029
+    python3 ps3/check_install.py /workspace/scratch/v30/v30.gnpdrm.pkg /workspace/scratch/v30/build/pkg /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00030
 
 A conferência compara os hashes de dados, PARAM.SFO e ICON0.PNG e contabiliza a tabela de entradas, nomes e preenchimento. Para EBOOT.BIN verifica a assinatura de formato e o comprimento após empacotamento. A inicialização deve ser testada separadamente.
 
-### Testes de imagem e colisão da 0.29
+### Testes de imagem e colisão da 0.30
 
 Com os arquivos originais extraídos e o diretório USRDIR convertido, compare a forma infantil de uma cauda com a imagem sem a camada de chakra.
 
-    python3 -B ps3/check_cloak.py /workspace/scratch/assets/* /workspace/scratch/v29/release/USRDIR
+    python3 -B ps3/check_cloak.py /workspace/scratch/assets/* /workspace/scratch/v30/release/USRDIR
 
 O teste check_roster.py também verifica a simetria de todas as duplas em quatro poses e quatro distâncias. Para capturar as arenas com o teclado padrão, inicie no menu principal sobre Versus e use a tela virtual do RPCS3. O roteiro aceita uma lista opcional de números de 0 a 28 depois da tela.
 

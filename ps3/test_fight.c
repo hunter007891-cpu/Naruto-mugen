@@ -110,7 +110,7 @@ int main(void) {
         p->hp=1000;p->x=400+120*i;
     }
     a->motion.reaction[0].anchor=a->motion.impact[0].ground=0;
-    a->motion.edge[0]=0x434e5301; a->motion.attack[1]=210;
+    a->motion.edge[0]=0x434e5302; a->motion.attack[1]=210;
     a->motion.script[0].link[0]=2;
     a->first[HEAVY]=1;
     a->motion.hit[1].damage=25;a->motion.hit[1].stun=15;

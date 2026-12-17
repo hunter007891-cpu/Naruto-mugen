@@ -109,9 +109,9 @@ def branches(folder,states,clips,picks):
     return extra
 
 
-def script(n,states,picks):
+def script(n,states,picks,ai_flag=False):
     from contact_rules import links
-    edges=links(n,states,picks)
+    edges=links(n,states,picks,ai_flag)
     warp=dx=dy=turn=velocity=vx=vy=0
     for c in re.split(r'(?m)^\s*\[state\b',states.get(str(n),''))[1:]:
         h=fields(c)

@@ -28,3 +28,17 @@ trigger2 = ailevel > 0 && command = "b"'''),
     def test_priority(self):
         self.assertEqual(self.compile((210,'trigger1=movehit && command="a"'),
                                       (310,'trigger1=movecontact && command="a"')),[770,0,0])
+
+    def test_alternative_commands_and_time(self):
+        for expr in ('(command="a"||command="b"||command="c")',
+                     'command="a" | command="b" | command="c"'):
+            rule='triggerall=movecontact\ntrigger1=ailevel=0 && '+expr+'\ntrigger1=time>6'
+            self.assertEqual(self.compile((210,rule)),[0x07070202]*3)
+        rule='trigger1=movehit && time>=7 && command="b"'
+        self.assertEqual(self.compile((210,rule)),[0,0x00070002,0])
+
+    def test_variable_needs_evidence(self):
+        ctrl='[State 200]\ntype=ChangeState\nvalue=210\ntrigger1=movehit && var(59)=0 && command="a"'
+        args=(200,{'200':ctrl,'210':''},[200,210])
+        self.assertEqual(links(*args),[0]*3)
+        self.assertEqual(links(*args,True),[2,0,0])

@@ -126,6 +126,27 @@ int main(void) {
         Actor *a=game.p;
         decode(a,stdin);
         a->fighter=id;
+        // Probe both sides of the exact time gate in converted human controllers.
+        if(id==44 || id==65 || id==102 || id==114) {
+            int source=id==44?600:id==102?210:200;
+            int target=id==44?610:id==102?211:201;
+            int k=0;
+            while(k<13 && a->motion.attack[k]!=source) k++;
+            assert(k<13);
+            int tick=id==102?21:id==114?7:0;
+            for(int key=0;key<(id==44?3:1);key++) for(int block=0;block<2;block++) {
+                a->blocked=block;
+                if(tick) {
+                    a->elapsed=tick-1;
+                    assert(contact_target(a,k,key)==-1);
+                }
+                a->elapsed=tick;
+                int dest=contact_target(a,k,key);
+                if(id==65 && block) assert(dest==-1);
+                else assert(dest>=0 && a->motion.attack[dest]==target);
+            }
+            fprintf(stderr,"CNS actor %d source %d target %d time %d OK\n",id,source,target,tick);
+        }
         for(int d=-1;d<=1;d+=2) {
             reset(d,800);
             a->power=0;

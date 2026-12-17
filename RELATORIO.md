@@ -1,39 +1,36 @@
-# Mugen Battle Clímax 0.29 | Demonstração para PS3
+# Mugen Battle Clímax 0.30 | PS3
 
-[Vídeo com áudio e FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-29/Combate.mp4) · [Pacote e arquivos de desenvolvimento](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-29)
+[Gravação no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/Combate.mp4) · [Instalador e arquivos](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-30)
+
+## Compatibilidade
+
+A revisão partiu dos 17 lutadores sem transição de contato na versão 0.29. O conversor agora reconhece alternativas entre comandos a, b e c, inclusive com parênteses, e valores mínimos de Time. O motor verifica o tempo do estado antes de aceitar a entrada, separando acerto de defesa. Os dois tempos ocupam os bytes superiores do registro existente. Essa alteração não aumenta o espaço por lutador. O novo formato rejeita o cache antigo. Reconverta também as pastas extras.
+
+| Lutador | Condição verificada no motor com dados convertidos |
+|---|---|
+| Kankuro | 600 → 610 com a, b ou c após contato, inclusive na defesa |
+| Orochimaru da Guerra | 200 → 201 com a após acerto. Defesa não autoriza a troca |
+| Madara Rikudou | 210 → 211 com a. Recusa no tempo 20 e aceita no 21 |
+| Konohamaru Sensei | 200 → 201 com a. Recusa no tempo 6 e aceita no 7 |
+
+No CMD de Orochimaru há atribuições de Var(59) controladas por AILevel. O conversor reconhece esse padrão para o ramo humano. Ainda não executa variáveis gerais ou a IA MUGEN. As provas acima consultam diretamente o destino no código C. Elas não demonstram que cada golpe acertou no vídeo.
+
+A [tabela completa](CONTATOS.md) registra 2.256 destinos distribuídos entre 121 dos 134 lutadores. Cada botão e resultado conta separadamente. Há 16 personagens com pelo menos uma condição de tempo compilada. Permanecem 13 sem ligações confirmadas. Os comandos de Momoshiki dependem de variáveis e estados adicionais. Nos 12 gigantes, a análise não encontrou continuações por comando nos estados de ataque convertidos. Não foram criadas ligações para preencher essas lacunas.
+
+## Conversão e testes
+
+A compilação com PSL1GHT reutilizou a toolchain PPU, zlib, stb_image, stb_vorbis, Python, Pillow e NumPy. Foram reconvertidos os movimentos e imagens de combate dos 134 lutadores e da forma adicional do Tobi. A comparação dos registros com a 0.29 confirmou que só mudaram a versão do formato e os campos de ligação. Sons, mapas, apresentação e efeitos foram reaproveitados. A reconversão independente dos 134 confirmou os dados e os 36 quadros vazios do manifesto AIR.
+
+Os testes nativos verificaram 3.125.952 comparações de poses, 3.466 pares de limites espelhados em 1.155 posições de ataque e 10.440 amostras de câmera em 29 arenas. O arquivo Fonte inclui os registros testes.txt e mixed30.txt, o código e instruções em ps3/README.md. Extraia Recursos junto com Fonte para recompilar com --reuse.
+
+O PKG contém PARAM.SFO, ICON0.PNG e USRDIR. O RPCS3 instalou NMBC00030 separadamente da versão anterior. A versão interna do instalador PSL1GHT aparece como 01.00. O aviso de diferença de 55.067 bytes corresponde a metadados e alinhamento. check_install.py comparou os 966 arquivos instalados e confirmou 100.474.629 bytes idênticos.
+
+## Limitações
+
+Ainda faltam expressões e variáveis gerais, comandos completos, helpers, transformações, sincronização individual de vozes e efeitos, paralaxe e leitura direta de pastas brutas no PS3. O motor guarda um destino por botão e resultado, com limite de tempo mínimo de 127 ciclos e até 13 registros de ataque por lutador. Não foram validados todos os confrontos no emulador nem o desempenho no PS3 físico.
 
 ## Demonstração
 
-O vídeo registra uma execução do EBOOT instalado a partir do PKG no RPCS3. No modo Espectador, a CPU controla Naruto Kid e Sasuke Kid. O roteiro envia comandos de menu e pausa. Não envia golpes durante o combate.
+O vídeo registra a execução do EBOOT instalado pelo PKG no RPCS3 0.0.44-20769 com OpenGL. A seleção de Konohamaru Sensei e Orochimaru da Guerra no modo Espectador é seguida de carregamento, luta na Training Field, pausa, retomada e saída ao menu. A CPU controla os dois personagens. A gravação termina antes do resultado final.
 
-| Tempo aproximado | O que conferir |
-|---|---|
-| 0–17 s | Inicialização e abertura |
-| 17–30 s | Espectador, nível 8, personagens e mapa |
-| 30–36 s | Carregamento e entradas |
-| 36–57 s | Luta, colisões, movimentos e contador de golpes |
-| 58–62 s | Continuar e Sair |
-| 63–75 s | Retomada do combate |
-| 75–78 s | Saída e retorno ao menu |
-
-O vídeo não mostra uma partida completa até a vitória. A captura é H.264 1280 × 720 a 30 quadros/s com áudio AAC. As legendas usam amostras do título da janela do RPCS3 0.0.44-20769 em OpenGL. Os intervalos de 36 a 57 s e 63 a 75 s somaram 33 leituras com média de 59,81 FPS, mínimo de 55,89 e máximo de 60,59. A medição exclui a inicialização, o carregamento e a pausa. Não mede o PS3 físico.
-
-## Compilação e instalação
-
-Foi reutilizado o ambiente com PSL1GHT, compilador PPU, zlib, stb_image, stb_vorbis, Python, Pillow, NumPy, FFmpeg, Xvfb, PulseAudio e RPCS3. A base gráfica de menus e cenários vem da 0.28. Os bancos de movimento, arte de combate, eventos, clipes, efeitos e projéteis foram reconvertidos. O build usou bash ps3/build.sh --reuse com esses recursos atualizados. O pacote contém PARAM.SFO, ICON0.PNG e USRDIR. O ID é NMBC00029. O campo de versão do instalador PSL1GHT permanece 01.00.
-
-O instalador registrou aviso de diferença de 55.067 bytes. check_install.py confirmou que esse valor corresponde a metadados e alinhamento. O resultado foi de 966 arquivos idênticos, com 100.474.629 bytes de conteúdo. O log startup.txt confirmou execução em 1280 × 720. O ZIP Fonte inclui os logs de testes, teclas e amostras de FPS. Os recursos convertidos estão no segundo ZIP. SHA256SUMS permite verificar os downloads.
-
-## Fidelidade e cobertura
-
-✔️ Foram retiradas as continuações universais, a aproximação forçada para conectar combos, bônus de dano direto e sequências manuais de clones e gancho. Uma alternativa de ChangeState precisa atender ao subconjunto de condições reconhecidas. Os destinos de acerto e de defesa são independentes. Os originais permaneceram intactos.
-
-✔️ A reconversão comparou os registros de movimento e animação dos 134 lutadores byte a byte. Os 36 elementos vazios do manifesto têm grupo negativo nos AIR. O teste aceita apenas os vazios registrados e confere transparência. A contagem não exclui outros problemas de renderização.
-
-✔️ Testes no computador cobriram 10.440 amostras de câmera em 29 arenas, 1.155 registros de golpes, 3.466 pares de limites espelhados e 3.125.952 comparações de poses. Os bancos contêm 3.435 clipes não vazios, 59 projéteis e 207 efeitos temporizados para 84 personagens. A simulação de contatos não substitui a validação visual de cada luta.
-
-🟡 Em 117 das 134 pastas, o conversor identificou ao menos uma transição de contato. Nas outras 17, não conseguiu confirmar ligações compatíveis. A tabela de 1.272 destinos conta acerto e defesa separadamente. Não equivale a 1.272 combos. Apenas o confronto gravado foi demonstrado nesta instalação.
-
-🟡 O motor ainda escolhe parte dos golpes e comandos por regras do port. Tem limite de 13 registros de ataques por lutador. A interpretação de variáveis, IA, helpers, transformações, vozes, efeitos, especiais e condições temporais é parcial. A retirada de sequências manuais pode deixar ataques indisponíveis. Os mapas usam panoramas e amostras de luminosidade. A preparação de pastas extras ocorre no computador. O desempenho e a memória no Super Slim continuam sem medição nesta versão.
-
-O próximo passo é comparar comandos, transições e tempos quadro a quadro com a referência, priorizando os 17 casos sem ligações e os estados dependentes de helpers. Consulte [a revisão](REVISAO-CNS.md) e [a tabela](CONTATOS.md).
+A captura com FFmpeg, Xvfb e PulseAudio tem 75,2 segundos em H.264, 1280 × 720 a 30 quadros/s com som AAC. As legendas registram amostras da janela do emulador. Entre 40 e 56 s e entre 63 e 71 s, as 23 leituras tiveram média de 58,03 FPS, mínima de 49,28 e máxima de 60,36. São trechos de uma luta, com quedas abaixo da meta de 60 FPS. As amostras e teclas estão no ZIP de fontes.

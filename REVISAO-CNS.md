@@ -1,3 +1,5 @@
+> Registro da 0.29. Para os resultados da 0.30, consulte [o relatório](RELATORIO.md).
+
 # Revisão experimental de combate
 
 A revisão foi integrada à 0.29. Veja os testes do pacote no [relatório](RELATORIO.md).

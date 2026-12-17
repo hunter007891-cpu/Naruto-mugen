@@ -24,6 +24,8 @@ def report(directory, names):
                         continue
                     if not state or dest>13 or not ids[dest-1]:
                         raise ValueError(f'{name} referência inválida')
+                    tick=(word>>(16+shift))&255
+                    if tick: event+=f", tempo ≥ {tick}"
                     transitions.append(f'{state} → {ids[dest-1]} ({"abc"[button]}, {event})')
         total += len(transitions)
         fighters += bool(transitions)
