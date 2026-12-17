@@ -1,11 +1,11 @@
-# Golpes da versão 0.28
+# Golpes da versão 0.29
 
-Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Nas duas primeiras casas, ↓↙← + Triângulo usa o Barrage (3000) e ↓↙← + Quadrado chama clones (1000). Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|
-| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1050 (500) | — | 10 | — |
-| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17050 (1000) | 18100 (2500) | 10 | — |
+| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 18100 (2500) | 10 | — |
+| G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 18100 (2500) | 10 | — |
 | G6_Naruto | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3100 (2500) |
 | naruto_1_cola | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3800 (2500) |
 | G6_Naruto_4_Tails | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
@@ -16,7 +16,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Naruto_The_Last | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1100 (500) | 3200 (3000) | 10 | — |
 | Naruto Nanadaime | 200 → 210 → 220 ⇒ 230 | 210 | 220 | 230 | 1100 (1000) | 1600 (2000) | 10 | — |
 | G6_Sasuke_Kid | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
-| G6_Sasuke_Kid_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 17000 (1000) | 17400 (1000) | 10 | — |
+| G6_Sasuke_Kid_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | 3100 (2500) | 10 | — |
 | G6_Sasuke_Hebi | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Hebi_CS2 | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
 | G6_Sasuke_Hebi_BC | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (500) | — | 10 | — |
@@ -45,7 +45,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Choji | 200 → 205 ⇒ 210 | 210 | 205 | 300 | 1500 (1000) | 2900 (2000) | 10 | — |
 | G6_Kiba | 200 → 210 | 210 | 300 | 400 | — | 3200 (3000) | 10 | 3100 (2500) |
 | G6_Hinata | 300 → 301 ⇒ 302 | 310 | 301 | 302 | — | 576 (2000) | 10 | — |
-| G6_Shino | 200 → 210 ⇒ 320 | 210 | 320 | 400 | 1510 (1000) | 3200 (3000) | 10 | — |
+| G6_Shino | 200 → 210 ⇒ 320 | 210 | 320 | 400 | — | 3200 (3000) | 10 | — |
 | G6_Gaara | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 1000 (1000) |
 | G6_Temari | 200 → 210 | 210 | 300 | — | 1100 (1000) | — | 10 | 1400 (1000) |
 | G6_Kankuro | 205 | 215 | — | — | — | — | 10 | 1400 (1000) |
@@ -59,22 +59,22 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | Hiruzen | 200 → 210 | 210 | 300 | 400 | — | 1500 (3000) | 10 | — |
 | Minato | 200 | 215 | 230 | 300 | — | — | 10 | 1300 (1000) |
 | G6_Minato_Jonin | 200 | 215 | 230 | 300 | — | — | 10 | 1300 (1000) |
-| G6_Minato_KCM | 200 → 210 → 220 | 210 | 220 | 300 | 1700 (1000) | — | 10 | — |
+| G6_Minato_KCM | 200 → 210 | 210 | 220 | 300 | 1700 (1000) | — | 10 | — |
 | Obito_Kid | 200 → 210 | 210 | 300 | 400 | — | 3200 (3000) | 10 | 1200 (500) |
 | C-Rin | 200 → 210 ⇒ 420 | 210 | 420 | 300 | — | 3200 (3000) | 10 | 3100 (2500) |
 | G6_Onoki | 200 → 210 | 210 | 300 | 400 | — | 3100 (2000) | 10 | — |
 | G6_Mizukage_Mei | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3200 (3000) |
-| G6_Raikage_Ay | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1400 (500) | 3100 (2500) | 10 | 1200 (500) |
+| G6_Raikage_Ay | 200 → 210 | 210 | 220 | 300 | 1400 (500) | 3100 (2500) | 10 | 1200 (500) |
 | Darui | 200 → 210 → 220 | 210 | 220 | 300 | — | 3500 (3000) | 10 | 1200 (1000) |
 | G6_Kabuto | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1000 (1000) | — | 10 | — |
 | Kabuto | 200 | 215 | 300 | 400 | 3500 (1500) | — | 10 | — |
 | G6_Kabuto_Sennin | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | 3000 (2000) | 10 | — |
-| J'War Orochimaru | 200 ⇒ 201 ⇒ 202 | 210 | 201 | 202 | — | — | 10 | — |
+| J'War Orochimaru | 200 | 210 | 201 | 202 | — | — | 10 | — |
 | G6_Juugo | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1500 (1500) | 3000 (2000) | 10 | — |
 | G6_Karin | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | 1000 (1000) | — | 10 | 1200 (500) |
-| G6_Suigetsu | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | 1150 (1000) | — | 10 | 1200 (1000) |
+| G6_Suigetsu | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | — | 10 | 1200 (1000) |
 | G6_Itachi | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
-| G6_Kisame | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1300 (1500) | — | 10 | — |
+| G6_Kisame | 200 → 210 | 210 | 220 | 300 | 1300 (1500) | — | 10 | — |
 | G6_Deidara | 200 → 210 | 210 | 400 | — | — | — | 10 | 1000 (1000) |
 | G6_Hiruko | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 1000 (1000) |
 | G6_Sasori | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | — |
@@ -87,14 +87,14 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Chiyo_Baa | 200 → 205 ⇒ 210 | 210 | 205 | — | — | — | 10 | 1200 (1000) |
 | Kimimaro | 200 | 210 | 220 | 300 | 1800 (500) | 1500 (2000) | 10 | 1600 (500) |
 | G6_Zabuza | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | — | 10 | — |
-| G6_Haku | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1301 (1000) | 3200 (3000) | 10 | — |
+| G6_Haku | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | 3200 (3000) | 10 | — |
 | G6_Deidara_Edo | 200 → 210 | 210 | 400 | — | — | — | 10 | 1000 (1000) |
 | Nagato | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
 | G6_Itachi_Edo | 200 → 210 | 210 | 300 | 400 | — | — | 10 | 1100 (1000) |
-| G6_Danzo | 200 → 210 ⇒ 220 ⇒ 230 | 210 | 220 | 230 | — | — | 10 | 1200 (500) |
+| G6_Danzo | 200 → 210 ⇒ 220 | 210 | 220 | 230 | — | — | 10 | 1200 (500) |
 | Obito_Zetsu | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
 | G6_MaskedMan | 200 ⇒ 210 | 210 | 300 | 400 | — | — | 10 | — |
-| G6_Tobi | 200 → 205 ⇒ 210 ⇒ 220 | 210 | 205 | 220 | 1101 (1000) | — | 10 | — |
+| G6_Tobi | 200 → 205 ⇒ 210 ⇒ 220 | 210 | 205 | 220 | — | — | 10 | — |
 | G6_Tobi_War | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 1000 (1000) |
 | G6_Obito | 200 → 210 ⇒ 215 | 210 | 215 | 300 | — | — | 10 | 1400 (1000) |
 | G6_Obito_Rikudou | 200 → 210 → 220 | 210 | 220 | 300 | — | — | 10 | — |
@@ -107,7 +107,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Madara | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | — |
 | Madara | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
 | SK'Madara Rikudou | 200 | 210 | 211 | — | 1250 (1000) | — | 10 | — |
-| Mecha_Naruto | 200 → 210 → 220 | 210 | 220 | 300 | 1600 (500) | — | 10 | 1200 (500) |
+| Mecha_Naruto | 200 → 210 | 210 | 220 | 300 | 1600 (500) | — | 10 | 1200 (500) |
 | G6_Kushina | 200 → 210 ⇒ 220 | 210 | 220 | 300 | 1400 (1000) | — | 10 | 3100 (2500) |
 | G6_Yahiko | 200 → 210 | 210 | 300 | 400 | — | — | 10 | 3100 (2500) |
 | G6_Shisui | 200 → 210 | 210 | 300 | 400 | 1200 (1000) | — | 10 | — |
@@ -118,11 +118,11 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | kawaki | 200 → 210 | 210 | — | — | — | — | 10 | 1400 (1500) |
 | G6_Sarada | 200 → 210 ⇒ 215 ⇒ 220 | 210 | 215 | 220 | — | 3200 (3000) | 10 | 1200 (500) |
 | G6_Mitsuki | 200 → 210 ⇒ 320 | 210 | 320 | 300 | — | 3100 (2500) | 10 | 1400 (1000) |
-| SK'Konohamaru Sensei Re-work | 200 → 201 → 202 | 210 | 201 | 202 | — | — | 10 | 1300 (1000) |
+| SK'Konohamaru Sensei Re-work | 200 | 210 | 201 | 202 | — | — | 10 | 1300 (1000) |
 | Chocho | 200 → 205 ⇒ 210 | 210 | 205 | 300 | 1000 (1000) | — | 10 | 3200 (2000) |
 | inojin | 200 → 210 → 220 | 210 | 220 | 300 | 1800 (1500) | — | 10 | 3400 (1500) |
 | Hagoromo_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | 3200 (2000) | 10 | 14003 (1000) |
-| hamura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | 3001 (2500) | 10 | — |
+| hamura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
 | Ashura_Otsutsuki | 200 → 210 | 210 | 300 | 400 | — | — | 10 | — |
 | Indra | 200 → 210 | 210 | 300 | 400 | — | 3400 (2500) | 10 | 1300 (1000) |
 | Ba'Ootsutsuki-Momoshiki'J-NSSNT | 200 | 210 | 300 | 220 | — | — | 10 | — |
@@ -132,7 +132,7 @@ Os números são estados CNS. O traço indica ausência de golpe convertido. A s
 | G6_Son_Goku | 3430 | 3432 | — | — | — | — | 10 | — |
 | G6_Kokuo | 3430 | 3432 | — | — | — | — | 10 | — |
 | G6_Saiken | 3430 | 3432 | — | — | — | — | 10 | — |
-| G6_Chomei | 3430 | 3430 | — | — | — | — | 10 | 3432 (0) |
+| G6_Chomei | 3430 | — | — | — | — | — | 10 | 3432 (0) |
 | G6_Gyuki | 3430 | 3432 | — | — | — | — | 10 | — |
 | G6_Kurama | 3430 | 3432 | — | — | — | — | 10 | — |
 | G6_Datara | 3430 | 3432 | — | — | — | — | 10 | — |

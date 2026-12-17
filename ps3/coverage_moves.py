@@ -8,9 +8,9 @@ root=Path(sys.argv[1])
 totals=Counter()
 import gzip
 casts=gzip.decompress((root/"casts.gz").read_bytes())
-print('''# Golpes da versão 0.28
+print('''# Golpes da versão 0.29
 
-Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Nas duas primeiras casas, ↓↙← + Triângulo usa o Barrage (3000) e ↓↙← + Quadrado chama clones (1000). Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|'''.replace('| \n','|\n'))
@@ -23,14 +23,15 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
     m=struct.unpack('>357i',path.read_bytes())
     ids=m[63:76]
     k=0
-    chain=str(ids[k])
+    chain=str(ids[k] or '—')
     seen=set()
-    while k not in seen and m[194+k]:
+    while k not in seen and (m[214+10*k]&255):
         seen.add(k)
-        edge=m[194+k]
-        k=abs(edge)-1
-        assert k<4 and ids[k]
-        chain+=(' → ' if edge<0 else ' ⇒ ')+str(ids[k])
+        word=m[214+10*k]
+        edge=word&255
+        k=edge-1
+        assert k<13 and ids[k]
+        chain+=(' → ' if (word>>8)==edge else ' ⇒ ')+str(ids[k])
     totals.update(actors=1,chains=bool(seen),three=len(seen)>=2,special=bool(ids[4]),
                   super=bool(ids[5]),both=bool(ids[4] and ids[5]),charge=bool(m[200]),
                   multi=sum(x.bit_count()>1 for x in m[201:214]),moves=sum(map(bool,ids)))

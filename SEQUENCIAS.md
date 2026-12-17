@@ -1,3 +1,5 @@
+> Arquivo histórico da 0.28. Consulte [Contatos](CONTATOS.md) para a 0.29.
+
 # Sequências verificadas na 0.27
 
 X representa Cruz, Q representa Quadrado e T representa Triângulo. Toque o próximo botão no impacto. Cada número indica uma distância inicial testada em unidades do jogo contra Madara parado nos dois sentidos. Os nomes são apelidos do guia.

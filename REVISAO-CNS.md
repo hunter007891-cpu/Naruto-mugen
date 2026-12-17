@@ -1,6 +1,6 @@
 # Revisão experimental de combate
 
-Esta branch contém fontes de desenvolvimento. A instalação 0.28 e os guias anteriores descrevem o motor antigo. Trabalhe em uma cópia isolada do ambiente de compilação. O script de empacotamento ainda usa o ID da 0.28. Não misture os bancos das duas versões.
+A revisão foi integrada à 0.29. Veja os testes do pacote no [relatório](RELATORIO.md).
 
 ## Alterações
 
@@ -26,4 +26,4 @@ Os 134 lutadores foram reconvertidos. A auditoria encontrou 117 com ligações e
 
 ## Pendências
 
-A escolha inicial de ataques e especiais ainda depende de regras do port. Faltam interpretação geral de CMD, variáveis, helpers, projéteis, efeitos, sons e condições temporais. Os limites de 13 movimentos, a seleção de formas, regras de guarda, comandos direcionais e IA ainda diferem do original. As mudanças não resolvem carregamento bruto no console, paralaxe ou validação de memória. Sem PKG novo ou validação desta branch no RPCS3 ou PS3.
+A escolha inicial de ataques e especiais ainda depende de regras do port. Faltam interpretação geral de CMD, variáveis, helpers, projéteis, efeitos, sons e condições temporais. Os limites de 13 movimentos, a seleção de formas, regras de guarda, comandos direcionais e IA ainda diferem do original. As mudanças não resolvem carregamento bruto no console, paralaxe ou validação de memória. A instalação foi validada no RPCS3. O teste físico continua pendente.

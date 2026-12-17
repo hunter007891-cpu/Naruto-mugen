@@ -126,7 +126,7 @@ def export_cloak(folder,clips,source,attacks,path):
     path.write_bytes(gzip.compress(header+struct.pack('>I',len(data))+data,6,mtime=0))
 
 
-def fighter(folder,sprites,out=None,serious=False):
+def fighter(folder,sprites,out=None,serious=False,blank=None):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
@@ -155,9 +155,11 @@ def fighter(folder,sprites,out=None,serious=False):
     poses=((3450,),(3460,),(3465,),(3470,)) if giant else ((0,1,5),(20,21),(41,40),(130,120))
     for choices in (*poses,(attacks[0],),(attacks[1],),(5000,5010),(5110,5100),*((a,) for a in attacks[2:])):
         frames=[]
+        missing=[]
         for a in choices:
             for key,x,y,t,flip,attack,hurt in clips.get(a,[])[:36]:
                 if key[0]<0:
+                    missing.append((len(frames),a,*key))
                     if key not in cache:
                         cache[key]=(len(pixels),1,1,0,0)
                         pixels.extend(bytes(4))
@@ -203,6 +205,8 @@ def fighter(folder,sprites,out=None,serious=False):
                         if ((meta[j]>>shift)&255)==k+1:
                             meta[j] &= ~(255<<shift)
             movement=struct.pack('>357i',*meta)
+        if frames and blank is not None:
+            blank.extend((len(counts),len(records)+j,a,g,n) for j,a,g,n in missing)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))

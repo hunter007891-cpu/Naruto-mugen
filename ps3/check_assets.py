@@ -19,6 +19,13 @@ for i in range(29):
 ids=[i for i in range(134) if (d/f'p{i}.gz').exists()]
 assert len(ids)==134
 clips=0
+# Regenerate this manifest with audit_blanks.py from the original AIR files.
+blanks=set()
+for row in Path(__file__).with_name('air_blanks.tsv').read_text().splitlines():
+    actor,slot,frame,anim,group,num=map(int,row.split())
+    assert group<0
+    if slot in (4,5) or slot>=8:
+        blanks.add((actor,slot,frame))
 for i in ids:
     motion=struct.unpack('>357i',(d/f'm{i}.bin').read_bytes())
     assert 0<min(motion[:4]) and motion[4]<0<motion[5]
@@ -43,10 +50,14 @@ for i in ids:
         active=False
         for j in range(sum(counts[:action]),sum(counts[:action+1])):
             off=80+276*j
-            # Empty AIR elements must have a visible fallback pose.
+            # Do not substitute artwork for intentional AIR blanks.
             pixel,w,h=struct.unpack_from(">Ihh",raw,off)
             start=80+276*sum(counts)+pixel
-            assert w*h>1 and any(raw[start+3:start+4*w*h:4]),(i,action,j)
+            if (i,action,j) in blanks:
+                assert w==h==1 and raw[start:start+4]==bytes(4)
+                blanks.remove((i,action,j))
+            else:
+                assert w*h>1 and any(raw[start+3:start+4*w*h:4]),(i,action,j)
             na,nh=struct.unpack_from('>hh',raw,off+16)
             assert 0<=na<=16 and 0<=nh<=16
             if i==7 and action==5 and j==sum(counts[:5])+3:
@@ -101,3 +112,5 @@ for normal,variant in [(0,1),(2,3),(2,4),(2,6),(11,12),(13,14)]:
 for i in (126,130,132):
     for state in range(8): assert pose(i,state)
 print('Distinct idle, walk and light attack in six form pairs. Giant poses present.')
+
+assert not blanks,blanks

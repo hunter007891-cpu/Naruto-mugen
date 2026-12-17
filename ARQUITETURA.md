@@ -1,3 +1,5 @@
+> Histórico do carregador da 0.28. Para a 0.29, use NMBC00029 e prepare os extras novamente com os conversores atuais. Os testes desta versão estão no [relatório](RELATORIO.md).
+
 # 0.28 | Carregamento, luta e testes
 
 ## Adicionar pastas
