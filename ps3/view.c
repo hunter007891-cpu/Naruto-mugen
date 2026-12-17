@@ -455,7 +455,16 @@ static void selection(const Menu *m) {
         for(int j=0;j<134;j++) for(int y=0;y<21;y++)
             memcpy(&screen[72+j/9*35+y][391+j%9*57],gridCache[j][y],43*sizeof(Pixel));
     }
-    if(pages()>1 && m->screen==PICK) label(-1,646,WHITE,"L1  %d / %d  R1",page+1,pages());
+    if(pages()>1 && m->screen==PICK) {
+        int cell=m->cursor[m->side],id=fighter_at(page,cell);
+        box(388,630,504,71,0x251323);
+        box(388,630,504,2,GOLD);
+        label(-1,635,GOLD,"L1    PAGINA %d / %d    R1",page+1,pages());
+        if(id==BASE_ROSTER) label(-1,666,WHITE,"P%d   SORTEIO",1+m->side);
+        else if(id>=0) label(-1,666,WHITE,"P%d   %d/%d   %.16s",1+m->side,
+            page*BASE_ROSTER+cell+1,BASE_ROSTER+catalog.fighters,
+            page?catalog.chars[id-FIRST_MOD].name:names[id]);
+    }
     if(catalog.overflow) label(-1,606,WHITE,"Limite de 48 mapas. Excedentes: %d",catalog.overflow);
     else if(catalog.rejected) label(-1,606,WHITE,"Pastas indisponiveis: %d",catalog.rejected);
     layer(cursorArt[2],387+57*8,68+35*14,50,29,0,50);

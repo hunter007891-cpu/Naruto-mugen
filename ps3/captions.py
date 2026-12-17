@@ -18,6 +18,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
 with Path(sys.argv[2]).open('w') as out:
     for i, (ms, fps) in enumerate(samples):
         end = samples[i+1][0] if i+1 < len(samples) else ms+1000
-        print(i+1, clock(ms)+' --> '+clock(end), f'RPCS3   {fps:.2f} FPS   |   OpenGL', '',sep='\n',file=out)
+        align = r"{\an9}" if 18000 <= ms < 38000 else ""
+        print(i+1, clock(ms)+' --> '+clock(end), f'{align}RPCS3   {fps:.2f} FPS   |   OpenGL', '',sep='\n',file=out)
 values = [n for _,n in samples]
 print('samples, min, median, max',len(values),min(values),statistics.median(values),max(values))

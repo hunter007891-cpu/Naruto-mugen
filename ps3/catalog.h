@@ -9,6 +9,7 @@ typedef struct {
 extern Catalog catalog;
 void scan_catalog(void);
 int pages(void);
+int page_size(int page);
 int fighter_at(int page,int cell);
 int map_count(void);
 const char *mod_path(char *out,int stage,int id,const char *file);

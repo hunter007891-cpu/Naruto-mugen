@@ -1,17 +1,20 @@
-# Mugen Battle Clímax | PS3 0.30
+# Mugen Battle Clímax | PS3 0.31
 
-[Vídeo da luta no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/Combate.mp4) · [Instalador PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/BattleClimax-0.30.pkg) · [Relatório](RELATORIO.md)
+[Instalar o PKG](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-31/BattleClimax-0.31.pkg) · [Assistir ao vídeo com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-31/Combate.mp4) · [Relatório](RELATORIO.md)
 
-![Konohamaru e Orochimaru no modo Espectador](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/Luta.png)
+![Página 2 com Iwabe e Konohamaru](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-31/Pagina2.png)
 
-Esta versão experimental testa transições de combate extraídas do CNS. O pacote inclui 134 personagens e 29 mapas. O ID NMBC00030 permite manter a 0.29. Use o PKG no RPCS3 ou em um PS3 compatível com homebrew. A validação desta versão ocorreu no emulador.
+## Usar a seleção
 
-## Repetir a demonstração
+Instale o PKG em um PS3 compatível com homebrew ou no RPCS3. A instalação NMBC00031 mantém a anterior. Na tela de seleção, use **R1** para ir à página 2 e **L1** para voltar. Com o controle padrão, X confirma e Círculo desfaz. Cada lado escolhe sua página. A indicação na parte inferior mostra jogador, página, posição e nome.
 
-Selecione Espectador, nível 8, Konohamaru Sensei e Orochimaru da Guerra. Escolha Training Field. Os dois lutadores são controlados pela CPU. A luta pode variar. Start abre a pausa com Continuar e Sair. Para controlar um lutador, use Treino ou Versus.
+A página 1 mantém os 134 lutadores. Na página 2, Iwabe é o nº 135. Pressione direita para Konohamaru, nº 136. Ambos já estão no PKG. A casa de sorteio continua no canto inferior direito. A terceira página aparece quando o total chega a 269.
 
-## Documentação e fontes
+## Adicionar um lote
 
-- [Transições por personagem](CONTATOS.md), [golpes carregados](GOLPES.md) e [resultados da simulação](COMBOS.md)
-- [Arquitetura e instalação de extras](ARQUITETURA.md) e [revisão CNS](REVISAO-CNS.md)
-- [Fontes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/Fonte-0.30.zip) e [recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-30/Recursos-0.30.zip). Extraia juntos e siga [as instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md).
+1. Extraia [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-31/Fonte-0.31.zip) e [Recursos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-31/Recursos-0.31.zip) juntos no computador. Use Python 3.11, Pillow e NumPy.
+2. Coloque cada pasta em `extras/chars/Nome/Nome.def` com seus arquivos. Inclua `extras/data/common1.cns` e `extras/data/common.snd` se o projeto os utilizar. Preserve os arquivos especiais citados no DEF, inclusive .reb1.
+3. Execute `python3 -B ps3/mods.py extras release/USRDIR --chars-only`. Um único comando aceita 27 pastas ou outros tamanhos de lote. Verifique as mensagens de falha.
+4. Com o jogo fechado, mescle as pastas convertidas de `release/USRDIR/mods/chars/` com `/dev_hdd0/game/NMBC00031/USRDIR/mods/chars/`. Preserve os diretórios existentes. Reinicie o jogo. Não é necessário editar TXT ou gerar outro PKG.
+
+A ordem dos extras segue as chaves das pastas e pode mudar após novos lotes. O console ainda precisa dos recursos preparados no computador. Veja [a arquitetura](ARQUITETURA.md) e [as instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md).

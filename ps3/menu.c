@@ -31,6 +31,13 @@ static void scan_group(int stage) {
         int ok=fread(tag,1,4,f)==4 && !memcmp(tag,stage?"MAP1":"CHR1",4)
             && fread(item.name,1,64,f)==64 && item.name[0];
         fclose(f);
+        if(ok && !stage) {
+            // Check only the four-byte CNS format before accepting an extra.
+            snprintf(path,sizeof path,"%s/%.32s/m.bin",root,key);
+            f=fopen(path,"rb");
+            ok=f && !fseek(f,194*4,SEEK_SET) && fread(tag,1,4,f)==4 && !memcmp(tag,"CNS\002",4);
+            if(f) fclose(f);
+        }
         if(!ok) {catalog.rejected++;continue;}
         strcpy(item.key,key);item.name[63]=0;
         if(*n<limit) list[(*n)++]=item;
@@ -51,6 +58,28 @@ void scan_catalog(void) {
     scan_group(0);scan_group(1);
 }
 int pages(void) {return 1+(catalog.fighters+BASE_ROSTER-1)/BASE_ROSTER;}
+int page_size(int page) {
+    if(page<0 || page>=pages()) return 0;
+    int remaining=BASE_ROSTER+catalog.fighters-page*BASE_ROSTER;
+    return remaining>BASE_ROSTER?BASE_ROSTER:remaining;
+}
+// The random cell stays at 134 even on the last partial page.
+static int move_cell(int page,int cell,int horizontal,int vertical) {
+    int count=page_size(page);
+    if(count==BASE_ROSTER)
+        return ((cell/9+vertical+15)%15)*9+(cell%9+horizontal+9)%9;
+    int pos=cell==BASE_ROSTER?count:cell;
+    if(vertical) {
+        int rows=(count+8)/9;
+        int row=pos==count?rows:pos/9;
+        row=(row+vertical%(rows+1)+rows+1)%(rows+1);
+        if(row==rows) return BASE_ROSTER;
+        pos=row*9+(pos==count?0:pos%9);
+        if(pos>=count) pos=count-1;
+    }
+    pos=(pos+horizontal+count+1)%(count+1);
+    return pos==count?BASE_ROSTER:pos;
+}
 int fighter_at(int page,int cell) {
     if(page<0 || page>=pages() || cell<0 || cell>BASE_ROSTER) return -1;
     if(!page || cell==BASE_ROSTER) return cell;
@@ -147,7 +176,12 @@ static void start_mode(Menu *m) {
 static void undo_pick(Menu *m) {
     if(cpu_opponent(m->mode)) m->filled[1]=0;
     if(!m->filled[m->side] && m->side) m->side=0;
-    if(m->filled[m->side]) m->filled[m->side]--;
+    if(m->filled[m->side]) {
+        int side=m->side;
+        int id=m->picks[side][--m->filled[side]];
+        m->page[side]=id<FIRST_MOD?0:1+(id-FIRST_MOD)/BASE_ROSTER;
+        m->cursor[side]=id<FIRST_MOD?id:(id-FIRST_MOD)%BASE_ROSTER;
+    }
     else m->screen=has_rules(m->mode)?RULES:HOME;
 }
 static void choose(Menu *m) {
@@ -228,7 +262,7 @@ int move_menu(Menu *m,int key) {
         }
         else {
             int jump=5*(!!(key&FAST_RIGHT)-!!(key&FAST_LEFT));
-            *slot=((*slot/9+dy+jump+15)%15)*9+(*slot%9+step+9)%9;
+            *slot=move_cell(m->page[m->side],*slot,step,dy+jump);
         }
         break;
     }

@@ -28,7 +28,7 @@ def fields(path):
             re.findall(r'(?m)^[ \t]*([\w.]+)[ \t]*=([^\n]*)', text)}
 
 
-def fighter(path, work, out, common, dest):
+def fighter(path, work, out, common, dest, root):
     cfg = fields(path)
     folder = work/'player'
     folder.mkdir()
@@ -38,7 +38,13 @@ def fighter(path, work, out, common, dest):
         shutil.copyfile(resolve(path.parent,cfg[key]),folder/f'player.{ext}')
     refs = dict.fromkeys([cfg['cns']] + [v for k,v in cfg.items() if re.fullmatch('st[0-9]*|stcommon',k) and v])
     for i,ref in enumerate(refs):
-        shutil.copyfile(resolve(path.parent,ref),folder/f'{i:04}.cns')
+        # MUGEN searches data/ for a shared common state file only.
+        if ref == cfg.get('stcommon') and ref.lower() == 'common1.cns' and not any(
+                f.name.casefold()==ref.casefold() for f in path.parent.iterdir()):
+            source = resolve(root,'data/common1.cns')
+        else:
+            source = resolve(path.parent,ref)
+        shutil.copyfile(source,folder/f'{i:04}.cns')
     meta, sprites = combat_assets.fighter(folder,folder)
     (out/'m.bin').write_bytes(meta)
     (out/'p.gz').write_bytes(gzip.compress(sprites,mtime=0))
@@ -144,18 +150,18 @@ def builtins(root):
     return {('chars/'+n).casefold() for n in chars} | {line[2:].casefold() for line in rows if line.startswith('S\t') and 'Reconstruction' not in line}
 
 
-def prepare(root,dest):
+def prepare(root,dest,chars_only=False):
     base = builtins(root)
     common = hud.bank(resolve(root,'data/common.snd')) if (root/'data/common.snd').is_file() else {}
     failures = 0
-    for group in ('chars','stages'):
+    for group in (('chars',) if chars_only else ('chars','stages')):
         folder = root/group
         for path in sorted(folder.rglob('*')):
             if path.suffix.lower() != '.def' or not path.is_file():
                 continue
             try:
                 relative = path.relative_to(root).as_posix()
-                if relative.casefold() in base or path.parent.relative_to(root).as_posix().casefold() in base:
+                if relative.casefold() in base or any(p.relative_to(root).as_posix().casefold() in base for p in path.parents if p.is_relative_to(root)):
                     continue
                 if resolve(root,relative) != path:
                     raise ValueError(relative)
@@ -175,7 +181,7 @@ def prepare(root,dest):
                     out = work/'result'
                     out.mkdir()
                     if char:
-                        fighter(path,work,out,common,dest)
+                        fighter(path,work,out,common,dest,root)
                     else:
                         stage(path,work,out,root)
                     (out/'info.bin').write_bytes((b'CHR1' if char else b'MAP1')+struct.pack('64s',name.encode('ascii','replace')[:63]))
@@ -191,7 +197,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument("--chars-only",action="store_true")
     args = parser.parse_args()
     if not any((args.input/d).is_dir() for d in ('chars','stages')):
         parser.error('Esperado chars/ ou stages/')
-    sys.exit(bool(prepare(args.input.resolve(),args.output.resolve())))
+    sys.exit(bool(prepare(args.input.resolve(),args.output.resolve(),args.chars_only)))
