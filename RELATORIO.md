@@ -1,3 +1,25 @@
+# Mugen Battle Clímax 0.28 | NMBC00028
+
+## Entrega e revisão
+
+[Downloads no GitHub](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-28) · [Arquitetura e checklist](ARQUITETURA.md) · [Compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/main/ps3/README.md)
+
+✔️ A pausa agora tem apenas Continuar e Sair, com destaque amarelo. Foram removidos o guia e o tutorial automático. Os comandos continuam documentados fora da luta. A revisão separou o sorteio da primeira vaga adicional, corrigiu a contagem do tempo, ajustou a espera da entrada e incluiu os resultados, a queda, o placar e a tela de vitória. A versão usa um ID separado para manter a instalação anterior.
+
+✔️ A compilação reutilizou o ambiente PSL1GHT, toolchain PPU, zlib, stb_image, stb_vorbis, RPCS3 0.0.44-20769, OpenGL, Xvfb, PulseAudio e FFmpeg já configurados. A base convertida anterior foi reaproveitada com os recursos de vitória. O comando bash ps3/build.sh --reuse produziu o PKG com PARAM.SFO e ICON0.PNG. A instalação registrou aviso de 55.007 bytes. check_install.py conciliou essa diferença com metadados e alinhamento e verificou os 966 arquivos, totalizando 100.587.425 bytes idênticos.
+
+✔️ Combate.mp4 mostra a instalação em execução a 1280 × 720, com seleção, carregamento, pausa, sequência de cinco golpes e retorno. A média de dez amostras do título do RPCS3 entre 43 e 53,5 s foi 60,13 FPS. A captura tem 30 quadros por segundo. A legenda mostra o valor amostrado pelo emulador. Essa janela curta não mede o pior caso nem o desempenho no Super Slim.
+
+✔️ O segundo teste usou duas pastas adicionais após instalar o pacote. O primeiro retrato exibiu a folha inteira. O conversor passou a aplicar os eixos do sprite 9000,1 e o recorte do HUD 9000,95. O novo teste confirmou a correção. As duplicatas de teste ficaram fora do PKG. A leitura da árvore original identificou 163 entradas embutidas entre mapas e lutadores.
+
+✔️ Os testes no computador cobriram 10.440 amostras de câmera em 29 arenas, 1.162 registros de golpes, 3.502 pares de limites espelhados, 3.454 clipes não vazios, 59 projéteis e 209 efeitos temporizados. Esses números medem cobertura dos recursos convertidos. Não demonstram equivalência integral. Os testes de catálogo usam metadados sintéticos nos limites.
+
+🟡 A ponte ainda exige preparação no computador. O combate legado seleciona uma parte dos estados originais e ainda possui regras específicas. A preservação integral de comportamento, vozes, paletas e animação dos mapas continua pendente. O próximo passo técnico é executar os controladores e expressões originais isoladamente e comparar trajetórias, tempos, sons e dano com a referência. Falta também validar esta versão no console físico.
+
+---
+
+## Histórico anterior à revisão
+
 # Mugen Battle Clímax 0.27 | NMBC00027
 
 ## ✔️ Downloads e demonstração

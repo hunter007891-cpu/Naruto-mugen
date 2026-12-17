@@ -40,5 +40,11 @@ int main(void) {
     a->motion.jump=-32000;
     step_fight(&m,UP,0,held);
     assert(a->state==JUMP && a->vy<0 && b->stun>=22);
+    game.endTick=0;a->hp=b->hp=500;round_end();assert(game.result==ROUND_TIME);
+    game.endTick=0;b->hp=0;b->shot.active=1;b->stun=99;a->combo=4;round_end();
+    assert(game.result==ROUND_KO && !b->shot.active && !b->stun && b->y<0 && a->combo==4);
+    for(game.endTick=1;game.endTick<=80;game.endTick++) round_end();
+    assert(!b->vy && !b->y && b->state==KO);
+    game.endTick=0;a->hp=0;round_end();assert(game.result==ROUND_DOUBLE);
     puts("5 blocks, 90 stun ticks, hitstop cancel and jump pursuit OK");
 }

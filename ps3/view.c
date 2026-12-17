@@ -1,5 +1,4 @@
 #include "view.h"
-#include "chains.h"
 #include "camera.h"
 #include <zlib.h>
 #include "paths.h"
@@ -145,7 +144,12 @@ static void hud(void) {
         for(int j=0;j<n;j++,t/=10) layer(digits[t%10],621+19*(n-1)-38*j,74,38,40,0,38);
     }
     if(game.over) {
-        announce(1,game.endTick);
+        if(game.result==ROUND_KO) announce(1,game.endTick);
+        else label(-1,318,WHITE,"%s",game.result==ROUND_DOUBLE?"DOUBLE KO":"TIME OVER");
+        if(game.endTick>42) {
+            if(game.p[0].hp==game.p[1].hp) label(-1,377,WHITE,"DRAW");
+            else label(-1,377,WHITE,"P%d WINS",game.p[0].hp>game.p[1].hp?1:2);
+        }
         if(game.endTick) label(-1,420,WHITE,"%d  -  %d",game.wins[0],game.wins[1]);
     }
     else if(game.paused) return;
@@ -429,24 +433,54 @@ static void rules(const Menu *m) {
     }
     footer(m,0);
 }
+static void face_file(char path[128],int id,int side) {
+    if(id>=FIRST_MOD) mod_path(path,0,id,side?"right.jpg":"left.jpg");
+    else snprintf(path,128,ROOT "f%d.jpg",id*2+side);
+}
+static Pixel gridCache[134][21][43];
+static int gridPage=-1;
 static void selection(const Menu *m) {
+    int page=m->page[m->side];
+    if(page) {
+        if(gridPage!=page) {
+            memset(gridCache,0,sizeof gridCache);
+            for(int j=0;j<134;j++) {
+                int index=fighter_at(page,j);
+                if(index<0) break;
+                char path[128];
+                photo(mod_path(path,0,index,"icon.jpg"),&gridCache[j][0][0],43,21);
+            }
+            gridPage=page;
+        }
+        for(int j=0;j<134;j++) for(int y=0;y<21;y++)
+            memcpy(&screen[72+j/9*35+y][391+j%9*57],gridCache[j][y],43*sizeof(Pixel));
+    }
+    if(pages()>1 && m->screen==PICK) label(-1,646,WHITE,"L1  %d / %d  R1",page+1,pages());
+    if(catalog.overflow) label(-1,606,WHITE,"Limite de 48 mapas. Excedentes: %d",catalog.overflow);
+    else if(catalog.rejected) label(-1,606,WHITE,"Pastas indisponiveis: %d",catalog.rejected);
     layer(cursorArt[2],387+57*8,68+35*14,50,29,0,50);
     for(int i=0;i<2;i++) {
         if(m->screen==PICK && i>m->side) break;
         int active=m->screen==PICK && m->side==i;
-        int n=m->filled[i],slot=active?m->cursor[i]:m->picks[i][n-1];
-        if(slot<134) {
+        int n=m->filled[i];
+        if(!active && !n) continue;
+        int slot=active?fighter_at(page,m->cursor[i]):m->picks[i][n-1];
+        if(slot<0) {label(-1,610,WHITE,"Indisponivel");continue;}
+        if(slot!=BASE_ROSTER) {
             if(portraits[i]!=slot) {
-                char path[128];snprintf(path,sizeof path,ROOT "f%d.jpg",2*slot+i);
+                char path[128];face_file(path,slot,i);
                 portraits[i]=photo(path,&face[i][0][0],FW,FH)?slot:-1;
             }
             if(portraits[i]==slot) for(int y=0;y<FH;y++)
                 memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
         }
+        if(!active && (slot<FIRST_MOD?0:1+(slot-FIRST_MOD)/134)!=page) continue;
+        if(slot>=FIRST_MOD) slot=(slot-FIRST_MOD)%134;
         int x=391+57*(slot%9),y=72+35*(slot/9);
         layer(cursorArt[i],x-4,y-4,50,29,0,50);
     }
-    if(m->screen==STAGE) layer(tiles[m->stage],545,647,199,53,0,199);
+    if(m->screen==STAGE && m->stage>=BASE_MAPS) label(-1,657,WHITE,"%s",catalog.stages[m->stage-BASE_MAPS].name);
+    else if(m->screen==STAGE) layer(tiles[m->stage],545,647,199,53,0,199);
     if(m->screen==PICK && !playable(m->cursor[m->side]))
         label(-1,653,WHITE,"Indisponivel");
     if(m->status<0 && m->screen==STAGE) label(-1,608,WHITE,"Falha ao carregar a luta");
@@ -595,7 +629,7 @@ static void paint_effect(const SparkFrame *r,const Pixel *pixels,int dir,int x0,
     }
 }
 static void draw_spark(const Actor *a) {
-    if(!a->fxAge) return;
+    if(!a->fxAge || a->fighter>=FIRST_MOD) return;
     Spark *s=&sparks[a->fighter==134?90:a->fighter][a->fxMove];
     int age=a->fxAge-1,j=0;
     while(j<s->n && age>=s->frames[j].time) age-=s->frames[j++].time;
@@ -641,9 +675,9 @@ static int play_art(Actor *p,int k,int age,int x,int y,int dir) {
     return 1;
 }
 static int staging(Actor *p) {
-    int t=INTRO_TICKS-game.delay;
-    if(game.delay && t<120) {
-        t=t*56/120;
+    int t=game.introLength-game.delay;
+    if(game.delay && game.delay>76) {
+        t=t*56/(game.introLength-76);
         if(p->fighter==133) {
             if(t>=26) draw_actor(p,p->x,0,p->dir,p->first[IDLE]);
             if(t>=20 && t<44) play_art(p,0,(t-20)/4,p->x+240*p->dir,120,-p->dir);
@@ -655,7 +689,8 @@ static int staging(Actor *p) {
             int y=0;
             if(p->fighter==33 && t<24) y=-t*(24-t);
             if(p->fighter==79 && t<20) y=(t-20)*10;
-            return play_art(p,0,t*duration/56,p->x,y,p->dir);
+            int age=game.introLength-game.delay;
+            return play_art(p,0,age<duration?age:duration-1,p->x,y,p->dir);
         }
         if(p->motion.attack[0]==3430) {
             int n=p->count[JUMP];
@@ -768,76 +803,63 @@ static void cast_layer(Actor *p) {
     if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
     if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);
 }
-static void guide_move(int y,const char *name,int direction,int pad,int cost) {
-    const Pixel ink=0x48231c;
-    label(504,y,ink,"%s",name);
-    if(direction) arrow(767,y,3);
-    if(direction==1 || direction==-1) arrow(811,y,direction==1?0:2);
-    button(865,y,pad);
-    if(cost) label(918,y,ink,"%4d",cost);
+static void pause_panel(void) {
+    paper("PAUSA");
+    choice("Continuar",257,!game.pauseRow);
+    choice("Sair",351,game.pauseRow);
 }
-static void pause_panel(const Menu *m) {
-    const char *items[]={"Continuar","Guia de golpes","Reiniciar batalha","Menu principal"};
-    int side=game.pauseSide;
+void release_battle(void) {
+    gridPage=cached=-1;
+    zoom=center=ground=movingBg=0;
+    portraits[0]=portraits[1]=-1;
+    memset(panorama,0,sizeof panorama);
+    memset(bgLight,0,sizeof bgLight);
+    memset(background,0,sizeof background);
+}
+static void fade(Pixel *dst,int t,int duration);
+static void victory(const Menu *m) {
+    int side=game.wins[1]>game.wins[0];
     Actor *a=game.p+side;
-    paper(game.guide>1?"COMBOS":game.guide?"GUIA DE GOLPES":"PAUSA");
-    if(!game.guide) {
-        for(int i=0;i<4;i++) choice(items[i],204+i*76,i==game.pauseRow);
-    } else {
-        const unsigned char *map=m->cfg.map[side];
-        const Pixel ink=0x48231c;
-        int front=game.p[side].x<=game.p[1-side].x?1:-1;
-        layer(a->portrait,239,222,240,138,0,240);
-        layer(a->name,212,365,292,14,0,292);
-        arrow(276,407,2);arrow(402,407,0);
-        lettering(334,406,0,23,side?"P2":"P1");
-        button(250,476,map[3]);
-        label(300,476,ink,game.guide>1?"Golpes":"Combos");
-        if(game.guide>1) {
-            int count=route_count[a->fighter],page=game.guide-2;
-            label(504,166,ink,"No impacto          %d / %d",page+1,(count+6)/7);
-            for(int i=0;i<7 && i+7*page<count;i++) {
-                const struct Sequence *r=&sequences[a->fighter][7*page+i];
-                int line=211+42*i;
-                label(504,line,ink,"%s",r->title);
-                for(int j=0;r->keys[j];j++) {
-                    int x=760+77*j;
-                    if(j) arrow(x-39,line,0);
-                    button(x,line,map[r->keys[j]=='X'?0:r->keys[j]=='Q'?2:3]);
-                }
-            }
-            if(count>7) label(504,511,ink,"Cima / baixo   mudar pagina");
-        } else {
-        int y=172;
-        guide_move(y,"Defesa",0,map[1],0);
-        guide_move(y+=38,"Chakra",0,map[7],0);
-        if(next_form(a->fighter)>=0) {
-            y+=38;label(504,y,ink,"Transformar");
-            button(767,y,map[7]);label(814,y,ink,"+");button(865,y,map[3]);label(918,y,ink,"3000");
+    int id=a->fighter==134?90:a->fighter;
+    if(cached!=-1000-id) {
+        char words[4][3][74]={0};
+        if(!photo(ROOT "winner.jpg",&background[0][0],W,H)) memset(background,0,sizeof background);
+        Pixel (*out)[W]=screen;
+        screen=background;
+        if(id<FIRST_MOD && winner_strip(ROOT "winner.bin",id,&panorama[0][0],words)) {
+            Pixel *strip=&panorama[0][0];
+            for(int y=0;y<251;y++) for(int x=0;x<W;x++)
+                background[131+y][x]=strip[(y*163/251)*832+x*832/W];
         }
-        if(a->count[EXTRA1]) guide_move(y+=38,"Ataque extra",0,map[3],0);
-        if(a->count[EXTRA2]) guide_move(y+=38,"Ataque baixo",2,map[3],0);
-        if(a->count[SPECIAL]) guide_move(y+=38,a->fighter==134?"Muro":a->fighter<2?"Rasengan":a->fighter==12?"Chidori negro":a->fighter==11?"Chidori":"Especial",front,map[0],a->motion.cost[0]);
-        if(a->count[SUPER]) guide_move(y+=38,a->fighter==134?"Izanagi":a->fighter==1?"Odama":a->fighter==11?"Shishi Rendan":"Super",front,map[3],a->motion.cost[1]);
-        if(a->cast.state) guide_move(y+=38,a->fighter==53 || a->fighter==54?"Hiraishin":a->fighter==86?"Gokakyu":"Disparo",front,map[2],a->cast.cost);
-        if(a->fighter<2) {
-            guide_move(y+=38,"Clones",-front,map[2],1000);
-            guide_move(y+=38,"Barrage",-front,map[3],3000);
+        label(60,54,INK,"P%d    %d - %d",side+1,game.wins[0],game.wins[1]);
+        label(60,94,INK,"%s",id>=FIRST_MOD?catalog.chars[id-FIRST_MOD].name:names[id]);
+        int q=(m->seed+game.ticks)%4;
+        for(int j=0;j<3;j++) label(74,462+j*31,WHITE,"%.73s",words[q][j]);
+        for(int j=0;j<m->filled[side];j++) {
+            int member=m->picks[side][j];
+            if(j==a->slot && id<FIRST_MOD && id!=38 && id!=105) continue;
+            char path[128];face_file(path,member,0);
+            portraits[0]=-1;
+            if(!photo(path,&face[0][0][0],FW,FH)) continue;
+            for(int y=0;y<137;y++) for(int x=0;x<137;x++)
+                background[217+y][630+151*j+x]=face[0][70+y*2][36+x*2];
         }
-        if(a->fighter>=11 && a->fighter<=21 && (a->motion.attack[4]==1000 || a->motion.attack[4]==17000))
-            guide_move(y+=38,"Chidori curto",-front,map[0],a->motion.cost[0]);
-        }
+        screen=out;
+        cached=-1000-id;
     }
-    footer(m,game.pauseOwner);
-    label(785,637,WHITE,"START  Continuar");
+    memcpy(screen,background,sizeof background);
+    fade(&screen[0][0],game.endTick-96,8);
 }
 static void battle(const Menu *m) {
+    if(game.finished && game.endTick>=96) {victory(m);return;}
     int changed=cached!=20+m->stage;
     if(changed) {
         char file[128];
-        snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
+        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"stage.jpg");
+        else snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
         if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
-        snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
+        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"motion.gz");
+        else snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
         gzFile bgFile=gzopen(file,"rb");
         movingBg=read_all(bgFile,bgLight[1],4*sizeof bgLight[0]);
         if(bgFile) gzclose(bgFile);
@@ -882,17 +904,7 @@ static void battle(const Menu *m) {
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
     hud();
-    if(m->lesson && !game.paused && !game.delay) {
-        const char *steps[]={"","Ande para a esquerda ou direita","Pule com CIMA",
-            "Segure CIRCULO para defender","Segure R2 para carregar chakra",
-            "Chegue perto e acerte QUADRADO > X > TRIANGULO",
-            "Rasengan: BAIXO > FRENTE + X. Acerte o alvo","Muito bem! X para ir ao menu"};
-        for(int y=609;y<692;y++) for(int x=194;x<1086;x++)
-            screen[y][x]=blend(screen[y][x],0,177);
-        label(-1,618,WHITE,"%s",steps[m->lesson]);
-        label(-1,655,0xffd35a,"Treino %d/7     SELECT para sair",m->lesson);
-    }
-    if(game.paused) pause_panel(m);
+    if(game.paused) pause_panel();
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
     screen=(Pixel (*)[W])dst;
@@ -960,7 +972,7 @@ void versus(Pixel *dst,const Menu *m,int t) {
         cached=-2;
         for(int i=0;i<2;i++) {
             int id=m->picks[i][0];
-            char path[128];snprintf(path,sizeof path,ROOT "f%d.jpg",2*id+i);
+            char path[128];face_file(path,id,i);
             if(portraits[i]!=id) portraits[i]=photo(path,&face[i][0][0],FW,FH)?id:-1;
             if(portraits[i]<0) continue;
             for(int x=0;x<331;x++) for(int y=x/10;y<326-x/10;y++)

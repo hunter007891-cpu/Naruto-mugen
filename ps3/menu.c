@@ -1,6 +1,71 @@
 #include "menu.h"
 #include <stdio.h>
 #include <string.h>
+#include "paths.h"
+#include <stdlib.h>
+#include <dirent.h>
+Catalog catalog;
+static int by_key(const void *a,const void *b) {
+    return strcmp(((const Mod *)a)->key,((const Mod *)b)->key);
+}
+// Only small metadata is read on startup. Folders are independent, and partially
+// copied caches lack a valid marker and cannot occupy an index.
+static void scan_group(int stage) {
+    const char *root=stage?ROOT "mods/stages":ROOT "mods/chars";
+    DIR *dir=opendir(root);
+    if(!dir) return;
+    Mod *list=stage?catalog.stages:catalog.chars;
+    int *n=stage?&catalog.maps:&catalog.fighters;
+    int limit=stage?MAP_LIMIT-BASE_MAPS:MOD_LIMIT;
+    struct dirent *ent;
+    while((ent=readdir(dir))) {
+        const char *key=ent->d_name;
+        if(!*key || *key=='.' || strlen(key)>32 ||
+           strspn(key,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=strlen(key)) continue;
+        char path[192];
+        snprintf(path,sizeof path,"%s/%.32s/info.bin",root,key);
+        FILE *f=fopen(path,"rb");
+        if(!f) {catalog.rejected++;continue;}
+        char tag[4];
+        Mod item={0};
+        int ok=fread(tag,1,4,f)==4 && !memcmp(tag,stage?"MAP1":"CHR1",4)
+            && fread(item.name,1,64,f)==64 && item.name[0];
+        fclose(f);
+        if(!ok) {catalog.rejected++;continue;}
+        strcpy(item.key,key);item.name[63]=0;
+        if(*n<limit) list[(*n)++]=item;
+        else {
+            // Keep the same first N entries regardless of filesystem order.
+            int last=0;
+            for(int j=1;j<limit;j++) if(by_key(list+j,list+last)>0) last=j;
+            if(by_key(&item,list+last)<0) list[last]=item;
+            if(stage) catalog.overflow++;
+            else catalog.rejected++;
+        }
+    }
+    closedir(dir);
+    qsort(list,*n,sizeof *list,by_key);
+}
+void scan_catalog(void) {
+    memset(&catalog,0,sizeof catalog);
+    scan_group(0);scan_group(1);
+}
+int pages(void) {return 1+(catalog.fighters+BASE_ROSTER-1)/BASE_ROSTER;}
+int fighter_at(int page,int cell) {
+    if(page<0 || page>=pages() || cell<0 || cell>BASE_ROSTER) return -1;
+    if(!page || cell==BASE_ROSTER) return cell;
+    int i=(page-1)*BASE_ROSTER+cell;
+    return i<catalog.fighters?FIRST_MOD+i:-1;
+}
+int map_count(void) {return BASE_MAPS+catalog.maps;}
+const char *mod_path(char *out,int stage,int id,const char *file) {
+    int i=id-(stage?BASE_MAPS:FIRST_MOD);
+    if(i<0 || i>=(stage?catalog.maps:catalog.fighters)) {out[0]=0;return out;}
+    snprintf(out,128,ROOT "mods/%s/%s/%s",stage?"stages":"chars",
+             stage?catalog.stages[i].key:catalog.chars[i].key,file);
+    return out;
+}
+
 const char *modes[]={"ARCADE","VERSUS","TEAM ARCADE","TEAM VERSUS","TEAM CO-OP",
     "SURVIVAL","SURVIVAL CO-OP","TREINO","ESPECTADOR","OPCOES","SAIR"};
 const char *buttons[]={"X","CIRCULO","QUADRADO","TRIANGULO","L1","R1","L2","R2"};
@@ -61,6 +126,10 @@ static int roll(Menu *m,int n) {
     m->seed=m->seed*1664525u+1013904223u;
     return (m->seed>>8)%n;
 }
+static int random_fighter(Menu *m) {
+    int i=roll(m,BASE_ROSTER+catalog.fighters);
+    return i<BASE_ROSTER?i:i+1;
+}
 static int has_rules(int mode) {
     return mode==ARCADE || mode==VERSUS || mode==TEAM_ARCADE || mode==TEAM_VS || mode==SURVIVAL ||
            mode==TRAINING || mode==WATCH;
@@ -68,7 +137,7 @@ static int has_rules(int mode) {
 static void start_mode(Menu *m) {
     m->side=m->row=0;
     for(int s=0;s<2;s++) {
-        m->filled[s]=0; m->count[s]=2;
+        m->page[s]=m->filled[s]=0; m->count[s]=2;
         m->team[s]=(m->mode>=TEAM_ARCADE && m->mode<=SURV_COOP)?SIMUL:SINGLE;
     }
     m->cursor[0]=0; m->cursor[1]=11;
@@ -83,13 +152,13 @@ static void undo_pick(Menu *m) {
 }
 static void choose(Menu *m) {
     int s=m->side;
-    int index=m->cursor[s];
-    m->picks[s][m->filled[s]++]=index==134?roll(m,134):index;
+    int index=fighter_at(m->page[s],m->cursor[s]);
+    m->picks[s][m->filled[s]++]=index==134?random_fighter(m):index;
     if(m->filled[s]<member_count(m,s)) return;
     if(cpu_opponent(m->mode)) {
         m->filled[1]=member_count(m,1);
-        for(int i=0;i<m->filled[1];i++) m->picks[1][i]=roll(m,134);
-        m->stage=roll(m,29);
+        for(int i=0;i<m->filled[1];i++) m->picks[1][i]=random_fighter(m);
+        m->stage=roll(m,map_count());
         m->screen=READY;
     } else if(!s) m->side=1;
     else m->screen=STAGE;
@@ -148,8 +217,15 @@ int move_menu(Menu *m,int key) {
     case PICK: {
         int *slot=&m->cursor[m->side];
         if(back) undo_pick(m);
-        else if(accept && playable(*slot)) choose(m);
-        else if(key&RANDOM) *slot=roll(m,134);
+        else if(accept && fighter_at(m->page[m->side],*slot)>=0) choose(m);
+        else if(pages()>1 && (key&(PREV|NEXT))) {
+            m->page[m->side]=(m->page[m->side]+pages()+(key&NEXT?1:-1))%pages();
+            *slot=0;
+        } else if(key&RANDOM) {
+            int i=random_fighter(m);
+            m->page[m->side]=i<FIRST_MOD?0:1+(i-FIRST_MOD)/BASE_ROSTER;
+            *slot=i<FIRST_MOD?i:(i-FIRST_MOD)%BASE_ROSTER;
+        }
         else {
             int jump=5*(!!(key&FAST_RIGHT)-!!(key&FAST_LEFT));
             *slot=((*slot/9+dy+jump+15)%15)*9+(*slot%9+step+9)%9;
@@ -159,8 +235,8 @@ int move_menu(Menu *m,int key) {
     case STAGE:
         if(back) {m->screen=PICK;undo_pick(m);}
         else if(accept) m->screen=READY;
-        else if(key&RANDOM) m->stage=roll(m,29);
-        else m->stage=(m->stage+29+step+dy+5*(!!(key&FAST_RIGHT)-!!(key&FAST_LEFT)))%29;
+        else if(key&RANDOM) m->stage=roll(m,map_count());
+        else m->stage=(m->stage+map_count()+step+dy+5*(!!(key&FAST_RIGHT)-!!(key&FAST_LEFT)))%map_count();
         break;
     case READY:
         if(back) {

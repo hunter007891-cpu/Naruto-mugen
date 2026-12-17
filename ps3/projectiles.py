@@ -173,21 +173,14 @@ def export(folder,meta):
     return struct.pack('>%di'%len(header),*header)+data,shot,sum(bool(t) for t in tracks[:13])
 
 
-if __name__=='__main__':
-    root,out=map(Path,sys.argv[1:])
-    for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
-        name=line.split('\t')[1]
-        meta=struct.unpack_from('>13i',(out/f'm{i}.bin').read_bytes(),63*4)
-        data,shot,fx=export(root/'chars'/name,meta)
-        (out/f'q{i}.gz').write_bytes(gzip.compress(data,6,mtime=0))
-        print(i,*shot[:4],fx,len(data),name,flush=True)
+def write_bank(out,count):
     # Deduplicate identical frames across the roster, inflating only the two
     # current fighters on PS3. Each record holds a file offset and zlib size.
     import zlib
     bank=bytearray()
     headers=bytearray()
     cache={}
-    for i in range(134):
+    for i in range(count):
         path=out/f'q{i}.gz'
         raw=gzip.decompress(path.read_bytes())
         head=bytearray(raw[:13524])
@@ -206,3 +199,13 @@ if __name__=='__main__':
         path.unlink()
     (out/"casts.gz").write_bytes(gzip.compress(headers,mtime=0))
     (out/'casts.bin').write_bytes(bank)
+
+if __name__=='__main__':
+    root,out=map(Path,sys.argv[1:])
+    for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
+        name=line.split('\t')[1]
+        meta=struct.unpack_from('>13i',(out/f'm{i}.bin').read_bytes(),63*4)
+        data,shot,fx=export(root/'chars'/name,meta)
+        (out/f'q{i}.gz').write_bytes(gzip.compress(data,6,mtime=0))
+        print(i,*shot[:4],fx,len(data),name,flush=True)
+    write_bank(out,134)

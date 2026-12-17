@@ -2,7 +2,8 @@
 #include "casts.h"
 #include "menu.h"
 static const int barrage_hit[4]={22,45,70,96};
-enum {INTRO_TICKS=196, TIMER_TICKS=9};
+enum {INTRO_TICKS=196, TIMER_TICKS=60};
+enum {ROUND_KO,ROUND_DOUBLE,ROUND_TIME};
 enum {IDLE,WALK,JUMP,GUARD,LIGHT,HEAVY,HURT,KO,EXTRA1,EXTRA2,SPECIAL,SUPER,B1,B2,C1,C2,AIR1,AIR2,AIR3,ACTIONS};
 static inline int next_form(int fighter) {
     switch(fighter) {
@@ -48,13 +49,14 @@ typedef struct {
     Actor p[2];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int wins[2],finished,ticks,pending[2],fraction;
-    int pauseOwner,pauseSide,pauseRow,guide;
+    int pauseOwner,pauseRow,result,introLength;
     int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
 } Fight;
 extern Fight game;
 int begin_fight(Menu *m,int second);
 int step_fight(Menu *m,int k1,int k2,int *held);
 int timed_fight(Menu *,int,int,int *,unsigned);
+int winner_strip(const char *,int,unsigned *,char [4][3][74]);
 int photo(const char *,unsigned *,int,int);
 static inline int art_index(const Actor *p,int track,int t) {
     int i=p->artFirst[track],n=p->artCount[track];

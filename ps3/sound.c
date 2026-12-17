@@ -17,8 +17,9 @@ static short samples[4096];
 static short linear[256];
 static unsigned length[3],pos,next,available;
 static int load_music(int i) {
-    char path[120];
-    snprintf(path,sizeof path,ROOT "music%d.ogg",i);
+    char path[128];
+    if(i>=100) mod_path(path,1,i-100,"music.ogg");
+    else snprintf(path,sizeof path,ROOT "music%d.ogg",i);
     stream=stb_vorbis_open_filename(path,NULL,NULL);
     return stream!=NULL;
 }
@@ -60,18 +61,18 @@ int sound_init(void) {
 }
 void sound_update(const Menu *m,int effect) {
     if(!enabled) return;
-    int bg=m->screen==FIGHT?3+m->stage:m->screen==PICK || m->screen==STAGE || m->screen==READY;
+    int bg=m->screen==FIGHT?(game.finished && game.endTick>=96?32:m->stage>=BASE_MAPS?100+m->stage:3+m->stage):m->screen==PICK || m->screen==STAGE || m->screen==READY;
     if(bg!=track) {
         track=bg;
         if(stream) stb_vorbis_close(stream);
-        if(!load_music(track) && track>=3) load_music(2);
+        if(!load_music(track) && track>=3 && track<100) load_music(2);
         available=next=0;
     }
     static unsigned cursor[2],clip[2],event[2],offset[2];
     if(m->screen==FIGHT) {
         playing=-1;
         for(int i=0;i<2;i++) {
-            if(game.delay==INTRO_TICKS) {cursor[i]=24000;event[i]=0;}
+            if(game.delay==game.introLength && game.delay) {cursor[i]=24000;event[i]=0;}
             if(game.p[i].event) {
                 event[i]=game.p[i].event;
                 offset[i]=0;

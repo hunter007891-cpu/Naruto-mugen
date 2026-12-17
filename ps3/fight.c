@@ -1,5 +1,5 @@
 #include "fight.h"
-#include "chains.h"
+#include <stddef.h>
 #include "paths.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,14 +20,16 @@ static int chidori(const Actor *p) {
 _Static_assert(sizeof(game.p[0].motion)==357*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load_cast(Actor *p,int id) {
+    char path[128];
+    int local=id>=FIRST_MOD;
     static unsigned char compressed[600000];
     CastData *a=&p->cast;
-    gzFile in=gzopen(ROOT "casts.gz","rb");
+    gzFile in=gzopen(local?mod_path(path,0,id,"casts.gz"):ROOT "casts.gz","rb");
     if(!in) return 0;
-    int ok=gzseek(in,id*sizeof *a,SEEK_SET)>=0 && gzread(in,a,sizeof *a)==sizeof *a;
+    int ok=gzseek(in,(local?0:id)*sizeof *a,SEEK_SET)>=0 && gzread(in,a,sizeof *a)==sizeof *a;
     gzclose(in);
     if(!ok || a->n<0 || a->n>16 || a->bytes<0 || a->bytes>(int)sizeof p->atlas) return 0;
-    FILE *bank=fopen(ROOT "casts.bin","rb");
+    FILE *bank=fopen(local?mod_path(path,0,id,"casts.bin"):ROOT "casts.bin","rb");
     if(!bank) return 0;
     int used=0;
     // A repeated image in two clips shares one allocation and decompression.
@@ -62,11 +64,13 @@ static int entry_error(int id,int line,int detail) {
     return 0;
 }
 static int load_entries(Actor *p,int id) {
+    char path[128];
+    int local=id>=FIRST_MOD;
     uint32_t entry[2];
-    FILE *f=fopen(ROOT "entries.bin","rb");
+    FILE *f=fopen(local?mod_path(path,0,id,"entries.bin"):ROOT "entries.bin","rb");
     if(!f) return 0;
     static Bytef compressed[1600000],raw[1600000];
-    int ok=!fseek(f,id*8,SEEK_SET) && fread(entry,1,8,f)==8 &&
+    int ok=!fseek(f,local?0:id*8,SEEK_SET) && fread(entry,1,8,f)==8 &&
         entry[1]<=sizeof compressed && !fseek(f,entry[0],SEEK_SET) && fread(compressed,1,entry[1],f)==entry[1];
     fclose(f);
     uLongf size=sizeof raw;
@@ -92,13 +96,15 @@ static int load_entries(Actor *p,int id) {
 }
 static int load(Actor *p,int id) {
     char path[128];
-    snprintf(path,sizeof path,ROOT "m%d.bin",id);
+    if(id>=FIRST_MOD) mod_path(path,0,id,"m.bin");
+    else snprintf(path,sizeof path,ROOT "m%d.bin",id);
     FILE *cfg=fopen(path,"rb");
     if(!cfg) return 0;
     int validMotion=fread(&p->motion,sizeof p->motion,1,cfg)==1;
     fclose(cfg);
     if(!validMotion || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
-    snprintf(path,sizeof path,ROOT "p%d.gz",id);
+    if(id>=FIRST_MOD) mod_path(path,0,id,"p.gz");
+    else snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
     int n=0,ok=gzread(f,p,80)==80 && p->scale && p->scale<=5 && p->count[0];
@@ -112,11 +118,12 @@ static int load(Actor *p,int id) {
     gzclose(f);
     if(id==134) id=90;
     if(len<=0 || !load_entries(p,id)) return 0;
-    snprintf(path,sizeof path,ROOT "a%d.gz",id);
+    if(id>=FIRST_MOD) mod_path(path,0,id,"a.gz");
+    else snprintf(path,sizeof path,ROOT "a%d.gz",id);
     f=gzopen(path,"rb");
     if(!f) return 0;
     ok=gzread(f,p->name,sizeof p->name)==sizeof p->name;
-    FILE *bank=fopen(ROOT "voices.pcm","rb");
+    FILE *bank=fopen(id>=FIRST_MOD?mod_path(path,0,id,"voices.pcm"):ROOT "voices.pcm","rb");
     if(!bank) {gzclose(f);return 0;}
     for(int i=0;ok && i<39;i++) {
         uint32_t offset;
@@ -162,6 +169,8 @@ static void adjust_size(Actor *p) {
 }
 static int enter(Menu *m,int i,int slot) {
     Actor *p=game.p+i;
+    memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
+    p->shot=(Flight){0};
     int selected=m->picks[i][slot],base=selected==134?90:selected;
     if(!load(p,selected) || !load_cast(p,base)) return 0;
     if(selected==134) {
@@ -169,7 +178,8 @@ static int enter(Menu *m,int i,int slot) {
         p->artCount[8]=p->artCount[9]=0;
     }
     char path[128];
-    snprintf(path,sizeof path,ROOT "h%d.gz",base);
+    if(base>=FIRST_MOD) mod_path(path,0,base,"h.gz");
+    else snprintf(path,sizeof path,ROOT "h%d.gz",base);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
     int ok=1;
@@ -180,13 +190,13 @@ static int enter(Menu *m,int i,int slot) {
     }
     gzclose(f);
     if(!ok) return 0;
-    FILE *events=fopen(ROOT "events.bin","rb");
+    FILE *events=fopen(base>=FIRST_MOD?mod_path(path,0,base,"events.bin"):ROOT "events.bin","rb");
     if(!events) return 0;
     unsigned entry[15];
-    ok=!fseek(events,base*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
+    ok=!fseek(events,(base>=FIRST_MOD?0:base)*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
     for(int j=0;ok && j<7;j++) {
         unsigned n=p->eventLength[j]=entry[j*2+1];
-        ok=n<=sizeof p->samples[j] && !fseek(events,134*sizeof entry+entry[j*2],SEEK_SET)
+        ok=n<=sizeof p->samples[j] && !fseek(events,(base>=FIRST_MOD?1:134)*sizeof entry+entry[j*2],SEEK_SET)
             && fread(p->samples[j],1,n,events)==n;
     }
     fclose(events);
@@ -210,24 +220,39 @@ static int transform(Menu *m,int side) {
        a->shot.casting || a->summon || a->barrage || a->freeze) return 0;
     int form=next_form(a->fighter);
     if(form<0) return 0;
+    int cost=3000;
     int slot=a->slot,original=m->picks[side][slot];
     int hp=a->hp,trail=a->trail,power=a->power,x=a->x,dir=a->dir;
     m->picks[side][slot]=form;
     int ok=enter(m,side,slot);
     m->picks[side][slot]=original;
     if(!ok && !enter(m,side,slot)) {m->screen=HOME;return 0;}
-    a->x=x;a->dir=dir;a->hp=hp;a->trail=trail;a->power=power-(ok?3000:0);
+    a->x=x;a->dir=dir;a->hp=hp;a->trail=trail;a->power=power-(ok?cost:0);
     if(ok) {a->event=1;game.shake=6;}
     return ok;
 }
+static void start_intro(void) {
+    int duration=120;
+    for(int i=0;i<2;i++) {
+        Actor *p=game.p+i;
+        int art=0;
+        for(int j=0;j<p->artCount[0];j++) art+=p->art[j].time;
+        int voice=4+72*i+(p->eventLength[0]+199)/200;
+        if(art>duration) duration=art;
+        if(voice>duration) duration=voice;
+    }
+    game.delay=game.introLength=duration+76;
+}
 int begin_fight(Menu *m,int second) {
     char path[128];
-    snprintf(path,sizeof path,ROOT "y%d",m->stage);
+    if(m->stage<0 || m->stage>=map_count()) return 0;
+    if(m->stage>=BASE_MAPS) mod_path(path,1,m->stage,"camera.bin");
+    else snprintf(path,sizeof path,ROOT "y%d",m->stage);
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
     int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
     if(!ok) {fclose(f);return 0;}
-    int extra=game.stage.width/(m->stage==28?3:5);
+    int extra=m->stage>=BASE_MAPS?0:game.stage.width/(m->stage==28?3:5);
     game.stage.left-=extra;
     game.stage.width+=2*extra;
     game.stage.minX-=extra;
@@ -241,8 +266,11 @@ int begin_fight(Menu *m,int second) {
     game.time=m->mode==TRAINING?0:TIMER_TICKS*(t==11?999:t==10?99:10*t);
     game.finished=game.wins[0]=game.wins[1]=0;
     game.endTick=game.paused=game.over=game.clock=game.shake=game.hitstop=0;
-    game.delay=INTRO_TICKS;game.second=second;
-    if(!ok || !enter(m,0,0) || !enter(m,1,0)) return 0;
+    game.second=second;game.result=ROUND_KO;
+    if(!ok || !enter(m,0,0) || !enter(m,1,0)) {
+        memset(&game,0,sizeof game);return 0;
+    }
+    start_intro();
     m->screen=FIGHT;
     return 1;
 }
@@ -874,7 +902,7 @@ static int barrage(Actor *p,Actor *q,int *push) {
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {
         if(game.shake) game.shake--;
-        for(int i=0;i<2;i++) if(game.delay==INTRO_TICKS-4-72*i) {
+        for(int i=0;i<2;i++) if(game.delay==game.introLength-4-72*i) {
             game.p[i].event=1;
             if(game.p[i].introShake) game.shake=6;
         }
@@ -959,7 +987,7 @@ static int update(Menu *m,int *key,int *held) {
             if(a->hp<=0 && m->mode==TRAINING) a->hp=game.life;
             if(a->hp<=0) {
                 a->hp=0;action(a,KO);
-                if(a->slot+1<m->filled[i] && enter(m,i,a->slot+1)) game.delay=INTRO_TICKS;
+                if(a->slot+1<m->filled[i] && enter(m,i,a->slot+1)) start_intro();
                 else game.over=1;
             }
         }
@@ -968,39 +996,58 @@ static int update(Menu *m,int *key,int *held) {
     if(timeup) game.over=1;
     return damage[0]||damage[1]?1:-1;
 }
+static void round_end(void) {
+    Actor *p=game.p;
+    if(!game.endTick) {
+        game.result=!p[0].hp && !p[1].hp?ROUND_DOUBLE:
+            p[0].hp && p[1].hp?ROUND_TIME:ROUND_KO;
+        game.hitstop=game.shake=game.delay=0;
+        for(int i=0;i<2;i++) {
+            Actor *a=p+i;
+            a->shot=(Flight){0};
+            a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
+            if(!a->hp) {
+                action(a,KO);
+                a->subY=a->y*1000;
+                a->vy=-21000;
+                a->vx=a->x<p[1-i].x?-13500:13500;
+            } else {
+                action(a,IDLE);a->subY=a->y=a->vy=0;
+            }
+        }
+    }
+    for(int i=0;i<2;i++) {
+        Actor *a=p+i;
+        if(a->hp || (!a->vy && !a->subY)) continue;
+        a->x=bound_position(a->x+a->vx/1000,wall(-1)+width(a,-1),wall(1)-width(a,1));
+        a->subY+=a->vy;a->vy+=1550;
+        a->y=a->subY/1000;
+        if(a->subY>=0 || game.endTick>=80) {
+            a->y=a->subY=a->vy=a->vx=0;
+            game.shake=5;
+            if(a->count[KO]) a->index=a->first[KO]+a->count[KO]-1;
+        }
+    }
+    if(game.shake) game.shake--;
+}
 int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     game.p[0].cue=game.p[1].cue=0;
     if((k1|k2)&SELECT) {m->screen=HOME;return 2;}
-    if(game.finished && (k1&(START|OK))) {begin_fight(m,game.second);return -1;}
+    if(game.finished && game.endTick>=96 && ((k1|k2)&(START|OK|BACK))) {m->screen=HOME;return 2;}
     if(!game.over && ((k1|k2)&START)) {
         game.paused=!game.paused;
-        game.pauseOwner=game.pauseSide=!!(k2&START);
-        game.guide=game.pauseRow=0;
+        game.pauseOwner=!!(k2&START);
+        game.pauseRow=0;
         game.pending[0]=game.pending[1]=0;
         return -1;
     }
     if(game.paused) {
         int key=game.pauseOwner?k2:k1;
-        if(key&(LEFT|RIGHT)) {
-            game.pauseSide^=1;
-            if(game.guide>1) game.guide=2;
-        }
-        if(key&BACK) {
-            if(game.guide) game.guide=0;
-            else game.paused=0;
-        } else if(game.guide) {
-            int pages=(route_count[game.p[game.pauseSide].fighter]+6)/7;
-            if(key&OK) game.guide=0;
-            else if(key&HELP) game.guide=game.guide==1?2:1;
-            else if(game.guide>1 && (key&(UP|DOWN)))
-                game.guide=2+(game.guide-2+pages+(key&UP?-1:1))%pages;
-        } else if(key&UP) game.pauseRow=(game.pauseRow+3)%4;
-        else if(key&DOWN) game.pauseRow=(game.pauseRow+1)%4;
+        if(key&BACK) game.paused=0;
+        else if(key&(UP|DOWN)) game.pauseRow^=1;
         else if(key&OK) {
-            if(!game.pauseRow) game.paused=0;
-            else if(game.pauseRow==1) game.guide=2;
-            else if(game.pauseRow==2 && begin_fight(m,game.second)) return -1;
-            else {m->screen=HOME;game.paused=0;return 2;}
+            game.paused=0;
+            if(game.pauseRow) {m->screen=HOME;return 2;}
         }
         return -1;
     }
@@ -1013,11 +1060,13 @@ int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     while(game.fraction>=1000000) {
         game.fraction-=1000000;
         if(game.over) {
+            round_end();
             if(!game.endTick && game.p[0].hp!=game.p[1].hp) {
                 int winner=game.p[0].hp<game.p[1].hp;
                 game.finished=++game.wins[winner]>m->cfg.value[ROUNDS];
             }
-            if(game.endTick<96) game.endTick++;
+            if(game.finished && game.endTick>=996) {m->screen=HOME;return 2;}
+            game.endTick++;
             if(game.endTick==96 && !game.finished) {
                 int left=game.wins[0],right=game.wins[1];
                 if(!begin_fight(m,game.second)) {m->screen=HOME;return 2;}

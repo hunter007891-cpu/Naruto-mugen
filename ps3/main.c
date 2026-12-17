@@ -43,7 +43,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.27 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.28 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -78,6 +78,7 @@ static void present(gcmContextData *ctx,rsxBuffer *out,u32 source) {
 int main(void) {
     Menu m={0};
     defaults(&m.cfg);
+    scan_catalog();
     settings_file(&m.cfg,ROOT "menu.cfg",0);
     m.seed=(unsigned)time(NULL);
     startup("recursos",0,0);
@@ -104,10 +105,6 @@ int main(void) {
     int pads[2]={0},id=0,flipped=0,splash=0,loading=0,intro=0,refresh=2;
     unsigned tick=0;
     uint64_t lastTime=0;
-    FILE *seen=fopen(ROOT "tutorial.dat","rb");
-    int firstRun=!seen;
-    if(seen) fclose(seen);
-    Menu previous=m;
     startup("primeiro quadro",w,h);
     while(running && !m.quit) {
         sysUtilCheckCallback();
@@ -119,17 +116,11 @@ int main(void) {
             if(!ioPadGetInfo(&info) && info.connected>=2)
                 k=control_owner(&m)?k2:k1;
         }
+        int inBattle=m.screen==FIGHT;
         int effect=-1;
         if(m.screen==TEST_PAD && (old[0]!=pads[0]||old[1]!=pads[1])) refresh=2;
         if(splash<210) {
             if((k&START) && splash<180) splash=180;
-        } else if(firstRun) {
-            firstRun=0;
-            previous=m;
-            m.lesson=1;m.mode=TRAINING;m.screen=READY;m.stage=3;
-            m.training=0;m.regen=1;m.infinitePower=0;
-            m.picks[0][0]=0;m.picks[1][0]=11;m.filled[0]=m.filled[1]=1;
-            loading=0;refresh=2;
         } else if(m.screen==READY) {
             refresh=2;
             if(++loading>=120) {
@@ -149,16 +140,6 @@ int main(void) {
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][7])) held[i]|=FAST_LEFT;
             uint64_t now=sysGetSystemTime();
             effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
-            if(m.lesson && !game.paused && !game.delay && m.screen==FIGHT) {
-                Actor *p=game.p;
-                if(m.lesson==1 && p->state==WALK) m.lesson=2;
-                else if(m.lesson==2 && p->state==JUMP) m.lesson=3;
-                else if(m.lesson==3 && p->state==GUARD) {p->power=0;m.lesson=4;}
-                else if(m.lesson==4 && p->charging && p->power>=300) {p->power=3000;m.lesson=5;}
-                else if(m.lesson==5 && p->combo>=3) m.lesson=6;
-                else if(m.lesson==6 && p->state==SPECIAL && p->spent) m.lesson=7;
-                else if(m.lesson==7 && (k1&OK)) m.screen=HOME;
-            }
             lastTime=now;refresh=2;
         } else if(k) {
             intro=0;refresh=2;
@@ -172,10 +153,10 @@ int main(void) {
                 m.status=settings_file(&m.cfg,ROOT "menu.cfg",save)?(save?2:3):-1;
             }
         }
-        if(m.lesson && m.screen!=READY && m.screen!=FIGHT) {
-            m=previous;intro=0;refresh=2;
-            FILE *done=fopen(ROOT "tutorial.dat","wb");
-            if(done) {fputc(1,done);fclose(done);}
+        if(inBattle && m.screen!=FIGHT) {
+            release_battle();
+            memset(&game,0,sizeof game);
+            refresh=2;lastTime=0;
         }
         sound_update(&m,effect);
         u32 *dst=staging+id*(stride/4);

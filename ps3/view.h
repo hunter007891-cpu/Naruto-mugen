@@ -8,3 +8,5 @@ void render(uint32_t *dst,const Menu *m,unsigned tick,const int *pads,int sound_
 void close_view(void);
 void opening(uint32_t *,const Menu *,int,const int *,int);
 void versus(uint32_t *,const Menu *,int);
+
+void release_battle(void);

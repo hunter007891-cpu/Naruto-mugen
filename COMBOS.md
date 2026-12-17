@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.27
+# Combos e variantes por personagem • 0.28
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 

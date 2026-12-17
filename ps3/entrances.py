@@ -51,15 +51,16 @@ def pack(folder,slot):
     print(slot,folder.name,intro,*counts)
     return zlib.compress(struct.pack('>10I',*counts)+b''.join(frames)+pixels,6)
 
-root,out=map(Path,sys.argv[1:])
-folders=[root/'chars'/s.split('\t')[1] for s in sys.stdin.read().splitlines()[:134]]
-assert len(folders)==134
-with (out/'entries.bin').open('wb') as bank:
-    bank.write(bytes(134*8))
-    for i,folder in enumerate(folders):
-        blob=pack(folder,i)
-        pos=bank.tell()
-        bank.seek(i*8)
-        bank.write(struct.pack('>II',pos,len(blob)))
-        bank.seek(pos)
-        bank.write(blob)
+if __name__=='__main__':
+    root,out=map(Path,sys.argv[1:])
+    folders=[root/'chars'/s.split('\t')[1] for s in sys.stdin.read().splitlines()[:134]]
+    assert len(folders)==134
+    with (out/'entries.bin').open('wb') as bank:
+        bank.write(bytes(134*8))
+        for i,folder in enumerate(folders):
+            blob=pack(folder,i)
+            pos=bank.tell()
+            bank.seek(i*8)
+            bank.write(struct.pack('>II',pos,len(blob)))
+            bank.seek(pos)
+            bank.write(blob)

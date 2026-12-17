@@ -1,6 +1,7 @@
 #ifndef MENU_H
 #define MENU_H
 #include <stdint.h>
+#include "catalog.h"
 enum Mode { ARCADE, VERSUS, TEAM_ARCADE, TEAM_VS, COOP, SURVIVAL, SURV_COOP,
             TRAINING, WATCH, OPTIONS, EXIT_GAME };
 enum Screen { HOME, RULES, PICK, STAGE, READY, SETTINGS, MAPPING, TEST_PAD, EXIT_CONFIRM, FIGHT };
@@ -14,8 +15,7 @@ typedef struct {
     uint8_t value[MAP1], map[2][8];
 } Settings;
 typedef struct {
-    int screen,mode,row,player,side,team[2],count[2],filled[2],picks[2][4],cursor[2];
-    int lesson;
+    int screen,mode,row,player,side,team[2],count[2],filled[2],picks[2][4],cursor[2],page[2];
     int stage,training,infinitePower,regen,watch,help,status,quit;
     unsigned seed;
     Settings cfg;
