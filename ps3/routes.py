@@ -29,7 +29,7 @@ def routes(folder,states,clips,base):
     edges=[]
     for k in range(4):
         edge=0
-        if k<len(picks):
+        if k<len(picks) and picks[k]:
             for c in re.split(r'(?m)^\s*\[state\b',states[str(picks[k])]):
                 h=fields(c)
                 if h.get('type')!='changestate' or not h.get('value','').isdigit(): continue
@@ -46,36 +46,7 @@ def routes(folder,states,clips,base):
     picks.extend([0]*(4-len(picks)))
     for low,high in ((1,1999),(2000,9000)):
         options=[n for n,c in gates.items() if low<=c<=high and n in eligible and n not in picks]
-        if not options:
-            from linked import lead_in
-            for source in sorted(gates,key=gates.get):
-                if not low<=gates[source]<=high or source in picks: continue
-                link=lead_in(states.get(str(source),''),clips)
-                if not link: continue
-                target,start=link
-                if target not in eligible or target in picks: continue
-                frames=clips[eligible[target]]
-                if len(start)+len(frames)>36: continue
-                # Keep original state IDs for sound, hit parameters and effects.
-                synthetic=100000000+target
-                clips[synthetic]=start+frames
-                eligible[target]=synthetic
-                gates[target]=gates[source]
-                print('linked',folder.name,source,target,len(start))
-                options.append(target)
-                break
         picks.append(min(options,key=gates.get) if options else 0)
-    # These DEF folders share CMDs containing moves for both forms.
-    if folder.name in ('G6_Naruto_Kid','G6_Naruto_Kid_1_Tail'):
-        tail=folder.name.endswith('Tail')
-        helper=17050 if tail else 1050
-        picks[4:]=[helper,18100 if tail else 0]
-        eligible[helper]=helper
-        gates[helper]=gates.get(17000 if tail else 1000) or 1000
-    if folder.name=='G6_Sasuke_Kid_CS2':
-        picks[4:]=[17000,17400]
-        eligible.update({17000:17050,17400:17400})
-        gates[17000]=gates[17400]=1000
     return picks,edges,[gates.get(n,0) for n in picks[4:]],[eligible.get(n,-1) for n in picks[2:]]
 
 
@@ -139,20 +110,12 @@ def branches(folder,states,clips,picks):
 
 
 def script(n,states,picks):
-    # Signed links distinguish MoveContact from MoveHit. Times are one-based
-    # so zero can represent a missing controller in the runtime.
-    edges=[0,0,0]
+    from contact_rules import links
+    edges=links(n,states,picks)
     warp=dx=dy=turn=velocity=vx=vy=0
     for c in re.split(r'(?m)^\s*\[state\b',states.get(str(n),''))[1:]:
         h=fields(c)
         kind=h.get('type')
-        if kind=='changestate' and h.get('value','').isdigit():
-            target=int(h['value'])
-            if not n or not target or target not in picks or target==n or target>=1000: continue
-            if (picks.index(n)>=10)!=(picks.index(target)>=10): continue
-            if 'helper(' in c or not re.search(r'\bmove(hit|contact)\b',c): continue
-            for key in re.findall(r'command\s*=\s*"([abc])"',c):
-                edges['abc'.index(key)]=(picks.index(target)+1)*(-1 if 'movecontact' in c else 1)
         when=re.fullmatch(r'time\s*=\s*(\d+)',h.get('trigger1',''))
         if not when: continue
         if 'triggerall' in h and not (n==620 and re.fullmatch(r'prevstateno\s*=\s*610',h['triggerall'])): continue

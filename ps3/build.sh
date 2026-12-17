@@ -30,6 +30,7 @@ if [[ ${1:-} != --reuse ]]; then
   python3 -B "$repo/ps3/awakening.py" "$root" v28/release/USRDIR
   python3 -B "$repo/ps3/charge.py" "$root" v28/release/USRDIR
 fi
+python3 -B "$repo/ps3/contact_rules.py" v28/release/USRDIR
 python3 -B "$repo/ps3/menu_pack.py" v28/release/USRDIR
 for dep in zlib03:madler/zlib:51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf stb03:nothings/stb:21866938dc8288aec83f31bb02e655a0d3847cd7; do
   IFS=: read -r dir url rev <<<"$dep"

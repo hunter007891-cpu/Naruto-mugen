@@ -1,3 +1,5 @@
+> **Desenvolvimento experimental** — consulte [a revisão CNS](REVISAO-CNS.md) antes de compilar. As instruções abaixo são da versão publicada 0.28.
+
 # Mugen Battle Clímax 0.28 para PS3
 
 ## Versão 0.28

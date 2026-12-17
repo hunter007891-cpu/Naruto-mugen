@@ -134,10 +134,6 @@ def fighter(folder,sprites,out=None,serious=False):
     if folder.name=="Ashura_Otsutsuki":
         for base in (0,20,21,41,130):
             if clips.get(13000+base): clips[base]=clips[13000+base]
-        clips[300]=clips[310]
-    # Helpers contribute attack boxes, never the owner's sprite or hurtbox.
-    # Keep motion selection above this conversion so state 215 remains selectable.
-
     if serious:
         assert folder.name=='G6_Tobi'
         for n in (0,20,21,41,130):
@@ -145,42 +141,6 @@ def fighter(folder,sprites,out=None,serious=False):
         for n in (5000,5110):
             if clips.get(11000+n): clips[n]=clips[11000+n]
     movement,attacks=motion(sprites,clips,serious)
-    # Bind the hand helper to the actor, keeping its own Clsn1 and the
-    # fighter's Clsn2. Its axis is in local coordinates, before mirroring.
-    composite={}
-    if folder.name in ('G6_Naruto_Kid','G6_Naruto_Kid_1_Tail'):
-        base=17000 if folder.name.endswith('Tail') else 1000
-        orb=336 if base==17000 else 338
-        pose=clips[base+1][0]
-        ball=clips[orb][0]
-        actor,ax,ay=s.sprite(pose[0])
-        fx,bx,by=s.sprite(ball[0])
-        size=48 if base==17000 else 26
-        fx=fx.resize((size,size),Image.Resampling.LANCZOS)
-        fx.putalpha(fx.convert("RGB").convert("L"))
-        bx=by=size//2
-        dx,dy=8,-30
-        l,t=min(-ax,dx-bx),min(-ay,dy-by)
-        r,b=max(actor.width-ax,dx-bx+fx.width),max(actor.height-ay,dy-by+fx.height)
-        im=Image.new('RGBA',(r-l,b-t))
-        im.alpha_composite(actor,(-ax-l,-ay-t))
-        im.alpha_composite(fx,(dx-bx-l,dy-by-t))
-        key=(990000,0)
-        composite[key]=(im,-l,-t)
-        boxes=[[x+dx,y+dy,u+dx,v+dy] for x,y,u,v in ball[5]]
-        clips[base+50]=clips[base]+[(key,0,0,24,False,boxes,pose[6])]
-
-    # Chomei has a low AIR strike alongside the high 3420. Both use HitDef 3430.
-    if folder.name=="G6_Chomei": attacks[1]=3430
-    if folder.name in ('Ashura_Otsutsuki','Kabuto'):
-        ashura=folder.name=='Ashura_Otsutsuki'
-        body=clips[420 if ashura else 210]
-        layered=body[:2]
-        for j,helper in enumerate(clips[425 if ashura else 215]):
-            pose=body[2] if j<len(clips[425 if ashura else 215])-1 else body[-1]
-            boxes=helper[5] if ashura else [[l+60,t,r+60,b] for l,t,r,b in helper[5]]
-            layered.append((*pose[:3],helper[3],pose[4],boxes,pose[6]))
-        clips[400 if ashura else 215]=layered
     if folder.name=='G6_Naruto_Kid_1_Tail' and out is not None:
         export_cloak(folder,clips,s,attacks,out/'cloak.gz')
     cache={}
@@ -203,7 +163,7 @@ def fighter(folder,sprites,out=None,serious=False):
                         pixels.extend(bytes(4))
                 if key not in cache:
                     try:
-                        im,ax,ay=composite[key] if key in composite else s.sprite(key)
+                        im,ax,ay=s.sprite(key)
                     except (ValueError,KeyError,OSError,IndexError): continue
                     bounds=im.getbbox()
                     if not bounds: continue
@@ -238,18 +198,11 @@ def fighter(folder,sprites,out=None,serious=False):
             for slot in range(13):
                 for button in range(3):
                     j=214+10*slot+button
-                    if slot==k or abs(meta[j])==k+1: meta[j]=0
-            for j in range(4):
-                if j==k or abs(meta[194+j])==k+1: meta[194+j]=0
+                    if slot==k: meta[j]=0
+                    for shift in (0,8):
+                        if ((meta[j]>>shift)&255)==k+1:
+                            meta[j] &= ~(255<<shift)
             movement=struct.pack('>357i',*meta)
-        # Keep AIR timing and collision records. Replace only the visual fields
-        # of empty elements, preferring the last pose within this action.
-        visible=[j for j,f in enumerate(frames) if struct.unpack_from('>hh',f,4)!=(1,1)]
-        for j,f in enumerate(frames):
-            if j in visible: continue
-            pose=frames[max((i for i in visible if i<j),default=visible[0])] if visible else records[0]
-            frames[j]=pose[:12]+f[12:14]+pose[14:16]+f[16:]
-            print('held pose',folder.name,a,j)
         counts.append(len(frames))
         records+=frames
     print(folder.name,counts,len(pixels))

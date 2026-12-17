@@ -42,7 +42,7 @@ def motion(folder,clips,serious=False):
         choices=list(order)+sorted(k for k in eligible if 200<=k<500)
         chosen=next((k for k in choices if k in eligible and k not in selected),None)
         if chosen is None:
-            if selected: chosen=selected[0]
+            if selected: chosen=0
             else: raise ValueError('no grounded attack')
         selected.append(chosen)
     from routes import routes,activations,branches,script
@@ -51,9 +51,10 @@ def motion(folder,clips,serious=False):
     if serious:
         selected=[15200,15210,15300,15310,18291,18103]+[0]*7
         eligible.update({15200:15200,15210:15210})
-        edges=[2,3,4,0]
         costs=[1000,3000]
         extra=[15300,15310,18213,18104]+[-1]*7
+    from contact_rules import VERSION
+    edges=[VERSION,0,0,0]
     for i,n in enumerate(selected):
         values.extend(hit_values(states[str(n)],i) if n else [0]*4)
     values.extend(selected)
@@ -71,20 +72,8 @@ def motion(folder,clips,serious=False):
             charge=min(100,int(h['value']))
     masks=[activations(states[str(n)]) if n else 0 for n in selected]
     scripts=[v for n in selected for v in script(n,states,selected)]
-    for k in (4,5):
-        anim=extra[k-2]
-        if anim<100000000: continue
-        original=int(fields(states[str(selected[k])].split('[')[0])['anim'].split('+')[0])
-        prefix=clips[anim][:-len(clips[original])]
-        speed=77+4*k+2
-        if values[speed] and not scripts[10*k+7]:
-            scripts[10*k+7:10*k+9]=[1,values[speed]]
-        values[speed]=0
-        masks[k]=(masks[k]<<len(prefix))&0x7fffffff
-        for j in (3,6,7):
-            if scripts[10*k+j]>0: scripts[10*k+j]+=sum(f[3] for f in prefix)
     pauses=[pause_difference(states[str(n)]) if n else 0 for n in selected]
-    return struct.pack('>357i',*values,*edges,*costs,charge,*masks,*scripts,*pauses),[eligible[k] for k in selected[:2]]+extra
+    return struct.pack('>357i',*values,*edges,*costs,charge,*masks,*scripts,*pauses),[eligible.get(k,-1) for k in selected[:2]]+extra
 
 
 def hit_values(body,strong):
@@ -95,7 +84,7 @@ def hit_values(body,strong):
         values=hit.get(name,'').split(',')
         if index>=len(values) or not values[index].strip().isdigit(): return default
         return min(999,int(values[index]))
-    return (scalar('damage',168 if strong else 105),scalar('damage',0,1),
+    return (scalar('damage',0),scalar('damage',0,1),
             min(60,scalar('pausetime',4)),min(90,scalar('ground.hittime',12)))
 
 def impact(body):

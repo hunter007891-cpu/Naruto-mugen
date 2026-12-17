@@ -14,9 +14,6 @@ static int wall(int side) {
     if(side<0) return edge>game.stage.minX?edge:game.stage.minX;
     return edge<1280+game.stage.maxX?edge:1280+game.stage.maxX;
 }
-static int chidori(const Actor *p) {
-    return p->state==SPECIAL && p->fighter>=11 && p->fighter<=21 && (p->motion.attack[4]==1000 || p->motion.attack[4]==17000);
-}
 _Static_assert(sizeof(game.p[0].motion)==357*4,"motion record size");
 _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load_cast(Actor *p,int id) {
@@ -102,7 +99,7 @@ static int load(Actor *p,int id) {
     if(!cfg) return 0;
     int validMotion=fread(&p->motion,sizeof p->motion,1,cfg)==1;
     fclose(cfg);
-    if(!validMotion || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
+    if(!validMotion || p->motion.edge[0]!=0x434e5301 || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
     if(id>=FIRST_MOD) mod_path(path,0,id,"p.gz");
     else snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
@@ -145,7 +142,8 @@ static int load(Actor *p,int id) {
         }
     }
     for(int i=1;i<8;i++) if(!p->count[i]) {
-        int alt=i==LIGHT && p->count[HEAVY]?HEAVY:i==HEAVY?LIGHT:IDLE;
+        if(i==LIGHT || i==HEAVY) continue;
+        int alt=IDLE;
         p->first[i]=p->first[alt];p->count[i]=p->count[alt];p->active[i]=p->active[alt];
     }
     return 1;
@@ -282,23 +280,6 @@ static void choreography(Actor *p,int k) {
     Actor *other=p==game.p?game.p+1:game.p;
     int t=p->elapsed+1;
     if(p->fighter==119 && k==3 && t==7) p->helperX=other->x;
-    // CNS time 0 follows the startup, and AnimElem 4 begins after 25 ticks.
-    if(k==4 && p->fighter==83 && t==66) p->vx=p->dir*100000;
-    if(k==4 && p->fighter==90 && t==58) {
-        p->x=other->x;p->subX=0;p->warped=1;
-    }
-    if(k==4 && p->fighter==70 && t>=71 && t<=281) p->vx=p->dir*80000;
-    if(k==4 && p->fighter<=1 && (p->motion.attack[k]==1050 || p->motion.attack[k]==17050)) {
-        p->vx=p->frames[p->index].na && !p->spent?p->dir*34000:0;
-        return;
-    }
-    if(k==5 && p->fighter==9 && t>=32) p->vx=t<42?p->dir*80000:0;
-    if(k==4 && p->fighter==115 && t>=35)
-        p->vx=p->spent?0:p->dir*(t>=39?24000:6000);
-    if(chidori(p) && (t>=71 || p->frames[p->index].na)) {
-        p->vx=!p->spent && (t<=72 || p->frames[p->index].na) && t<=150?p->dir*(p->shortDash?24000:40000):0;
-        return;
-    }
     if(p->motion.script[k].warp==t) {
         if(k==1 && (p->warpLock || abs(other->x-p->x)>240)) return;
         int gap=p->motion.script[k].dx-p->motion.front-other->motion.front;
@@ -322,6 +303,13 @@ static void choreography(Actor *p,int k) {
         p->vx=p->dir*p->motion.script[k].vx;
         if(k>=10 || p->warped) p->vy=p->motion.script[k].vy;
     }
+}
+// Only transitions compiled from one complete human CNS trigger group.
+static int contact_target(const Actor *p,int k,int button) {
+    if(p->motion.edge[0]!=0x434e5301 || k<0 || k>=13 || button<0 || button>=3) return -1;
+    unsigned word=p->motion.script[k].link[button];
+    int slot=((word>>(p->blocked?8:0))&255)-1;
+    return slot>=0 && slot<13 && p->motion.attack[slot]>0?slot:-1;
 }
 static int strike(Actor *p,int k) {
     if(k<0 || k>=13) return 0;
@@ -359,96 +347,24 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->subX%=1000;
         if(!p->y && !p->vy) p->vx=(int64_t)p->vx*p->motion.friction/1000;
     }
-    // Hold the opening pose until the launched target rises into the
-    // 4055 swing. Time out if another hit changes the trajectory.
-    if(p->fighter==133 && p->state==LIGHT && p->depth && p->elapsed==0) {
-        Actor *q=game.p+(p==game.p);
-        if(q->vy<0 && q->y>-500 && p->launchWait++<28) return;
-    }
-    if(p->barrage) return;
-    if(p->summon && p->summon<35) {
-        if(p->state==HURT) p->summon=0;
-        else return;
-    }
     if(p->shot.casting) return;
 
     int a=p->state;
     int current=move_index(a);
     if(current>=0) {
-        Actor *other=p==game.p?game.p+1:game.p;
-        key|=p->cancel;p->cancel=0;
-        if(p->spent && !p->blocked && p->depth<4 && current!=4 && current!=5) {
-            if((key&UP) && !p->y && other->state==HURT && (other->vy<0 || other->y<0)) {
-                action(p,JUMP);p->vy=p->motion.jump;p->event=2;
-                if(other->stun<other->elapsed+22) other->stun=other->elapsed+22;
-                return;
-            }
-            if(!p->y && (key&(PREV|NEXT)) && strike(p,key&NEXT?5:4)) {
-                p->depth++;
-                if(chidori(p) && (key&R3)) p->shortDash=1;
-                return;
-            }
-            if(!p->y && (((key&FAST_RIGHT) && p->cast.state && !p->shot.active && p->power>=p->cast.cost)
-                || ((key&L3) && p->fighter<=1 && !p->summon && p->power>=3000 && p->artCount[2]))) {
-                action(p,IDLE);current=-1;
-            }
-        }
-        if(current<0) goto free_input;
         queue_button(p,key);
         if(p->spent && p->buffered) {
-            int edge=p->motion.script[current].link[p->buffered-1];
-            if(!edge && current<4 && p->buffered==1) edge=p->motion.edge[current];
-            // Add mixed grounded follow-ups after a confirmed hit.
-            if(current<2 && !p->blocked && !p->y && p->buffered==2-current && p->depth<2)
-                edge=2-current;
-            // Grounded launch routes use only attacks present in the current DEF.
-            if(!edge && !p->blocked && !p->y && current<2 && p->buffered==3 &&
-               p->count[EXTRA1] && p->depth<2) edge=3;
-            // Alternate starters and end in a distinct B/C branch when available.
-            if(!p->blocked && !p->y && current!=4 && current!=5 && current<10 &&
-               p->depth<4 && !edge) {
-                int button=p->buffered-1;
-                int route[3][3]={{0,6,7},{1,7,6},{2,8,9}};
-                for(int j=0;j<3;j++) {
-                    int k=route[button][(j+(p->depth>=2?1:0))%3];
-                    if(k!=current && p->active[k<2?LIGHT+k:EXTRA1+k-2]) {
-                        edge=k+1;
-                        break;
-                    }
-                }
-            }
-            if(p->fighter>=122 && p->fighter<134 && !p->blocked && current<2 && p->buffered<=2 && p->depth<2)
-                edge=p->buffered;
-            if(edge && p->depth<4 && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) {
-                p->depth++;
-                // Close a small gap after knockback, without moving through the defender.
-                int gap=(other->x-p->x)*p->dir-p->motion.front-other->motion.front;
-                if(gap>0 && gap<160 && !p->y && !other->y && !p->warped)
-                    p->x+=p->dir*(gap>40?40:gap);
-                return;
-            }
+            int edge=contact_target(p,current,p->buffered-1);
+            if(edge>=0 && strike(p,edge)) return;
         }
         if(p->bufferTime && !--p->bufferTime) p->buffered=0;
     }
     p->elapsed++;
     if(current>=0) choreography(p,current);
-    // Hold the active AIR element through the dash. Recovery begins on
-    // contact or at the wall, even when a jumper crossed behind us.
-    if(chidori(p) && p->frames[p->index].na) {
-        if(!p->spent && p->elapsed<(p->shortDash?88:150) && (p->dir>0 || p->x>wall(-1)+p->motion.front) &&
-           (p->dir<0 || p->x<wall(1)-p->motion.front)) return;
-        p->vx=0;
-        p->age=p->frames[p->index].time;
-    }
-    int slow=(p->fighter==45 || p->fighter==65) && current>=0 && p->elapsed%4==0;
-    if(!slow && ++p->age>=p->frames[p->index].time) {
+    if(++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
-            if(current==4 && p->fighter==115 && p->elapsed<126 && !p->spent)
-                p->index-=2;
-            else if(current==4 && p->fighter==70 && p->elapsed<280 && !p->spent &&
-               p->x>wall(-1)+p->motion.rear && p->x<wall(1)-p->motion.rear) p->index--;
-            else if(current>=0) action(p,IDLE);
+            if(current>=0) action(p,IDLE);
             else p->index=p->first[a];
         } else if(current>=0) {
             // Arm each HitDef once, even if hitstop holds its first tick.
@@ -458,7 +374,6 @@ static void advance(Actor *p,int key,int held,int dir) {
     }
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
-free_input:
     p->dir=dir;
     if(p->y<0 && (key&(OK|RANDOM|HELP))) {
         // Fuu has distinct aerial starters on B and C.
@@ -466,24 +381,13 @@ free_input:
         if(strike(p,k)) return;
     }
     if(!p->y && !p->vy) {
-        if((key&L3) && p->fighter<=1 && !p->summon && p->power>=3000 && p->artCount[2]) {
-            action(p,IDLE);p->power-=500;p->barrage=1;p->cue=1;
-            return;
-        }
-        if((key&FAST_LEFT) && p->fighter<=1 && !p->summon && p->power>=1000) {
-            action(p,IDLE);p->power-=1000;p->summon=1;
-            return;
-        }
         if(p->cast.state && !p->shot.active && p->power>=p->cast.cost &&
            (key&FAST_RIGHT)) {
             action(p,IDLE);p->vx=0;p->power-=p->cast.cost;p->shot.casting=1;p->event=3;
             return;
         }
         int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
-        if(strike(p,k)) {
-            if(chidori(p) && (key&R3)) p->shortDash=1;
-            return;
-        }
+        if(strike(p,k)) return;
         if(held&FAST_LEFT) {
             p->charging=1;
             if(!wasCharging && p->eventLength[4]) p->event=5;
@@ -585,7 +489,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
 }
 static int contact(Actor *p,Actor *q,int *recoil) {
     int k=move_index(p->state);
-    if(k<0 || (chidori(p) && q->y<0)) return 0;
+    if(k<0) return 0;
     unsigned mask=p->motion.mask[k];
     if(mask) {
         int element=p->index-p->first[p->state];
@@ -637,24 +541,9 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(game.shake<p->motion.reaction[k].shake)
                     game.shake=p->motion.reaction[k].shake;
                 q->stun=p->motion.hit[k].stun;
-                if(p->fighter==128 && k==1 && p->depth<2) *recoil/=4;
-                if(k!=4 && k!=5 && p->depth<4 && q->stun<16) q->stun=16;
-                if(p->fighter>=122 && p->fighter<134 && k<2 && p->depth<2 && q->stun<26) q->stun=26;
-                if(p->fighter==133 && k==1 && q->vy<0 && q->stun<28) q->stun=28;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
                 int damage=p->motion.hit[k].damage;
-                if((k==4 || k==5) && p->motion.cost[k-4]>0 && damage>0 && damage<80) {
-                    int bonus=chidori(p)?12:(damage+5)/6;
-                    damage+=bonus>80-damage?80-damage:bonus;
-                }
-                if(k==4 && p->fighter<=1 && (p->motion.attack[k]==1050 || p->motion.attack[k]==17050)) return p->fighter?118:98;
-                if(k==4 && p->fighter==115) return 82;
-                if((k==4 || k==5) && p->motion.cost[k-4]>0 && damage>0) {
-                    int cap=k==5?215:135;
-                    if(damage>cap) damage=cap;
-                    if(!p->motion.mask[k] && damage<45 && !chidori(p)) damage=45;
-                }
                 return damage;
             }
         }
@@ -672,7 +561,6 @@ static void separate(Actor *p,int dir) {
     int low=wall(-1)+width(l,-1),high=wall(1)-width(r,1);
     l->x=bound_position(l->x,low,wall(1)-width(l,1));
     r->x=bound_position(r->x,wall(-1)+width(r,-1),high);
-    for(int i=0;i<2;i++) if(chidori(p+i) && p[i].elapsed>=70 && p[1-i].y<0) return;
     for(int i=0;i<2;i++) if(p[i].state==SPECIAL &&
        ((p[i].fighter==90 && p[i].elapsed>=57) ||
         (p[i].fighter==70 && p[i].elapsed>=70) ||
@@ -699,7 +587,7 @@ static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,i
                 int first=(roll>>8)%3;
                 for(int j=0;j<3;j++) {
                     int slot=(first+j)%3;
-                    if(a->motion.script[k].link[slot]) {*key=slot==0?OK:slot==1?RANDOM:HELP;break;}
+                    if(contact_target(a,k,slot)>=0) {*key=slot==0?OK:slot==1?RANDOM:HELP;break;}
                 }
             }
         }
@@ -768,137 +656,10 @@ static int command(Actor *p,int key,int held,int facing) {
     if(!p->turn || !(key&(OK|RANDOM|HELP))) return key;
     int back=p->turn<0;
     p->turn=p->inputTime=0;
-    if(back && (key&HELP) && p->fighter<=1) return L3;
-    if(back && (key&RANDOM) && p->fighter<=1) return FAST_LEFT;
     if(key&OK) return PREV|(back?R3:0);
     return key&HELP?NEXT:FAST_RIGHT;
 }
 
-// Bounded helpers share the owner's atlas and AIR boxes.
-static int helpers(Actor *p,Actor *q) {
-    if(!p->summon) return 0;
-    if(++p->summon>180) {p->summon=0;return 0;}
-    if(p->summon<35) return 0;
-    int damage=0;
-    for(int i=0;i<3;i++) {
-        __typeof__(p->clone[0]) *c=p->clone+i;
-        int state=i==1?HEAVY:LIGHT;
-        if(p->summon==35) {
-            static const int offset[]={240,120,-120};
-            memset(c,0,sizeof *c);
-            c->x=bound_position(p->x+p->dir*offset[i],wall(-1),wall(1));
-            c->index=p->first[WALK];
-        }
-        if(c->done) {
-            if(c->done<17) c->done++;
-            continue;
-        }
-        // A direct strike can disperse a clone without hitting its owner.
-        if(move_index(q->state)>=0) {
-            Frame *body=p->frames+c->index,*attack=q->frames+q->index;
-            for(int u=0;u<attack->na && !c->done;u++) {
-                Rect r=world(q,attack->attack[u]);
-                for(int v=0;v<body->nh;v++) {
-                    Rect b=body->hurt[v];
-                    int l=c->x+(c->dir>0?b.l:-b.r)*p->motion.sx/1000;
-                    int h=c->x+(c->dir>0?b.r:-b.l)*p->motion.sx/1000;
-                    if(l<=r.r && h>=r.l && b.t*p->motion.sy<=1000*(r.b-c->y) && b.b*p->motion.sy>=1000*(r.t-c->y)) {
-                        c->done=1;
-                        break;
-                    }
-                }
-            }
-            if(c->done) continue;
-        }
-
-        if(!c->attacking) {
-            // The last clone tries to vault over the target. Never warp
-            // across a wall or track the target in mid-air.
-            if(c->leap>0) {
-                int tick=c->leap++;
-                c->x=bound_position(c->x+c->dir*11,wall(-1),wall(1));
-                c->y=-tick*(32-tick);
-                c->index=p->first[JUMP]+(tick-1)*p->count[JUMP]/32;
-                if(tick<32) continue;
-                c->leap=-1;c->index=p->first[WALK];c->time=0;
-            }
-            c->dir=c->x<q->x?1:-1;
-            if(i==2 && !c->leap && abs(q->x-c->x)<=240 && (wall(c->dir)-q->x)*c->dir>132) {
-                c->leap=1;
-                continue;
-            }
-            if(abs(q->x-c->x)>130) {
-                c->x+=c->dir*(16-i*2);
-                if(++c->time>=p->frames[c->index].time) {
-                    c->time=0;
-                    if(++c->index>=p->first[WALK]+p->count[WALK]) c->index=p->first[WALK];
-                }
-                continue;
-            }
-            c->attacking=1;c->index=p->first[state];c->time=0;
-        }
-        Frame *a=p->frames+c->index,*b=q->frames+q->index;
-        for(int u=0;u<a->na && !c->done;u++) {
-            Rect box=a->attack[u];
-            int left=c->x+(c->dir>0?box.l:-box.r)*p->motion.sx/1000;
-            int right=c->x+(c->dir>0?box.r:-box.l)*p->motion.sx/1000;
-            for(int v=0;v<b->nh;v++) {
-                Rect h=world(q,b->hurt[v]);
-                if(left<=h.r && right>=h.l && box.t*p->motion.sy<=1000*h.b && box.b*p->motion.sy>=1000*h.t) {
-                    damage+=q->state==GUARD?1:1+p->motion.hit[state-LIGHT].damage/2;
-                    if(q->state!=GUARD && q->stun<8) q->stun=8;
-                    p->cue=3*(state-LIGHT)+(q->state==GUARD?3:2);
-                    p->fxAge=1;p->fxMove=state-LIGHT+(q->state==GUARD?13:0);
-                    p->fxDir=c->dir;p->fxX=c->x;p->fxY=0;
-                    p->fxTargetX=q->x;p->fxTargetY=q->y;
-                    c->done=1;break;
-                }
-            }
-        }
-        if(++c->time>=a->time) {
-            c->time=0;
-            if(++c->index>=p->first[state]+p->count[state]) c->done=1;
-        }
-    }
-    if(p->clone[0].done>=17 && p->clone[1].done>=17 && p->clone[2].done>=17)
-        p->summon=0;
-    return damage;
-}
-// The launcher must connect with a hurtbox before either fighter leaves the ground.
-static int barrage(Actor *p,Actor *q,int *push) {
-    if(!p->barrage) return 0;
-    int t=p->barrage++;
-    if(p->state==HURT || p->state==KO) {p->barrage=0;return 0;}
-    if(t<60) {
-        int idx=art_index(p,2,t-1);
-        if(idx<0) {p->barrage=0;return 0;}
-        Frame *a=p->art+idx,*b=q->frames+q->index;
-        for(int i=0;i<a->na;i++) for(int j=0;j<b->nh;j++) {
-            Rect r=world(p,a->attack[i]),h=world(q,b->hurt[j]);
-            if(r.l>h.r || r.r<h.l || r.t>h.b || r.b<h.t) continue;
-            if(q->state==GUARD) {p->barrage=0;return 6;}
-            p->power-=2500;p->barrage=61;
-            p->vy=-31000;q->vy=-34000;q->stun=42;
-            p->combo=1;p->comboTicks=100;p->cue=2;game.shake=4;
-            *push=0;
-            return 36;
-        }
-    } else if(t>=61) {
-        if(q->state!=HURT || t>=169) {p->barrage=0;return 0;}
-        for(int i=0;i<4;i++) if(t-61==barrage_hit[i]) {
-            static const int lift[]={-23000,-21000,-19600,23000};
-            q->stun=35;q->vy=lift[i];
-            p->vy=i==3?14000:lift[i];
-            game.hitstop=i==3?6:3;
-            p->combo++;p->comboTicks=100;p->cue=5;game.shake=5;
-            p->fxAge=1;p->fxMove=1;p->fxDir=p->dir;
-            p->fxX=p->x;p->fxY=p->y;p->fxTargetX=q->x;p->fxTargetY=q->y;
-            *push=i==3?p->dir*24000:0;
-            return i==3?66:32;
-        }
-    }
-    return 0;
-}
 static int update(Menu *m,int *key,int *held) {
     if(game.delay) {
         if(game.shake) game.shake--;
@@ -921,7 +682,6 @@ static int update(Menu *m,int *key,int *held) {
             if(a->spent) {
                 int d=a->x<game.p[1-i].x?1:-1;
                 int input=command(a,key[i],held[i],d);
-                a->cancel|=input&(PREV|NEXT|FAST_RIGHT|UP|L3|R3);
                 queue_button(a,input);
             }
             if(a->steps) {
@@ -966,8 +726,6 @@ static int update(Menu *m,int *key,int *held) {
     damage[0]=contact(p+1,p,recoil);
     damage[1]=contact(p,p+1,recoil+1);
     for(int i=0;i<2;i++) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
-    for(int i=0;i<2;i++) damage[i]+=helpers(p+1-i,p+i);
-    for(int i=0;i<2;i++) damage[i]+=barrage(p+1-i,p+i,recoil+i);
     int timeup=game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;

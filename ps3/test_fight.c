@@ -110,7 +110,8 @@ int main(void) {
         p->hp=1000;p->x=400+120*i;
     }
     a->motion.reaction[0].anchor=a->motion.impact[0].ground=0;
-    a->motion.edge[0]=2;
+    a->motion.edge[0]=0x434e5301; a->motion.attack[1]=210;
+    a->motion.script[0].link[0]=2;
     a->first[HEAVY]=1;
     a->motion.hit[1].damage=25;a->motion.hit[1].stun=15;
     assert(step_fight(&m,OK,0,held)==1);
@@ -127,11 +128,11 @@ int main(void) {
     a->frames[2]=a->frames[1];a->frames[1].time=2;
     a->motion.hit[4].damage=10;a->motion.hit[4].stun=10;a->motion.mask[4]=3;
     step_fight(&m,PREV,0,held);
-    assert(a->state==SPECIAL && a->power==0 && b->hp==858);
+    assert(a->state==SPECIAL && a->power==0 && b->hp==860);
     step_fight(&m,0,0,held);
-    assert(b->hp==858);
+    assert(b->hp==860);
     step_fight(&m,0,0,held);
-    assert(b->hp==846 && a->combo==2);
+    assert(b->hp==850 && a->combo==2);
     for(int i=0;i<18;i++) step_fight(&m,0,0,held);
     a->power=3000;a->first[SUPER]=1;a->count[SUPER]=1;
     step_fight(&m,NEXT,0,held);

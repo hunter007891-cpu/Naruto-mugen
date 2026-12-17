@@ -34,17 +34,24 @@ int main(void) {
     held[0]=DOWN;step_fight(&m,0,0,held);
     held[0]=RIGHT;step_fight(&m,OK,0,held);
     held[0]=0;step_fight(&m,0,0,held);
-    assert(a->state==SPECIAL && a->power==500);
+    assert(a->state==LIGHT && a->power==1000);
     game.hitstop=0;action(a,LIGHT);a->spent=1;
     action(b,HURT);b->vy=-20000;b->stun=5;
     a->motion.jump=-32000;
     step_fight(&m,UP,0,held);
-    assert(a->state==JUMP && a->vy<0 && b->stun>=22);
+    assert(a->state==LIGHT && !a->vy && b->stun==5);
+    a->motion.script[0].link[0]=2|(3<<8);
+    a->motion.attack[1]=210;a->motion.attack[2]=310;
+    assert(contact_target(a,0,0)==-1); // legacy cache
+    a->motion.edge[0]=0x434e5301;a->blocked=0;
+    assert(contact_target(a,0,0)==1);
+    a->blocked=1;assert(contact_target(a,0,0)==2);
+    a->motion.attack[2]=0;assert(contact_target(a,0,0)==-1);
     game.endTick=0;a->hp=b->hp=500;round_end();assert(game.result==ROUND_TIME);
     game.endTick=0;b->hp=0;b->shot.active=1;b->stun=99;a->combo=4;round_end();
     assert(game.result==ROUND_KO && !b->shot.active && !b->stun && b->y<0 && a->combo==4);
     for(game.endTick=1;game.endTick<=80;game.endTick++) round_end();
     assert(!b->vy && !b->y && b->state==KO);
     game.endTick=0;a->hp=0;round_end();assert(game.result==ROUND_DOUBLE);
-    puts("5 blocks, 90 stun ticks, hitstop cancel and jump pursuit OK");
+    puts("5 blocks, 90 stun ticks, no implicit special or jump cancel OK");
 }
