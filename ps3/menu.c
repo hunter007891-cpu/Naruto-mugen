@@ -62,7 +62,7 @@ static int roll(Menu *m,int n) {
     return (m->seed>>8)%n;
 }
 static int has_rules(int mode) {
-    return mode==TEAM_ARCADE || mode==TEAM_VS || mode==SURVIVAL ||
+    return mode==ARCADE || mode==VERSUS || mode==TEAM_ARCADE || mode==TEAM_VS || mode==SURVIVAL ||
            mode==TRAINING || mode==WATCH;
 }
 static void start_mode(Menu *m) {
@@ -138,8 +138,11 @@ int move_menu(Menu *m,int key) {
             if(dy) m->row^=1;
             int r=m->row;
             m->team[r]=(m->team[r]+3+dx)%3;
-            if(m->team[r]!=SINGLE)
-                m->count[r]=2+(m->count[r]-2+3+!!(key&NEXT)-!!(key&PREV))%3;
+            if(m->team[r]==SIMUL) m->count[r]=2;
+            if(m->team[r]==TURNS) {
+                if(dx || m->count[r]<3) m->count[r]=3;
+                if(key&(NEXT|PREV)) m->count[r]=7-m->count[r];
+            }
         }
         break;
     case PICK: {

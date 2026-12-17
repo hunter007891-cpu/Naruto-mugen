@@ -1,4 +1,5 @@
 #include "view.h"
+#include "chains.h"
 #include "camera.h"
 #include <zlib.h>
 #include "paths.h"
@@ -176,6 +177,7 @@ static int load_sparks(void) {
     return ok;
 }
 static struct { unsigned count; SparkFrame frames[16]; } cloak[ACTIONS];
+static Pixel rings[5][160*24];
 static Pixel cloakPixels[500000];
 static int load_cloak(void) {
     gzFile f=gzopen(ROOT "cloak.gz","rb");
@@ -210,6 +212,11 @@ int init_view(void) {
     int loaded=read_all(portrait,hunter,sizeof hunter);gzclose(portrait);
     if(!loaded) return 0;
     if(!load_cloak()) return 0;
+    gzFile ring=gzopen(ROOT "ring.gz","rb");
+    if(!ring) return 0;
+    int ringOK=read_all(ring,rings,sizeof rings);
+    gzclose(ring);
+    if(!ringOK) return 0;
     if(!load_sparks()) return 0;
     if(!load_hud()) return 0;
     gzFile ui=gzopen(ROOT "ui.gz","rb");
@@ -398,7 +405,7 @@ static void options(const Menu *m,int sound_ok) {
         m->status==3?"Configuracao carregada":"Erro ao salvar ou carregar");
     else if(!sound_ok) label(-1,603,WHITE,"Saida de audio indisponivel");
 }
-static const char *types[]={"Individual","Simultaneo","Revezamento"};
+static const char *types[]={"Solo","Duo","Team"};
 static const char *dummy[]={"Parado","Guarda","CPU","Controle 2"};
 static void rules(const Menu *m) {
     paper(m->mode==TRAINING?"TREINO":m->mode==WATCH?"ESPECTADOR":"EQUIPES");
@@ -480,11 +487,21 @@ static void controls(const Menu *m,const int *pads) {
 }
 enum { AW=1920, AH=1080 };
 static Pixel panorama[AH][AW];
+static signed char bgLight[5][270][480];
+static int movingBg;
+static Pixel light(Pixel c,int change) {
+    if(!change) return c;
+    int r=((c>>16)&255)+change,g=((c>>8)&255)+change,b=(c&255)+change;
+    return (r<0?0:r>255?255:r)*65536+(g<0?0:g>255?255:g)*256+(b<0?0:b>255?255:b);
+}
 static int zoom,center,ground;
 static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
 static int project(int x) {return 640+(x-center)*zoom/1000;}
 static void camera(int reset,int stage,int shake) {
-    static int valid;
+    static int valid,lastPhase;
+    int phase=movingBg?(game.ticks/6)%5:0;
+    if(phase!=lastPhase) valid=0;
+    lastPhase=phase;
     int lastZ=zoom,lastX=center,lastY=ground;
     if(reset || !game.paused) follow_fighters(&game,reset,&zoom,&center,&ground);
     int stable=!reset && lastZ==zoom && lastX==center && lastY==ground;
@@ -507,7 +524,10 @@ static void camera(int reset,int stage,int shake) {
     for(int y=0;y<H;y++) {
         const Pixel *row=panorama[clamp(backdrop_row(&game,bg,ground,clamp(y-shake,0,H-1)),bg.lo,bg.hi-1)];
         if(row==previous) memcpy(screen[y],screen[y-1],sizeof screen[y]);
-        else for(int x=0;x<W;x++) screen[y][x]=row[column[x]];
+        else if(phase) {
+            const signed char *delta=bgLight[phase][(row-&panorama[0][0])/(4*AW)];
+            for(int x=0;x<W;x++) screen[y][x]=light(row[column[x]],delta[column[x]/4]);
+        } else for(int x=0;x<W;x++) screen[y][x]=row[column[x]];
         previous=row;
     }
     if(stable && !shake) {memcpy(background,screen,sizeof background);valid=1;}
@@ -576,7 +596,7 @@ static void paint_effect(const SparkFrame *r,const Pixel *pixels,int dir,int x0,
 }
 static void draw_spark(const Actor *a) {
     if(!a->fxAge) return;
-    Spark *s=&sparks[a->fighter][a->fxMove];
+    Spark *s=&sparks[a->fighter==134?90:a->fighter][a->fxMove];
     int age=a->fxAge-1,j=0;
     while(j<s->n && age>=s->frames[j].time) age-=s->frames[j++].time;
     if(j>=s->n) return;
@@ -696,6 +716,14 @@ static void draw_helper(Actor *p) {
 }
 static void fighter_layer(Actor *p,int aura) {
     if(staging(p)) return;
+    if(p->charging && p->state==IDLE && p->artCount[9]) {
+        SparkFrame ring={0,160,24,0,0,2,220};
+        for(int j=0;j<2;j++) {
+            int scale=zoom*(j?20:12)/10;
+            paint_effect(&ring,rings[(game.ticks/2+j*2)%5],1,
+                         project(p->x)-80*scale/1000,ground-12*scale/1000,scale);
+        }
+    }
     if((p->charging && p->state==IDLE) || (p->dash && p->state==WALK)) {
         int k=p->charging?9:8,duration=0;
         for(int j=0;j<p->artCount[k];j++) duration+=p->art[p->artFirst[k]+j].time;
@@ -752,7 +780,7 @@ static void pause_panel(const Menu *m) {
     const char *items[]={"Continuar","Guia de golpes","Reiniciar batalha","Menu principal"};
     int side=game.pauseSide;
     Actor *a=game.p+side;
-    paper(game.guide?"GUIA DE GOLPES":"PAUSA");
+    paper(game.guide>1?"COMBOS":game.guide?"GUIA DE GOLPES":"PAUSA");
     if(!game.guide) {
         for(int i=0;i<4;i++) choice(items[i],204+i*76,i==game.pauseRow);
     } else {
@@ -763,16 +791,34 @@ static void pause_panel(const Menu *m) {
         layer(a->name,212,365,292,14,0,292);
         arrow(276,407,2);arrow(402,407,0);
         lettering(334,406,0,23,side?"P2":"P1");
+        button(250,476,map[3]);
+        label(300,476,ink,game.guide>1?"Golpes":"Combos");
+        if(game.guide>1) {
+            int count=route_count[a->fighter],page=game.guide-2;
+            label(504,166,ink,"No impacto          %d / %d",page+1,(count+6)/7);
+            for(int i=0;i<7 && i+7*page<count;i++) {
+                const struct Sequence *r=&sequences[a->fighter][7*page+i];
+                int line=211+42*i;
+                label(504,line,ink,"%s",r->title);
+                for(int j=0;r->keys[j];j++) {
+                    int x=760+77*j;
+                    if(j) arrow(x-39,line,0);
+                    button(x,line,map[r->keys[j]=='X'?0:r->keys[j]=='Q'?2:3]);
+                }
+            }
+            if(count>7) label(504,511,ink,"Cima / baixo   mudar pagina");
+        } else {
         int y=172;
         guide_move(y,"Defesa",0,map[1],0);
         guide_move(y+=38,"Chakra",0,map[7],0);
-        label(504,y+=38,ink,"Combo");
-        int low=a->fighter==128 || a->fighter==133;
-        button(767,y,map[low?2:0]);label(814,y,ink,"+");button(865,y,map[low?0:2]);
+        if(next_form(a->fighter)>=0) {
+            y+=38;label(504,y,ink,"Transformar");
+            button(767,y,map[7]);label(814,y,ink,"+");button(865,y,map[3]);label(918,y,ink,"3000");
+        }
         if(a->count[EXTRA1]) guide_move(y+=38,"Ataque extra",0,map[3],0);
         if(a->count[EXTRA2]) guide_move(y+=38,"Ataque baixo",2,map[3],0);
-        if(a->count[SPECIAL]) guide_move(y+=38,a->fighter<2?"Rasengan":a->fighter==12?"Chidori negro":a->fighter==11?"Chidori":"Especial",front,map[0],a->motion.cost[0]);
-        if(a->count[SUPER]) guide_move(y+=38,a->fighter==1?"Odama":a->fighter==11?"Shishi Rendan":"Super",front,map[3],a->motion.cost[1]);
+        if(a->count[SPECIAL]) guide_move(y+=38,a->fighter==134?"Muro":a->fighter<2?"Rasengan":a->fighter==12?"Chidori negro":a->fighter==11?"Chidori":"Especial",front,map[0],a->motion.cost[0]);
+        if(a->count[SUPER]) guide_move(y+=38,a->fighter==134?"Izanagi":a->fighter==1?"Odama":a->fighter==11?"Shishi Rendan":"Super",front,map[3],a->motion.cost[1]);
         if(a->cast.state) guide_move(y+=38,a->fighter==53 || a->fighter==54?"Hiraishin":a->fighter==86?"Gokakyu":"Disparo",front,map[2],a->cast.cost);
         if(a->fighter<2) {
             guide_move(y+=38,"Clones",-front,map[2],1000);
@@ -780,6 +826,7 @@ static void pause_panel(const Menu *m) {
         }
         if(a->fighter>=11 && a->fighter<=21 && (a->motion.attack[4]==1000 || a->motion.attack[4]==17000))
             guide_move(y+=38,"Chidori curto",-front,map[0],a->motion.cost[0]);
+        }
     }
     footer(m,game.pauseOwner);
     label(785,637,WHITE,"START  Continuar");
@@ -790,6 +837,13 @@ static void battle(const Menu *m) {
         char file[128];
         snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
         if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
+        snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
+        gzFile bgFile=gzopen(file,"rb");
+        movingBg=read_all(bgFile,bgLight[1],4*sizeof bgLight[0]);
+        if(bgFile) gzclose(bgFile);
+        if(movingBg) movingBg=memcmp(bgLight[0],bgLight[1],sizeof bgLight[0]) ||
+            memcmp(bgLight[0],bgLight[2],sizeof bgLight[0]) || memcmp(bgLight[0],bgLight[3],sizeof bgLight[0]) ||
+            memcmp(bgLight[0],bgLight[4],sizeof bgLight[0]);
         cached=20+m->stage;
     }
     int shake=game.shake?(game.shake%2?3:-3):0;
@@ -803,6 +857,17 @@ static void battle(const Menu *m) {
                 *pixel=blend(*pixel,INK,123);
             }
     }
+    // Darken the stage during the opening frames of a paid super.
+    int shade=0;
+    for(int side=0;side<2;side++) {
+        Actor *a=game.p+side;
+        if(a->state==SUPER && a->motion.cost[1] && a->elapsed<22) {
+            int amount=110-abs(11-a->elapsed)*10;
+            if(amount>shade) shade=amount;
+        }
+    }
+    if(shade) for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+        screen[y][x]=blend(screen[y][x],0,shade);
     int priority[2]={0};
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
@@ -817,6 +882,16 @@ static void battle(const Menu *m) {
     draw_spark(game.p);draw_spark(game.p+1);
     ground-=shake;
     hud();
+    if(m->lesson && !game.paused && !game.delay) {
+        const char *steps[]={"","Ande para a esquerda ou direita","Pule com CIMA",
+            "Segure CIRCULO para defender","Segure R2 para carregar chakra",
+            "Chegue perto e acerte QUADRADO > X > TRIANGULO",
+            "Rasengan: BAIXO > FRENTE + X. Acerte o alvo","Muito bem! X para ir ao menu"};
+        for(int y=609;y<692;y++) for(int x=194;x<1086;x++)
+            screen[y][x]=blend(screen[y][x],0,177);
+        label(-1,618,WHITE,"%s",steps[m->lesson]);
+        label(-1,655,0xffd35a,"Treino %d/7     SELECT para sair",m->lesson);
+    }
     if(game.paused) pause_panel(m);
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {

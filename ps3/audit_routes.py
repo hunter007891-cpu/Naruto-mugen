@@ -11,7 +11,7 @@ assert len(tests)==134
 import gzip
 casts=gzip.decompress((out/"casts.gz").read_bytes())
 shots={i for i in range(134) if struct.unpack_from(">I",casts,13524*i)[0]}
-print('''# Combos e variantes por personagem • 0.26
+print('''# Combos e variantes por personagem • 0.27
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 

@@ -1,3 +1,54 @@
+# Mugen Battle Clímax 0.27 | NMBC00027
+
+## ✔️ Downloads e demonstração
+
+- [Instalador de PS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/BattleClimax-0.27.pkg)
+- [Captura do RPCS3 com FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/Combate.mp4)
+- [Código, scripts, bibliotecas usadas no build e recursos convertidos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/Fonte-0.27.zip)
+- [Guia completo de sequências por personagem](SEQUENCIAS.md)
+
+O vídeo do Drive foi baixado e identificado como MP4 de 35 min 39 s. Examinei amostras da seleção e da tela VS no início, da carga de chakra por volta de 4 min 10 s e dos efeitos e invocações durante as lutas. A análise por amostragem não confirma os comandos internos ou a contagem exata de frames.
+
+## ✔️ Combos e controles
+
+A versão anterior desenhava duas combinações fixas de botões no guia. Agora Start → Guia de golpes abre a página de combos da forma em uso. Cima e baixo paginam, esquerda e direita alternam o lutador e Triângulo mostra os golpes. O menu usa os botões configurados. Veja a [captura do guia](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/Guia.png).
+
+O código prioriza ligações já importadas e permite novas continuações de curta distância entre ataques existentes. Acrescentei um avanço máximo de 40 unidades em continuações terrestres próximas e uma janela mínima de reação para encaixar o golpe seguinte. Chomei tem recuo reduzido nos dois primeiros acertos de Quadrado. Isso altera o equilíbrio. As ligações adicionais e os nomes portugueses são adaptações do port.
+
+O programa find_chains.c usa a fila de comandos e colisões da luta, com Madara parado em até 30 posições, nos dois sentidos. Ele exige novo contato para cada ação e manutenção do estado de reação do adversário. A tabela traz uma distância inicial válida por sequência, testada de 100 a 680 em passos de 20. O teste aciona o próximo comando no impacto. Não garante execução em qualquer distância, defesa, velocidade ou adversário.
+
+Foram 44 sequências de botões distintas, com 804 ocorrências de três ações e 1.863 de quatro entre 134 seleções e uma forma adicional. São 2.667 combinações de forma e sequência. A lista inclui sequências já possíveis na 0.26 e as novas. Ashura tem 32 opções e Naruto criança com uma cauda tem 15. Orochimaru da guerra, Chocho, Saiken, Kurama e Kurama Chakra Mode têm só uma sequência validada cada.
+
+## ✔️ Tutorial e transformação
+
+No primeiro início, a luta de treino com Naruto e Sasuke crianças ensina movimento, salto, defesa, carga, sequência e Rasengan. Select pula o treino. O marcador tutorial.dat é gravado ao sair. A gravação mostra a primeira parte e a saída antecipada. Os textos do tutorial usam a configuração padrão.
+
+Tobi gasta 3000 de chakra ao segurar R2 e apertar Triângulo. Testei a [forma inicial](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/Tobi.png) e o [Serious Mode](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-27/Serious.png) no RPCS3. O conversor importa poses 15000 e ataques 15200, 15210, 15300 e 15310. Muro e Izanagi utilizam os estados finais 18291 e 18103. O contra-ataque e a cena completa de Izanagi continuam pendentes. A forma reutiliza retrato e sons de Tobi.
+
+## 🟡 Som, cenário e formação
+
+Importei sons de carga de 116 seleções e trechos adicionais de voz para 35 especiais e 32 supers. O mixer toca a voz em paralelo com o efeito do golpe. A carga ganhou os anéis do AIR 7014 do Naruto infantil nas poses disponíveis. Os supers diretos pagos escurecem o fundo nos 22 primeiros ticks. Essa transição não inclui todas as cutscenes.
+
+O novo conversor avalia quadros de ações e velocidade dos fundos em cinco instantes separados por seis ticks. Ele reserva cerca de 633 KiB para diferenças de luminosidade em baixa resolução, sem carregar cinco panoramas completos. A amostragem detectou movimento em 13 dos 29 cenários. A reprodução usa um ciclo curto. As demais arenas continuam com panorama estático e câmera móvel. Parallax completo, partículas e cores animadas precisam de trabalho adicional.
+
+Arcade e Versus permitem Solo, Duo e Team. O jogador escolhe uma formação de um, dois, três ou quatro integrantes por lado. O próximo entra após o nocaute. Ainda não há dois lutadores ativos por lado.
+
+## ✔️ Empacotamento, testes e desempenho
+
+Usei a instalação existente de PSL1GHT, ps3toolchain, zlib, stb, GCC, Python 3.12, Pillow, NumPy, FFmpeg, PulseAudio e Xvfb. Compilei o executável e gerei o PKG com PARAM.SFO e ICON0.PNG a partir da pasta release atualizada. As instruções do ZIP estão em ps3/README.md.
+
+O RPCS3 0.0.44-20769, firmware 4.93, confirmou a instalação. O processo sem interface abortou ao encerrar o instalador. A verificação independente encontrou 965 entradas, 963 arquivos idênticos por SHA-256 e o SELF instalado com cabeçalho e comprimento válidos. Os 54.789 bytes do aviso correspondem aos metadados e alinhamento. Iniciei o EBOOT instalado em 1280 × 720 com OpenGL.
+
+O vídeo H.264 com áudio AAC tem 99,03 segundos e 30 quadros por segundo. As legendas usam 98 leituras positivas da janela do RPCS3, mediana 59,97 FPS e mínimo de 2,90 na inicialização. De 48 a 97 segundos, incluindo guia e reinício, as 49 amostras variaram de 56,91 a 60,87 FPS, com mediana 60,01. O áudio da captura teve média de −21,8 dB e pico de −5,1 dB. Não medi o desempenho no console físico.
+
+Os testes nativos verificaram navegação, equipes, paginação, guarda, cancelamento, salto e 3.502 pares espelhados de limites de contato. A simulação não substitui a inspeção visual de todos os personagens.
+
+## ❌ Pendências do pedido abrangente
+
+Continuam pendentes a revisão visual completa das formas, Rasengans das demais versões, revisão do alcance da mão e do gancho com clones, variações de ataques aéreos, marionetes, invocações temporárias, Susanoo na defesa, puxões com efeitos, auras individuais, cortes e fogo contínuo em todas as variantes. Também faltam vozes e efeitos específicos de cada estado, balanceamento individual, demais especiais e ultimates, finais com cenas e falas, revisão da escala original dos mapas, paridade com o MUGEN e validação desta versão no Super Slim. A tabela de golpes diretos das 134 seleções ainda registra 51 com especial e 41 com super.
+
+## Histórico da 0.26
+
 # Mugen Battle Clímax 0.26 | NMBC00026
 
 ## ✔️ Entrega e testes

@@ -31,6 +31,10 @@ static void decode(Actor *p,FILE *f) {
         for(int x=0;x<136;x++) v[x]=word(f,2);
         memcpy(&r->w,v,sizeof v);
     }
+    for(int j=0;j<ACTIONS;j++) {
+        p->active[j]=0;
+        for(int k=0;k<p->count[j];k++) p->active[j]|=p->frames[p->first[j]+k].na;
+    }
     unsigned data[sizeof(CastData)/4];
     for(size_t j=0;j<sizeof data/4;j++) data[j]=word(f,4);
     memcpy(&p->cast,data,sizeof data);

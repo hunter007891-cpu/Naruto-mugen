@@ -15,6 +15,7 @@ typedef struct {
 } Settings;
 typedef struct {
     int screen,mode,row,player,side,team[2],count[2],filled[2],picks[2][4],cursor[2];
+    int lesson;
     int stage,training,infinitePower,regen,watch,help,status,quit;
     unsigned seed;
     Settings cfg;

@@ -126,7 +126,7 @@ def export_cloak(folder,clips,source,attacks,path):
     path.write_bytes(gzip.compress(header+struct.pack('>I',len(data))+data,6,mtime=0))
 
 
-def fighter(folder,sprites,out=None):
+def fighter(folder,sprites,out=None,serious=False):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
@@ -138,7 +138,13 @@ def fighter(folder,sprites,out=None):
     # Helpers contribute attack boxes, never the owner's sprite or hurtbox.
     # Keep motion selection above this conversion so state 215 remains selectable.
 
-    movement,attacks=motion(sprites,clips)
+    if serious:
+        assert folder.name=='G6_Tobi'
+        for n in (0,20,21,41,130):
+            clips[n]=clips[15000+n]
+        for n in (5000,5110):
+            if clips.get(11000+n): clips[n]=clips[11000+n]
+    movement,attacks=motion(sprites,clips,serious)
     # Bind the hand helper to the actor, keeping its own Clsn1 and the
     # fighter's Clsn2. Its axis is in local coordinates, before mirroring.
     composite={}
@@ -250,7 +256,7 @@ def fighter(folder,sprites,out=None):
     return movement,struct.pack('>20I',scale,*counts)+b''.join(records)+pixels
 
 
-def arena(path):
+def arena(path,tick=0):
     data=re.sub(';[^\n]*','',path.read_text('latin1').lower())
     def nums(section,name,default):
         m=re.search(r'(?m)^\s*'+name+r'\s*=([^\n]*)',section)
@@ -272,9 +278,25 @@ def arena(path):
             m=re.search(r'begin\s+action\s+'+str(a[0])+r'\s*\]\s*(\d+)\s*,\s*(\d+)',data)
             if not m: continue
             key=tuple(map(int,m.groups()))
+            if tick:
+                segment=data[m.start():].split('[',1)[0]
+                frames=[tuple(map(int,row)) for row in re.findall(
+                    r'(?m)^\s*(\d+)\s*,\s*(\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(\d+)',segment)]
+                duration=sum(f[-1] for f in frames)
+                age=tick%max(duration,1)
+                for g,i,_,_,ticks in frames:
+                    age-=ticks
+                    if age<0:
+                        key=(g,i)
+                        break
         try: layer,x,y=s.sprite(key)
         except (ValueError,KeyError,IndexError,OSError): continue
         dx,dy=(nums(part,'start',())+(0,0))[:2]
+        if tick:
+            velocity=re.search(r'(?m)^\s*velocity\s*=\s*([-+.0-9]+)\s*,\s*([-+.0-9]+)',part)
+            if velocity:
+                dx+=round(tick*float(velocity[1]))
+                dy+=round(tick*float(velocity[2]))
         if hires:
             layer=layer.resize((max(1,layer.width//2),max(1,layer.height//2)),Image.Resampling.LANCZOS)
             x,y,dx,dy=x//2,y//2,dx//2,dy//2

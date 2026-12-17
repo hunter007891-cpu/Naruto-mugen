@@ -1,4 +1,5 @@
 #include "fight.h"
+#include "chains.h"
 #include "paths.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -109,6 +110,7 @@ static int load(Actor *p,int id) {
     if(ok) ok=gzread(f,p->frames,n*sizeof(Frame))==n*sizeof(Frame);
     int len=ok?gzread(f,p->pixels,sizeof p->pixels):0;
     gzclose(f);
+    if(id==134) id=90;
     if(len<=0 || !load_entries(p,id)) return 0;
     snprintf(path,sizeof path,ROOT "a%d.gz",id);
     f=gzopen(path,"rb");
@@ -151,11 +153,23 @@ static void action(Actor *p,int state) {
     p->state=state;p->index=p->first[state];
     p->age=p->elapsed=p->spent=0;
 }
+static void adjust_size(Actor *p) {
+    if(p->fighter==132) {
+        p->motion.sx=p->motion.sx*4/5;p->motion.sy=p->motion.sy*4/5;
+        p->motion.front=p->motion.front*4/5;p->motion.rear=p->motion.rear*4/5;
+        p->motion.height=p->motion.height*4/5;
+    }
+}
 static int enter(Menu *m,int i,int slot) {
     Actor *p=game.p+i;
-    if(!load(p,m->picks[i][slot]) || !load_cast(p,m->picks[i][slot])) return 0;
+    int selected=m->picks[i][slot],base=selected==134?90:selected;
+    if(!load(p,selected) || !load_cast(p,base)) return 0;
+    if(selected==134) {
+        memset(&p->cast,0,sizeof p->cast);
+        p->artCount[8]=p->artCount[9]=0;
+    }
     char path[128];
-    snprintf(path,sizeof path,ROOT "h%d.gz",m->picks[i][slot]);
+    snprintf(path,sizeof path,ROOT "h%d.gz",base);
     gzFile f=gzopen(path,"rb");
     if(!f) return 0;
     int ok=1;
@@ -168,27 +182,23 @@ static int enter(Menu *m,int i,int slot) {
     if(!ok) return 0;
     FILE *events=fopen(ROOT "events.bin","rb");
     if(!events) return 0;
-    unsigned entry[9];
-    ok=!fseek(events,m->picks[i][slot]*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
-    for(int j=0;ok && j<4;j++) {
+    unsigned entry[15];
+    ok=!fseek(events,base*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
+    for(int j=0;ok && j<7;j++) {
         unsigned n=p->eventLength[j]=entry[j*2+1];
         ok=n<=sizeof p->samples[j] && !fseek(events,134*sizeof entry+entry[j*2],SEEK_SET)
             && fread(p->samples[j],1,n,events)==n;
     }
     fclose(events);
     if(!ok) return 0;
-    p->introShake=entry[8];
+    p->introShake=entry[14];
     p->dash=p->charging=p->tap=p->tapTime=0;
     p->guards=p->guardTime=p->event=0;
     p->barrage=p->summon=p->inputTime=p->turn=0;
     p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
-    if(p->fighter==132) {
-        p->motion.sx=p->motion.sx*4/5;p->motion.sy=p->motion.sy*4/5;
-        p->motion.front=p->motion.front*4/5;p->motion.rear=p->motion.rear*4/5;
-        p->motion.height=p->motion.height*4/5;
-    }
+    adjust_size(p);
     if(m->mode==TRAINING) p->power=9000;
     action(p,IDLE);
     return 1;
@@ -295,12 +305,14 @@ static int strike(Actor *p,int k) {
     if(!cost) p->power+=p->gain[k];
     if(p->power>9000) p->power=9000;
     p->cue=1+3*k;
+    if((k==4 || k==5) && p->eventLength[k+1]) p->event=k+2;
     action(p,state);
     if(k>=10) p->vy=0;
     choreography(p,k);
     return 1;
 }
 static void advance(Actor *p,int key,int held,int dir) {
+    int wasCharging=p->charging;
     p->charging=0;
     if(p->tapTime && !--p->tapTime) p->tap=0;
     if(p->dash) p->dash--;
@@ -364,8 +376,27 @@ static void advance(Actor *p,int key,int held,int dir) {
             // Grounded launch routes use only attacks present in the current DEF.
             if(!edge && !p->blocked && !p->y && current<2 && p->buffered==3 &&
                p->count[EXTRA1] && p->depth<2) edge=3;
+            // Alternate starters and end in a distinct B/C branch when available.
+            if(!p->blocked && !p->y && current!=4 && current!=5 && current<10 &&
+               p->depth<4 && !edge) {
+                int button=p->buffered-1;
+                int route[3][3]={{0,6,7},{1,7,6},{2,8,9}};
+                for(int j=0;j<3;j++) {
+                    int k=route[button][(j+(p->depth>=2?1:0))%3];
+                    if(k!=current && p->active[k<2?LIGHT+k:EXTRA1+k-2]) {
+                        edge=k+1;
+                        break;
+                    }
+                }
+            }
+            if(p->fighter>=122 && p->fighter<134 && !p->blocked && current<2 && p->buffered<=2 && p->depth<2)
+                edge=p->buffered;
             if(edge && p->depth<4 && (edge<0 || !p->blocked) && strike(p,abs(edge)-1)) {
                 p->depth++;
+                // Close a small gap after knockback, without moving through the defender.
+                int gap=(other->x-p->x)*p->dir-p->motion.front-other->motion.front;
+                if(gap>0 && gap<160 && !p->y && !other->y && !p->warped)
+                    p->x+=p->dir*(gap>40?40:gap);
                 return;
             }
         }
@@ -427,6 +458,7 @@ free_input:
         }
         if(held&FAST_LEFT) {
             p->charging=1;
+            if(!wasCharging && p->eventLength[4]) p->event=5;
             p->power+=p->motion.charge?p->motion.charge:10;
             if(p->power>9000) p->power=9000;
             if(p->state!=IDLE) action(p,IDLE);
@@ -577,6 +609,9 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(game.shake<p->motion.reaction[k].shake)
                     game.shake=p->motion.reaction[k].shake;
                 q->stun=p->motion.hit[k].stun;
+                if(p->fighter==128 && k==1 && p->depth<2) *recoil/=4;
+                if(k!=4 && k!=5 && p->depth<4 && q->stun<16) q->stun=16;
+                if(p->fighter>=122 && p->fighter<134 && k<2 && p->depth<2 && q->stun<26) q->stun=26;
                 if(p->fighter==133 && k==1 && q->vy<0 && q->stun<28) q->stun=28;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
@@ -946,17 +981,24 @@ int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     }
     if(game.paused) {
         int key=game.pauseOwner?k2:k1;
-        if(key&(LEFT|RIGHT)) game.pauseSide^=1;
+        if(key&(LEFT|RIGHT)) {
+            game.pauseSide^=1;
+            if(game.guide>1) game.guide=2;
+        }
         if(key&BACK) {
             if(game.guide) game.guide=0;
             else game.paused=0;
         } else if(game.guide) {
+            int pages=(route_count[game.p[game.pauseSide].fighter]+6)/7;
             if(key&OK) game.guide=0;
+            else if(key&HELP) game.guide=game.guide==1?2:1;
+            else if(game.guide>1 && (key&(UP|DOWN)))
+                game.guide=2+(game.guide-2+pages+(key&UP?-1:1))%pages;
         } else if(key&UP) game.pauseRow=(game.pauseRow+3)%4;
         else if(key&DOWN) game.pauseRow=(game.pauseRow+1)%4;
         else if(key&OK) {
             if(!game.pauseRow) game.paused=0;
-            else if(game.pauseRow==1) game.guide=1;
+            else if(game.pauseRow==1) game.guide=2;
             else if(game.pauseRow==2 && begin_fight(m,game.second)) return -1;
             else {m->screen=HOME;game.paused=0;return 2;}
         }

@@ -38,6 +38,15 @@ int main(int argc,char **argv) {
         assert(m.screen==HOME);
         puts(modes[mode]);
     }
+    Menu teams={.mode=VERSUS};
+    move_menu(&teams,OK);
+    assert(teams.screen==RULES && member_count(&teams,0)==1);
+    move_menu(&teams,RIGHT);
+    assert(member_count(&teams,0)==2);
+    move_menu(&teams,RIGHT);
+    assert(member_count(&teams,0)==3);
+    move_menu(&teams,NEXT);
+    assert(member_count(&teams,0)==4 && member_count(&teams,1)==1);
     Menu m={0};
     assert(limit[ROUNDS]==5);
     assert(limit[KID_AURA]==2);

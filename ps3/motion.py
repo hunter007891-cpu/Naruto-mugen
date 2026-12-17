@@ -14,7 +14,7 @@ def cns(folder):
     return data,dict(zip(blocks[1::2],blocks[2::2]))
 
 
-def motion(folder,clips):
+def motion(folder,clips,serious=False):
     data,states=cns(folder)
     def number(key,default,index=0):
         m=re.search(r'(?m)^\s*'+re.escape(key)+r'\s*=([^\n]*)',data)
@@ -48,6 +48,12 @@ def motion(folder,clips):
     from routes import routes,activations,branches,script
     selected,edges,costs,extra=routes(folder,states,clips,selected)
     extra.extend(branches(folder,states,clips,selected))
+    if serious:
+        selected=[15200,15210,15300,15310,18291,18103]+[0]*7
+        eligible.update({15200:15200,15210:15210})
+        edges=[2,3,4,0]
+        costs=[1000,3000]
+        extra=[15300,15310,18213,18104]+[-1]*7
     for i,n in enumerate(selected):
         values.extend(hit_values(states[str(n)],i) if n else [0]*4)
     values.extend(selected)

@@ -38,7 +38,14 @@ int main(void) {
     assert(game.paused && game.pauseSide==1);
     step_fight(&m,0,DOWN,held);
     step_fight(&m,0,OK,held);
-    assert(game.guide && game.pauseSide==1);
+    assert(game.guide==2 && game.pauseSide==1);
+    game.p[1].fighter=1;
+    step_fight(&m,0,DOWN,held);
+    assert(game.guide==3);
+    step_fight(&m,0,HELP,held);
+    assert(game.guide==1);
+    step_fight(&m,0,HELP,held);
+    assert(game.guide==2);
     step_fight(&m,0,LEFT,held);
     assert(!game.pauseSide);
     step_fight(&m,0,BACK,held);

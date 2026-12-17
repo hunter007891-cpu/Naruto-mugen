@@ -8,7 +8,7 @@ root=Path(sys.argv[1])
 totals=Counter()
 import gzip
 casts=gzip.decompress((root/"casts.gz").read_bytes())
-print('''# Golpes da versão 0.26
+print('''# Golpes da versão 0.27
 
 Os números são estados CNS. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Nas duas primeiras casas, ↓↙← + Triângulo usa o Barrage (3000) e ↓↙← + Quadrado chama clones (1000). Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 

@@ -1,4 +1,4 @@
-# Variantes mistas da 0.26
+# Variantes mistas da 0.27
 
 Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exige que o segundo golpe diferente acerte dentro do contador de combo. Cada sentido pode ter conectado a uma distância diferente. A simulação registra o contato mesmo quando o defensor já poderia reagir. Uma falha vale apenas para os cenários testados.
 
@@ -14,7 +14,7 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | G6_Naruto_Bijuu | ambos os lados | sem acerto |
 | G6_Naruto_Rikudou | ambos os lados | ambos os lados |
 | G6_Naruto_The_Last | ambos os lados | ambos os lados |
-| Naruto Nanadaime | sem acerto | ambos os lados |
+| Naruto Nanadaime | ambos os lados | ambos os lados |
 | G6_Sasuke_Kid | ambos os lados | ambos os lados |
 | G6_Sasuke_Kid_CS2 | ambos os lados | ambos os lados |
 | G6_Sasuke_Hebi | ambos os lados | ambos os lados |

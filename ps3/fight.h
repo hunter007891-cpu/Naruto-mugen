@@ -8,6 +8,7 @@ static inline int next_form(int fighter) {
     switch(fighter) {
         case 0: case 2: case 11: case 13: case 29: case 47: return fighter+1;
         case 53: return 55;
+        case 90: return 134;
         default: return -1;
     }
 }
@@ -40,8 +41,8 @@ typedef struct {
     int artCount[10],artFirst[10];
     Frame art[240];
     uint32_t artPixels[375000];
-    unsigned eventLength[4],introShake;
-    unsigned char samples[4][18000];
+    unsigned eventLength[7],introShake;
+    unsigned char samples[7][18000];
 } Actor;
 typedef struct {
     Actor p[2];
