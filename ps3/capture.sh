@@ -39,6 +39,21 @@ motion() {
     xdotool keyup Down; sleep .025; xdotool keydown --delay 1 "$@"
     sleep .10; xdotool keyup "$@" Right
 }
+# Separate neutral and forward jumps, fresh taps, crouch and charge.
+hold() {
+    echo "$(( $(date +%s%3N) - start )) $1 $2" >> steps36.txt
+    xdotool keydown "$1"; sleep "$2"; xdotool keyup "$1"
+}
+hold Down 1; sleep .45
+hold Up .16; sleep .95
+xdotool keydown Left; hold Up .14; sleep .29; xdotool keyup Left; sleep .6
+hold t 1.3; sleep .55
+hold Left .5; sleep .3
+xdotool keydown Up; sleep .06; xdotool keyup Up
+hold Right .05; sleep .06; hold Right .25; sleep .75
+hold Right .05; sleep .06; hold Right .75; sleep .25
+for t in .22 .40 .35; do hold v .04; sleep "$t"; done
+sleep 2
 # Bunshin Rendan (1400), then a cancel and Gamabunta (3000).
 motion v; sleep 4
 for wait in .08 .14; do

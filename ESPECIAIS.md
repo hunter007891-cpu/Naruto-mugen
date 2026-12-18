@@ -1,4 +1,4 @@
-# Especiais 0.35
+# Especiais 0.36
 
 Atalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.
 
@@ -54,7 +54,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1100|kage bunshin no jutsu|—|pendente |
 | 1150|kage bunshin no jutsu shuriken henge|—|pendente |
 | 17200|kuchiyose gamakichi|—|pendente |
-| 1200|kuchiyose gamatatsu|—|pendente |
+| 1200|kuchiyose gamatatsu|↓↙← △|1000 |
 | 3000|fuuton rasen shuriken|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Naruto_4_Tails
@@ -278,8 +278,8 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|amaterasu entenka|↓↘→ □|1000 |
 | 1300|kirin|↓↙← □|1000 |
 | 1500|genjutsu sharingan|—|pendente |
-| 3000|amaterasu|—|pendente |
-| 3100|tsukuyomi|—|pendente |
+| 3000|amaterasu|↓↘→ □+X ou ↓ X|2000 |
+| 3100|tsukuyomi|↓↘→ □+△ ou ↓ □|2500 |
 
 ## Sasuke_BTM
 
@@ -299,12 +299,12 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
-| 1700|shaanaro!|—|pendente |
+| 1700|shaanaro!|↓↘→ △|1000 |
 | 1100|iryo ninjutsu|—|pendente |
 | 1600|kuchiyose katsuyu|↓↙← □|1000 |
 | 3200|full power okasho|—|pendente |
 | 3100|sozo saisei|—|pendente |
-| 3300|power liberation|—|pendente |
+| 3300|power liberation|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Sakura_War
 
@@ -477,7 +477,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1500|hakke sanjuni sho|↓↙← △|1500 |
 | 3000|hakke hasangeki|—|pendente |
 | 3100|juuken burst|↓↘→ □+△ ou ↓ □|2500 |
-| 3200|hakke rokujuu yonshou|—|pendente |
+| 3200|hakke rokujuu yonshou|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Shikamaru
 
@@ -596,7 +596,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1300|kiko junbu|—|pendente |
 | 1500|puppet neddle|—|pendente |
 | 3000|sanbo kyukai|↓↘→ □+△ ou ↓ □|2500 |
-| 3100|jikki chikamatsu no shu|—|pendente |
+| 3100|jikki chikamatsu no shu|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Orochimaru
 
@@ -673,7 +673,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|mokuton jurin taiho|—|pendente |
 | 1200|mokuton mokuryu no jutsu|↓↘→ □|1000 |
 | 1400|senpo mokuton shin shusenju|↓↘→ △|1000 |
-| 1600|iryo ninjutsu|—|pendente |
+| 1600|iryo ninjutsu|↓↙← X|1000 |
 | 1100|mokuton yukai kotan|—|pendente |
 | 1500|kuchiyose goju rashomon|—|pendente |
 | 1300|super 1|—|pendente |
@@ -780,7 +780,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|doton kengan no jutsu|↓↘→ □|500 |
 | 1400|doton chidokaku|↓↘→ △|1500 |
 | 1100|hikogeki|—|pendente |
-| 1300|doton ganseki shuriken|—|pendente |
+| 1300|doton ganseki shuriken|↓↙← □|1000 |
 | 1500|doton ukiwagan no jutsu|—|pendente |
 | 3100|doton chokaijugan no jutsu|↓↘→ □+X ou ↓ X|2000 |
 | 3000|cho ginton genkai hakuri no jutsu|—|pendente |
@@ -969,10 +969,10 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|dai kibaku dama|↓↘→ X|1000 |
 | 1200|kibaku dama|↓↘→ □|1000 |
 | 1100|mogura tatakai no jutsu 1|↓↘→ △|1000 |
-| 1400|tenchi bakusou|—|pendente |
+| 1400|tenchi bakusou|↓↙← X|1000 |
 | 1300|seishin mode|—|pendente |
 | 3000|rendan kibaku dama|↓↘→ □+X ou ↓ X|2000 |
-| 3100|enkyori bakugeki|—|pendente |
+| 3100|enkyori bakugeki|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|michinaru nouryoku|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Sasori
@@ -996,7 +996,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|dai kibaku dama|↓↘→ X|1000 |
 | 1200|chakra bat throw|↓↘→ □|500 |
 | 1500|shoryuken xd|↓↘→ △|1000 |
-| 1300|seishin mode|—|pendente |
+| 1300|seishin mode|↓↙← □|1000 |
 | 1400|kamil xd|↓↙← △|1000 |
 | 3000|getsuga tensho xd|↓↘→ □+X ou ↓ X|2000 |
 | 3100|shinigami storm|↓↘→ □+△ ou ↓ □|2500 |
@@ -1253,7 +1253,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 3500|musekyojin|—|pendente |
 | 3520|musekyojin detonar|—|pendente |
 | 3800|nunoboko no ken|—|pendente |
-| 3900|chibaku tensei|—|pendente |
+| 3900|chibaku tensei|↓↘→ □+X ou ↓ X|2000 |
 | 3400|fujutsu kyuin|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|shinra tensei|—|pendente |
 
@@ -1346,7 +1346,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1500|fujutsu kyuin|—|pendente |
 | 3100|mokuton kajukai korin|↓↘→ □+X ou ↓ X|2000 |
 | 1400|kuchiyose kyubi|—|pendente |
-| 3200|kuchiyose gedo mazo|—|pendente |
+| 3200|kuchiyose gedo mazo|↓↘→ X+△ ou ↓ △|3000 |
 
 ## Madara
 
@@ -1395,7 +1395,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1100|suiton houmatsurou no jutsu|—|pendente |
 | 1500|cat high speed|—|pendente |
 | 1300|explosive seal|↓↙← △|1000 |
-| 3000|cat gash|—|pendente |
+| 3000|cat gash|↓↘→ □+X ou ↓ X|2000 |
 | 3100|shiki fuujin|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|kasoku houmatsu|↓↘→ X+△ ou ↓ △|3000 |
 
@@ -1441,7 +1441,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
 | 1000|yasogami kugeki|↓↘→ X|1500 |
-| 1200|tomogoroshi no haikotsu|—|pendente |
+| 1200|tomogoroshi no haikotsu|↓↘→ □|1000 |
 | 1400|kuro zetsu|—|pendente |
 | 1100|ame no minaka magma|—|pendente |
 | 1101|ame no minaka hielo|—|pendente |
@@ -1449,9 +1449,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1300|togebari|↓↙← □|1000 |
 | 1500|yomotsu hirasaka|—|pendente |
 | 3000|bijuu dama|—|pendente |
-| 3700|tempechi|—|pendente |
-| 3600|hyouton ice prison|—|pendente |
-| 3800|suna dai tensei|↓↘→ □+X ou ↓ X|2000 |
+| 3700|tempechi|↓↘→ □+X ou ↓ X|2000 |
 | 16000|mugen tsukuyomi|—|pendente |
 | 3200|shuen godoudama|—|pendente |
 
@@ -1474,14 +1472,14 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
 | 1000|rasengan|—|pendente |
-| 7500|rasengan|—|pendente |
 | 1200|chidori|—|pendente |
-| 7740|chidori|—|pendente |
 | 1400|suiton|↓↘→ △|1100 |
 | 1100|kage bunshin no jutsu|—|pendente |
-| 7700|rafaga de leones|↓↙← X|1200 |
 | 1300|boruto dash|↓↙← □|1100 |
 | 1500|hakke kusho|↓↙← △|1000 |
+| 2000|futon blade|↓↘→ □+X ou ↓ X|2000 |
+| 2100|odama rasengan|↓↘→ □+△ ou ↓ □|2500 |
+| 2300|uzumaki  rendan|↓↘→ X+△ ou ↓ △|3000 |
 
 ## kawaki
 
@@ -1494,7 +1492,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1100|explosive seal|—|pendente |
 | 1500|doton doryuuheki|—|pendente |
 | 3000|elemental jutsu|↓↘→ □+X ou ↓ X|2000 |
-| 3200|shiki fuujin|—|pendente |
+| 3200|shiki fuujin|↓↘→ □+△ ou ↓ □|2500 |
 | 16200|chakra sealing jutsu|—|pendente |
 
 ## G6_Sarada
@@ -1502,7 +1500,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
 | 1200|fuuma shuriken|↓↘→ □|500 |
-| 1400|shaanaro!|—|pendente |
+| 1400|shaanaro!|↓↘→ △|1000 |
 | 1300|kunai trap|—|pendente |
 | 1500|genjutsu sharingan|—|pendente |
 | 3000|katon dai gokakyu|↓↘→ □+X ou ↓ X|2000 |
@@ -1580,7 +1578,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1500|n special 6|↓↙← △|1000 |
 | 3100|n ssper 1|—|pendente |
 | 3000|n ssper 2|↓↘→ □+△ ou ↓ □|2500 |
-| 3200|n ssper 3|—|pendente |
+| 3200|n ssper 3|↓↘→ X+△ ou ↓ △|2000 |
 
 ## Ashura_Otsutsuki
 
@@ -1620,7 +1618,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1400|kijigari|↓↘→ △|1250 |
 | 1100|raiton: tenchi no mai|—|pendente |
 | 1300|renzoku chakura no heiki|—|pendente |
-| 1500|doton: sando no jutsu|—|pendente |
+| 1500|doton: sando no jutsu|↓↙← △|1500 |
 
 ## G6_Shukaku
 
@@ -1684,7 +1682,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 3490|sansan|—|pendente |
 | 3491|bijuudama|↓↘→ □|2000 |
 | 3495|kasoku houmatsu|↓↘→ △|2000 |
-| 3494|poison smoke|—|pendente |
+| 3494|poison smoke|↓↙← X|2000 |
 | 3497|poison breath|—|pendente |
 | 3498|venom rain|↓↙← △|5000 |
 
@@ -1750,3 +1748,73 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 3490|bijuu hachimaki|—|pendente |
 | 3491|bijuudama|↓↘→ □|2500 |
 | 3495|chakra cannon|↓↘→ △|3000 |
+
+## Hagoromo_Otsutsuki — Mangekyo Sharingan (↓ X)
+
+|Estado|Nome no arquivo|Atalho|Chakra|
+|---|---|---|---|
+| 14500|ms special 1|—|pendente |
+| 2900|ms special 3|↓↘→ □|1000 |
+| 2700|ms special 5|—|pendente |
+| 2970|ms special 2|↓↙← X|1000 |
+| 2870|ms special 4|↓↙← □|1000 |
+| 2800|ms special 6|—|pendente |
+| 3000|ms ssper 1|—|pendente |
+| 3100|ms ssper 2|—|pendente |
+| 3200|ms ssper 3|↓↘→ X+△ ou ↓ △|2000 |
+
+## Hagoromo_Otsutsuki — Rinnegan (↓ □)
+
+|Estado|Nome no arquivo|Atalho|Chakra|
+|---|---|---|---|
+| 10001|r special 1|—|pendente |
+| 12001|r special 3|—|pendente |
+| 14001|r special 5|—|pendente |
+| 15001|r special 2|—|pendente |
+| 13001|r special 4|↓↙← □|1000 |
+| 11001|r special 6|↓↙← △|1000 |
+| 3450|r ssper 1|—|pendente |
+| 3300|r ssper 2|↓↘→ □+△ ou ↓ □|2500 |
+| 3500|r ssper 3|↓↘→ X+△ ou ↓ △|2500 |
+
+## Hagoromo_Otsutsuki — Senpo (↓ △)
+
+|Estado|Nome no arquivo|Atalho|Chakra|
+|---|---|---|---|
+| 10002|s special 1|—|pendente |
+| 12002|s special 3|↓↘→ □|1000 |
+| 14002|s special 5|—|pendente |
+| 11002|s special 2|↓↙← X|1000 |
+| 13002|s special 4|—|pendente |
+| 15002|s special 6|↓↙← △|1000 |
+| 3600|s ssper 1|—|pendente |
+| 3700|s ssper 2|—|pendente |
+| 3800|s ssper 3|↓↘→ X+△ ou ↓ △|2500 |
+
+## Hagoromo_Otsutsuki — Jinchuuriki (↓ ○)
+
+|Estado|Nome no arquivo|Atalho|Chakra|
+|---|---|---|---|
+| 10003|j special 1|↓↘→ X|1000 |
+| 12003|j special 3|—|pendente |
+| 14003|j special 5|↓↘→ △|1000 |
+| 11003|j special 2|—|pendente |
+| 13003|j special 4|↓↙← □|1000 |
+| 15009|j special 6|↓↙← △|1000 |
+| 3498|j ssper 1|—|pendente |
+| 31009|j ssper 2|—|pendente |
+| 3900|j ssper 3|↓↘→ X+△ ou ↓ △|2500 |
+
+## Boruto time skip — Jogan (↓ ○)
+
+|Estado|Nome no arquivo|Atalho|Chakra|
+|---|---|---|---|
+| 7500|rasengan|—|pendente |
+| 7740|chidori|—|pendente |
+| 7790|karma|—|pendente |
+| 7700|rafaga de leones|↓↙← X|1200 |
+| 7770|cortes de raiton|↓↙← □|1100 |
+| 7780|jogan activado vision|—|pendente |
+| 7900|ray break wind|↓↘→ □+X ou ↓ X|2000 |
+| 8000|shiden portal|↓↘→ □+△ ou ↓ □|2500 |
+| 8100|rasendori shuriken|—|pendente |

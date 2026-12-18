@@ -176,6 +176,7 @@ static void action(Actor *p,int state) {
         p->subX=0;
     }
     if(state==HURT || state==KO) {
+        if(state==HURT) detach(p);
         p->book.pauseLeft=p->book.current=0;
         memset(p->book.input,0,sizeof p->book.input);
         p->shot.casting=0;
@@ -494,7 +495,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(state!=p->state) action(p,state);
     p->crouch=low;
     if(state==WALK) p->dir=dx;
-    if(state==JUMP && !airborne) p->airDash=p->tap=p->tapTime=0;
+    if(state==JUMP && !airborne) p->dash=p->airDash=p->tap=p->tapTime=0;
     if(state!=JUMP && state!=WALK) p->dash=0;
     if(low || (dx && dx!=dir) || (airborne && state!=JUMP)) p->tap=p->tapTime=0;
     if(pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
@@ -828,6 +829,7 @@ static int update(Menu *m,int *key,int *held) {
             b->pauseLeft--;
             if(!mover || mover->superTime-paused[i]>=mover->moveTime) continue;
         }
+        advance_shots(&p[i].book);
         fly(p+i);
         if(p[i].freeze) {
             p[i].freeze--;
@@ -869,7 +871,7 @@ static int update(Menu *m,int *key,int *held) {
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }
-        if((h&DOWN) && form_input(p+i,k)) continue;
+        if((h&DOWN) && !(h&(RIGHT|LEFT)) && form_input(p+i,k)) continue;
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
         int combo=recipe(&p[i].book,k,h,d);
         if(combo) {
@@ -892,6 +894,7 @@ static int update(Menu *m,int *key,int *held) {
     for(int i=0;i<2;i++) {
         int enabled=!super || paused[1-i];
         damage[i]=enabled?contact(p+1-i,p+i,recoil+i):0;
+        if(enabled) damage[i]+=contact_parts(p+1-i,p+i,recoil+i,1);
         if(enabled) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
     }
     int timeup=!super && game.time && !--game.time;
@@ -931,6 +934,7 @@ static void round_end(void) {
         for(int i=0;i<2;i++) {
             Actor *a=p+i;
             a->book.pauseLeft=a->book.current=0;
+            memset(a->book.freeShot,0,sizeof a->book.freeShot);
             a->shot=(Flight){0};
             a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {

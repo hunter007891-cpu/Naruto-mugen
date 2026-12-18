@@ -1,0 +1,29 @@
+#include "fight.c"
+#include <assert.h>
+// Synthetic track tests only lifetime and position. All playable data comes from the DEF.
+int main(void) {
+    Actor *p=game.p;
+    Book *b=&p->book;
+    Technique *m=b->list;
+    b->count=1;
+    m->duration=20;m->count=2;m->key=1;m->cost=1;
+    m->part[0].duration=4;
+    m->part[1]=(Part){.kind=1,.start=2,.duration=18,.vx=4000,.attack=1};
+    for(int d=-1;d<=1;d+=2) {
+        p->power=1;p->x=600;
+        action(p,IDLE);
+        assert(start_tech(p,1,d)==1);
+        for(int k=0;k<4;k++) advance_tech(p);
+        struct FreeShot *s=b->freeShot;
+        assert(s->move && s->age==2 && !b->current && p->state==IDLE);
+        p->x=300;p->dir=-d;action(p,HURT);
+        advance_shots(b);
+        assert(free_x(s,m->part+1)==600+d*12);
+        for(int k=0;k<16;k++) advance_shots(b);
+        assert(!s->move);
+        action(p,IDLE);p->power=1;
+        assert(start_tech(p,1,d)==1);
+        action(p,HURT);assert(!s->move);
+    }
+    puts("Shot origin, facing, owner interruption, expiry and non-spawn OK");
+}

@@ -13,6 +13,9 @@ typedef struct {
 } Technique;
 typedef struct {
     Technique list[23];
+    struct FreeShot {
+        int move,part,age,x,y,dir,hit,count,vy;
+    } freeShot[16];
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
     int origin[TECH_PARTS][2];
@@ -36,4 +39,11 @@ static inline int tech_x(const Book *b,const Part *a,int j,int age) {
 }
 static inline int tech_y(const Book *b,const Part *a,int j,int age) {
     return b->origin[j][1]+(a->y+b->jitter[j][1])*4+(a->kind?age*(a->vy+b->jitter[j][2]*4000)/1000:0);
+}
+
+static inline int free_x(const struct FreeShot *f,const Part *a) {
+    return f->x+f->dir*(f->age*a->vx/1000);
+}
+static inline int free_y(const struct FreeShot *f) {
+    return f->y+f->age*f->vy/1000;
 }

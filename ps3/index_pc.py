@@ -18,9 +18,15 @@ with zipfile.ZipFile(out/'Combate-PC.zip') as z, (out/'Susanoos.tsv').open('w') 
 
 print('# Especiais 0.36\n\nAtalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.\n')
 keys=['','↓↘→ X','↓↘→ □','↓↘→ △','↓↙← X','↓↙← □','↓↙← △','↓↘→ □+X ou ↓ X','↓↘→ □+△ ou ↓ □','↓↘→ X+△ ou ↓ △']
+from form_rules import FORMS
+forms=["↓ X","↓ □","↓ △","↓ ○","↓ ○"]
 last=None
 for row in Path(sys.argv[2]).read_text().splitlines():
-    _,folder,state,key,name,cost,*_=row.split('\t')
+    idx,folder,state,key,name,cost,*_=row.split('\t')
+    if int(key)>9:continue
+    if int(idx)>=134:
+        j=int(idx)-134
+        folder+=f' — {FORMS[j][3]} ({forms[j]})'
     if folder!=last:
         print(f'\n## {folder}\n\n|Estado|Nome no arquivo|Atalho|Chakra|\n|---|---|---|---|')
         last=folder

@@ -230,11 +230,54 @@ static int start_tech(Actor *p,int key,int dir) {
     }
     return 0;
 }
+// A moving Helper has its own lifetime. Do not transfer unspawned helpers,
+// stationary traps, body hitboxes, or a projectile already consumed on contact.
+static int flying(const Part *a) {
+    return a->attack && (a->kind&3)==1 && !(a->kind&4) && a->vx;
+}
+static void detach(Actor *p) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    if(!m) return;
+    int k=0;
+    for(int j=0;j<m->count;j++) {
+        Part *a=m->part+j;
+        int age=b->tick-a->start;
+        if(!flying(a) || age<0 || age>=a->duration || ((a->kind&16) && b->counts[j])) continue;
+        while(k<16 && b->freeShot[k].move) k++;
+        if(k==16) break;
+        b->freeShot[k++]=(struct FreeShot){b->current,j,age,p->x+p->dir*tech_x(b,a,j,0),
+            p->y+tech_y(b,a,j,0),p->dir,b->hits[j],b->counts[j],a->vy+b->jitter[j][2]*4000};
+    }
+}
+static void advance_shots(Book *b) {
+    for(int i=0;i<16;i++) {
+        struct FreeShot *f=b->freeShot+i;
+        if(!f->move) continue;
+        Part *s=&b->list[f->move-1].part[f->part];
+        if(++f->age>=s->duration || ((s->kind&16) && f->count)) f->move=0;
+    }
+}
+static int only_projectiles(const Technique *m,int tick) {
+    int live=0;
+    for(int i=0;i<m->count;i++) {
+        const Part *s=m->part+i;
+        if((s->kind && !s->attack) || tick>=s->start+s->duration) continue;
+        if(tick<s->start || !flying(s)) return 0;
+        live++;
+    }
+    return live>0 && live<=16;
+}
 static void advance_tech(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
     if(++b->tick>=m->duration) {b->pauseLeft=b->current=0;action(p,IDLE);return;}
     tech_audio(b);place_helpers(p);
+    if(only_projectiles(m,b->tick)) {
+        detach(p);
+        b->current=b->pauseLeft=0;
+        action(p,IDLE);return;
+    }
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
         int t=b->tick-a->start;
@@ -256,35 +299,41 @@ static void advance_tech(Actor *p) {
         p->subX+=p->dir*b->velocity;p->x+=p->subX/1000;p->subX%=1000;
     }
 }
-static int tech_contact(Actor *p,Actor *q,int *recoil) {
+static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
-    HurtPose temp,*target=target_frame(q,&temp);
-    for(int j=0;j<m->count;j++) {
-        Part *s=m->part+j;
-        int age=b->tick-s->start;
-        if(((s->kind&16) && b->counts[j]) || !s->attack || (s->limit>0 && b->counts[j]>=s->limit) || age<s->active || age<0 || age>=s->duration ||
-           (b->hits[j] && !s->hitmask && (!s->period || age+1-b->hits[j]<s->period))) continue;
+    HurtPose temp,*target=NULL;
+    for(int j=0;j<(detached?16:m->count);j++) {
+        struct FreeShot *free=detached?b->freeShot+j:NULL;
+        if(free && !free->move) continue;
+        Part *s=free?&b->list[free->move-1].part[free->part]:m->part+j;
+        int age=free?free->age:b->tick-s->start;
+        int *last=free?&free->hit:&b->hits[j],*count=free?&free->count:&b->counts[j];
+        if(((s->kind&16) && (*count)) || !s->attack || (s->limit>0 && (*count)>=s->limit) || age<s->active || age<0 || age>=s->duration ||
+           ((*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
         ArtFrame f;int hit[64];
         if(!tech_frame(b,s,age,&f,hit)) continue;
-        if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || b->hits[j]==f.element+1)) continue;
+        if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
+        if(!f.n) continue;
+        if(!target) target=target_frame(q,&temp);
         for(int u=0;u<f.n;u++) for(int k=0;k<target->nh;k++) {
             int *r=hit+4*u;
             Rect local={r[0],r[1],r[2],r[3]};
-            if(s->kind&8) {local.l=-r[2];local.r=-r[0];}
+            if(!!(s->kind&8) ^ (free && free->dir!=p->dir)) {local.l=-r[2];local.r=-r[0];}
             Rect box=world(p,local),h=world(q,target->hurt[k]);
             int dx=p->dir*tech_x(b,s,j,age),dy=tech_y(b,s,j,age);
-            if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
+            if(free) {dx=free_x(free,s)-p->x;dy=free_y(free)-p->y;}
+            else if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
             if(box.l+dx>h.r || box.r+dx<h.l || box.t+dy>h.b || box.b+dy<h.t) continue;
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
-            if(s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
-            b->hits[j]=s->hitmask?f.element+1:age+1;b->counts[j]++;
+            if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
+            (*last)=s->hitmask?f.element+1:age+1;(*count)++;
             int common=s->pause<s->targetPause?s->pause:s->targetPause;
             if(common>game.hitstop) game.hitstop=common;
             if(s->targetPause-common>q->freeze) q->freeze=s->targetPause-common;
             if(s->pause-common>p->freeze) p->freeze=s->pause-common;
             int damage=s->damage+tech_roll(b,s->randomDamage);
-            *recoil=-p->dir*s->push;
+            *recoil=-(free?free->dir:p->dir)*s->push;
             if(q->state==GUARD) return chip(damage,s->chip);
             q->vy=s->lift;q->stun=s->stun;
             p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;
@@ -293,4 +342,8 @@ static int tech_contact(Actor *p,Actor *q,int *recoil) {
         }
     }
     return 0;
+}
+
+static int tech_contact(Actor *p,Actor *q,int *recoil) {
+    return contact_parts(p,q,recoil,0);
 }

@@ -1,6 +1,6 @@
 # PS3 | 0.36
 
-Use os dois ZIPs da 0.36 juntos para recompilar com --reuse. O banco tech.bin da 0.34 é incompatível com esta versão.
+Use os dois ZIPs da 0.36 juntos para recompilar com --reuse. O banco tech.bin da 0.35 é incompatível com esta versão.
 
 ## Compilação
 
@@ -92,3 +92,13 @@ Com os recursos extraídos no diretório atual, execute os testes na raiz do fon
     python3 -B ps3/report_guard.py tech36.tsv livre.tsv guarda.tsv > CONEXOES.md
 
 O ZIP inclui tech36.tsv, tests36.tsv e guards36.tsv. Use os últimos dois no lugar de livre.tsv e guarda.tsv para reproduzir a tabela sem repetir as lutas. O segundo argumento opcional de check_direct.sh é a pasta original do PC com chars e stages. O teste das pastas percorre os arquivos locais sem enviar dados.
+
+### Movimento e golpes da 0.36
+
+Com os dois ZIPs extraídos na mesma pasta, execute os comandos a partir da raiz.
+
+    bash ps3/check_routes.sh release/USRDIR
+    bash ps3/check_routes.sh release/USRDIR buttons > buttons.tsv
+    python3 -B ps3/report_buttons.py slots buttons.tsv > BOTOES.md
+
+check_routes.sh requer GCC, zlib e stdbuf. O teste das variantes usa as cinco entradas extras do banco. A tabela de botões usa as 134 entradas da base. A conversão integral requer o arquivo original. Para recompilar com os dados fornecidos, use --reuse. Os arquivos tech.bin, cancel.bin e poses.bin são específicos desta versão.

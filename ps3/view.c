@@ -763,18 +763,20 @@ static void draw_helper(Actor *p) {
     SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,-1};
     paint_effect(&r,p->artPixels,-p->dir,x,y,scale);
 }
-static void technique_paint(Actor *p) {
+static void technique_paint(Actor *p,int detached) {
     const Book *b=&p->book;
-    const Technique *m=b->list+b->current-1;
+    const Technique *m=detached?NULL:b->list+b->current-1;
     int body=0;
-    for(int j=0;j<m->count;j++) {
+    if(!detached) for(int j=0;j<m->count;j++) {
         const Part *a=m->part+j;
         if(!a->kind && a->start<=b->tick) body=j;
     }
-    for(int j=0;j<m->count;j++) {
-        const Part *a=m->part+j;
-        int t=b->tick-a->start;
-        if(((a->kind&16) && b->counts[j]) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
+    for(int j=0;j<(detached?16:m->count);j++) {
+        const struct FreeShot *free=detached?b->freeShot+j:NULL;
+        if(free && !free->move) continue;
+        const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
+        int t=free?free->age:b->tick-a->start;
+        if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,t,&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
@@ -784,7 +786,9 @@ static void technique_paint(Actor *p) {
         int dx=tech_x(b,a,j,t);
         int origin=p->x,base=p->y;
         if(a->kind&4) {origin=b->origin[j][0];dx-=origin;base=0;}
-        int dir=(a->kind&8)?-p->dir:p->dir;
+        int dir=free?free->dir:p->dir;
+        if(free) {origin=free_x(free,a);dx=0;base=free_y(free)-tech_y(b,a,j,t);}
+        if(a->kind&8) dir=-dir;
         int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
         int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
@@ -804,7 +808,8 @@ static void technique_paint(Actor *p) {
     }
 }
 static void fighter_layer(Actor *p,int aura) {
-    if(p->book.current) {technique_paint(p);return;}
+    technique_paint(p,1);
+    if(p->book.current) {technique_paint(p,0);return;}
     if(staging(p)) return;
     if(p->charging && p->state==IDLE && p->artCount[9]) {
         SparkFrame ring={0,160,24,0,0,2,220};
@@ -815,7 +820,7 @@ static void fighter_layer(Actor *p,int aura) {
         }
     }
     Frame *pose=stance(p);
-    if(pose && !(aura && p->fighter==1 && p->state==WALK)) {
+    if(pose && !(aura && p->fighter==1 && p->pose==STEP+1)) {
         draw_frame(p,p->x,p->y,p->dir,pose,p->poses.pixels);
         return;
     }

@@ -1,8 +1,8 @@
-# 0.35 | Carregamento, luta e testes
+# 0.36 | Carregamento, luta e testes
 
 ## Pastas diretas no PS3
 
-Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00035/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
+Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00036/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
 
 menu.c varre até quatro subdiretórios, ordena primeiro os extras preparados e depois os DEF por caminho. def.h resolve as referências locais. raw_actor.h e sff.h decodificam um subconjunto de CMD, CNS, AIR, SND e SFF na entrada da luta. raw_stage.h compõe o mapa selecionado. MP3 usa dr_mp3. A validação em máquina local não garante que todo arquivo caiba no console.
 
@@ -14,7 +14,7 @@ O jogo instalado inclui 134 lutadores na primeira página, dois na segunda e 29 
 
 1. Organize os acréscimos em `extras/chars/Nome/Nome.def` com os arquivos do personagem na mesma pasta ou subpastas. Coloque mapas em `extras/stages`, com o SFF ao lado do DEF. Coloque músicas referenciadas por sound/ em `extras/sound`. Se disponível, inclua `extras/data/common.snd`.
 2. Na pasta do código execute `python3 -B ps3/mods.py extras release/USRDIR`. Uma chamada aceita vários personagens, inclusive lotes de 27. Verifique os erros impressos. O programa continua com os demais arquivos após uma falha.
-3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00035/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
+3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00036/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
 4. Use caminhos relativos distintos entre lotes. O identificador é derivado do caminho do DEF. Uma segunda execução pula destinos existentes. Para atualizar, gere numa saída nova e substitua só a pasta convertida correspondente após guardar a anterior.
 
 ## Ponte e limites
@@ -38,7 +38,7 @@ Os arquivos estão em [ps3 no GitHub](https://github.com/hunter007891-cpu/Naruto
 
 | Etapa | Código | Contrato |
 |---|---|---|
-| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00035/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
+| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00036/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
 | Catálogo | catalog.h, menu.c | scan_catalog no início. pages, page_size e fighter_at validam a seleção. map_count tem contagem independente. |
 | Entrada | main.c, menu.c | ioPad lê os dois controles. move_menu recebe toques. timed_fight recebe toques, botões mantidos e microssegundos. |
 | Regras | controllers.py, controller.h, contact_rules.py | Compilação no PC de condições reconhecidas. Execução por ator e por tick sem interpretar texto no combate. |
@@ -71,7 +71,7 @@ A troca de cenário reutiliza o mesmo espaço de memória. O menu lê cabeçalho
 - [ ] Provocar KO no ar e no canto, Time Over com e sem empate e Double KO. Conferir contador final, chão, pose, placar e ausência de projéteis no próximo round.
 - [ ] Pausar com cada controle, continuar, sair e voltar à seleção. Repetir 20 partidas medindo memória, áudio e tempo de quadro. Encerrar pelo menu principal e confirmar o retorno ao XMB.
 
-## Conexões e efeitos da 0.35
+## Conexões e efeitos da 0.36
 
 cancels.py lê os arquivos indicados no DEF. Combina os comandos do CMD que consultam NumHelper(700) com os gatilhos de criação desse auxiliar no CNS. Também aceita alternativas diretas de tempo e contato. cancel.bin contém 640 bytes por lutador, com até 64 registros de estado, evento, intervalo e máscara de comandos. Apenas a fatia do personagem é lida. Os estados referenciados podem estar ausentes do banco executável.
 
@@ -81,9 +81,19 @@ techniques.py lê a ordem dos quadros AIR e anota o campo de espelhamento com os
 
 ### Tempo e caixas de colisão
 
-A 0.35 altera o formato de tech.bin. Use o conversor e o executável da mesma versão. O utilitário histórico air_blend.py fica fora do processo de compilação. A extração das técnicas já grava o modo de composição.
+A 0.36 altera o formato de tech.bin. Use o conversor e o executável da mesma versão. O utilitário histórico air_blend.py fica fora do processo de compilação. A extração das técnicas já grava o modo de composição.
 
 - techniques.py percorre as fontes do DEF e conserva a primeira definição de cada estado. Para perfis gigantes, também procura os comandos humanos nos arquivos de IA. A análise cobre condições específicas de forma.
 - tech_timing.py trata um subconjunto dos gatilhos de tempo, inclusive repetição limitada de auxiliares e alterações temporizadas de velocidade. Os dados compilados distinguem pausa do atacante, reação do alvo e SuperPause com movetime.
 - tech_runtime.h e fight.c coordenam a pausa e as caixas do quadro atual. O deslocamento aplicado às caixas também entra no desenho em view.c. O ciclo de combate usa buffers de capacidade fixa. A conversão pode reduzir os sprites das técnicas para caber no limite individual.
 - test_pause.c testa o congelamento, a reação e o relógio. test_chains.c simula um alvo passivo ou que tenta defender depois do primeiro golpe. report_guard.py cruza os dois sentidos de ataque.
+
+## Movimento, variantes e combos da 0.36
+
+movement.py empacota as ações AIR 10, 11, 12, 40, 41, 42, 43, 44, 47, 100, 500, 501, 20 e a pose neutra das variantes. poses.bin contém offsets e comprimentos por perfil. Cada lado tem uma área de 1,5 MB para pixels e até 32 quadros por ação. Os frames usam a resolução nativa recortada, com eixo e Clsn2 do AIR. O decodificador verifica comprimentos, dimensões e índices. As pastas extras usam o leitor C de AIR e SFF para montar a mesma estrutura com um subconjunto de ações. O agachamento é uma pose de repouso combinada com a leitura de ↓. Ainda faltam algumas regras de guarda baixa e restrições de StateType.
+
+main.c restringe repetição automática de setas aos menus. fight.c usa a passagem por neutro entre os toques, uma janela de 12 ciclos e uma corrida de até 10 ciclos enquanto a direção continua pressionada. O dash aéreo usa a animação de corrida enquanto o salto conserva a gravidade. A pose de carga começa do zero e repete o trecho indicado por LoopStart, com saída AIR 501 onde disponível. O alvo usa a pose que está sendo desenhada. Sem caixas na pose suplementar, o jogo mantém as caixas do estado básico.
+
+normal_routes.py registra estado de origem e destino, botão, contato exigido, tempo mínimo e auxiliar. branches.h consulta essas regras no instante do cancelamento. O banco inclui até 12 continuações extras por perfil. Os índices 134 a 138 de tech.bin são internos ao banco, independentes das páginas da seleção. Uma troca de forma recarrega a parte correspondente de tech.bin, cancel.bin e poses.bin sem trocar o índice de seleção, a vida ou a posição. A leitura é síncrona e pode produzir uma pausa. O mecanismo cobre apenas as formas descritas em form_rules.py.
+
+Partes com Turn inicial invertem velocidade, imagem e colisão. Helpers com postype P2 capturam a posição do adversário ao nascer. Até 16 auxiliares ofensivos com deslocamento horizontal podem continuar a trajetória depois que o corpo termina a técnica ou recebe um golpe. A posição e a direção ficam separadas das do dono. O limite de duração vem dos dados compilados. A troca de personagem e o fim de round limpam a lista.

@@ -19,3 +19,5 @@ gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -DROOT="\"$tmp/\"" ps3/m
 "$tmp/catalog"
 gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_movement.c -lz -o "$tmp/movement"
 "$tmp/movement"
+gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_flight.c -lz -o "$tmp/flight"
+"$tmp/flight"

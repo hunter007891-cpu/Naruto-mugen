@@ -57,6 +57,7 @@ static void reset(int dir,int gap) {
         Actor *a=game.p+i;
         memset(&a->fxAge,0,offsetof(Actor,first)-offsetof(Actor,fxAge));
         a->warpLock=0;
+        memset(a->book.freeShot,0,sizeof a->book.freeShot);
         a->shot=(Flight){0};
         a->dir=i?-dir:dir;
         a->hp=a->trail=10000;a->power=9000;

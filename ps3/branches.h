@@ -50,13 +50,14 @@ static int branch_attack(Actor *p,int button,int technique) {
                     b->contactState==state?(b->contactType==2?1:b->contactType==3?2:0):0;
         if(!(contact&r[7])) continue;
         for(int j=0;j<13;j++) if(p->motion.attack[j]==target) {
-            if(!technique) return 0; // precompiled slot handles ordinary contacts
+            if(!technique && contact_target(p,k,button)>=0) return 0;
             int old=b->current;
             b->current=0;
             if(strike(p,j)) {b->prior=state;return 1;}
             b->current=old;
             return 0;
         }
+        if(p->y || p->vy) continue; // no suspended fighter during a grounded branch
         for(int j=0;j<b->count;j++) if(b->list[j].key>=12 && b->list[j].id==target)
             return start_tech(p,b->list[j].key,p->dir)>0;
     }
