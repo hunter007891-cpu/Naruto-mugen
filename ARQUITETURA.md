@@ -1,0 +1,89 @@
+# 0.35 | Carregamento, luta e testes
+
+## Pastas diretas no PS3
+
+Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00035/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
+
+menu.c varre até quatro subdiretórios, ordena primeiro os extras preparados e depois os DEF por caminho. def.h resolve as referências locais. raw_actor.h e sff.h decodificam um subconjunto de CMD, CNS, AIR, SND e SFF na entrada da luta. raw_stage.h compõe o mapa selecionado. MP3 usa dr_mp3. A validação em máquina local não garante que todo arquivo caiba no console.
+
+A base recebe também tech.bin. techniques.py segue mudanças de estado e partes de Helper e Explod e armazena até nove técnicas por lutador. tech_runtime.h lê apenas o perfil selecionado, com até 9 milhões de bytes por lado. A janela direcional usa 15 ciclos desde baixo e 5 desde a direção final. Os botões devem estar juntos quando um deles for pressionado. O atalho tem prioridade sobre os comandos antigos. As pastas novas não recebem esse banco automaticamente. A conversão é opcional para o subconjunto direto.
+
+## Conversão opcional no PC
+
+O jogo instalado inclui 134 lutadores na primeira página, dois na segunda e 29 arenas. Para jogar com a base, basta instalar o PKG. Para converter extras no computador, extraia Fonte e Recursos juntos. Use Python 3.11 com Pillow, NumPy, FFmpeg e GCC. Use apenas arquivos de origem confiável.
+
+1. Organize os acréscimos em `extras/chars/Nome/Nome.def` com os arquivos do personagem na mesma pasta ou subpastas. Coloque mapas em `extras/stages`, com o SFF ao lado do DEF. Coloque músicas referenciadas por sound/ em `extras/sound`. Se disponível, inclua `extras/data/common.snd`.
+2. Na pasta do código execute `python3 -B ps3/mods.py extras release/USRDIR`. Uma chamada aceita vários personagens, inclusive lotes de 27. Verifique os erros impressos. O programa continua com os demais arquivos após uma falha.
+3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00035/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
+4. Use caminhos relativos distintos entre lotes. O identificador é derivado do caminho do DEF. Uma segunda execução pula destinos existentes. Para atualizar, gere numa saída nova e substitua só a pasta convertida correspondente após guardar a anterior.
+
+## Ponte e limites
+
+- O instalador inclui a base pré-convertida. Ao receber a árvore original completa, o conversor consulta selectHD.def existente via src/roster.c para reconhecer os 134 diretórios e os 29 mapas embutidos. Não edita esse arquivo. Em lotes avulsos procura DEF recursivamente. Cada DEF de lutador fora dos diretórios da base é uma entrada. Arquivos com referências quebradas podem falhar.
+- mods.py lê os arquivos declarados no DEF em uma pasta temporária própria. Resolve diferenças de maiúsculas e rejeita travessia de diretórios e links simbólicos entre lutadores. Os originais ficam intactos. A pasta pronta recebe info.bin com assinatura CHR1 ou MAP1 e nome. O PS3 verifica também a versão de m.bin e indexa esses cabeçalhos durante o início. A leitura direta de DEF usa outro caminho, descrito acima.
+- menu.c e catalog.h reservam a célula 134, contando do zero, para sorteio. Em combate o identificador interno 134 já pertence à forma do Tobi. O primeiro extra usa 135 internamente, na primeira célula da página 2. Páginas comportam 134 lutadores. Até 4096 extras cabem no índice. A ordenação usa a chave da pasta. Casas vazias não confirmam. Cada lado guarda sua página.
+- fight.c abre os bancos do lutador escolhido. Cada Actor tem seus próprios quadros, caixas, estado de movimento, projétil e clipes. Os arquivos AIR, SFF, CNS, CMD e SND alimentam conversores estáticos. O formato atual limita a 13 registros de golpe, 36 quadros por ação comum, 24 na entrada, 16 caixas por tipo, áudio de evento de até 1,5 s e clipes curtos de golpe. A entrada considera a duração dos quadros e da voz importada. O código legado ainda aplica regras por personagem e substituições de estados. Não existe uma máquina virtual completa de triggers, variáveis, helpers, paletas, cancels ou transformações. Um recurso disponível no original pode ficar ausente na luta.
+- camera_assets.py gera o panorama e os limites. Para o fundo composto, stage_motion.py amostra os instantes 0, 6, 12, 18 e 24 e guarda diferenças de luminosidade. Isso aproxima movimento e perde parte da animação, cor, temporização e paralaxe. O teto é 48 mapas, incluindo 19 extras. O menu avisa o excedente e mantém as primeiras chaves ordenadas.
+- view.c reutiliza um panorama e um conjunto de diferenças por vez. sound.c fecha o fluxo anterior na troca de música. Na saída, main.c limpa a partida e a imagem de combate. Os buffers estáticos continuam reservados. Há atlas e efeitos comuns residentes. Não foi medido consumo máximo no hardware.
+
+## Fluxo
+
+Menu → modo e regras → seleção por lado e página → cenário → VS e carregamento → entradas → round → luta → resultado. Start abre Continuar ou Sair. Sair volta ao menu do jogo. A opção de encerrar o jogo fica no menu principal.
+
+O padrão é melhor de três. O tempo usa 60 passos por segundo na velocidade padrão. A pausa suspende a simulação. O encerramento interrompe projéteis e invocações, mantém o contador final e registra KO, Double KO ou Time Over. Vidas iguais exibem Draw e repetem o round sem ponto. A queda por KO usa impulso horizontal e vertical, gravidade e fixação no chão até o último quadro disponível. Também ocorre nos KOs intermediários. É uma aproximação física. O placar sobrevive ao recarregamento. Na vitória decisiva, a tela usa retratos e frases disponíveis na base. Para extras há identificação por nome. X ou Start após a transição retorna ao menu, com retorno automático após a espera.
+
+## Integração C com PSL1GHT
+
+Os arquivos estão em [ps3 no GitHub](https://github.com/hunter007891-cpu/Naruto-mugen/tree/revisao-cns/ps3) e no ZIP de fontes. O executável usa o mesmo núcleo C que os testes nativos.
+
+| Etapa | Código | Contrato |
+|---|---|---|
+| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00035/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
+| Catálogo | catalog.h, menu.c | scan_catalog no início. pages, page_size e fighter_at validam a seleção. map_count tem contagem independente. |
+| Entrada | main.c, menu.c | ioPad lê os dois controles. move_menu recebe toques. timed_fight recebe toques, botões mantidos e microssegundos. |
+| Regras | controllers.py, controller.h, contact_rules.py | Compilação no PC de condições reconhecidas. Execução por ator e por tick sem interpretar texto no combate. |
+| Luta | fight.c, fight.h | begin_fight carrega dados. timed_fight mantém relógio fixo e limita recuperação a quatro ticks após atraso. update movimenta, verifica contato, guarda e dano. round_end resolve a queda e o placar. |
+| Saída de vídeo | camera.h, foreground.h, view.c, main.c | follow_fighters e backdrop calculam o quadro. render compõe em 1280×720. present usa transferência e escala linear no RSX com buffers alternados. |
+| Áudio | sound.c | sound_update troca o fluxo Vorbis, consome eventos por lado e mistura clipes no porto de áudio. sound_end encerra o dispositivo. |
+| Saída da partida | main.c, view.c | Ao deixar FIGHT, release_battle invalida páginas, retratos e câmera e limpa imagens. O programa zera Fight e o relógio, troca a música e reinicia os cursores de áudio. |
+
+### Do CMD ao contato
+
+1. O conversor localiza os ChangeState dos estados negativos e dos ataques representáveis em cada pasta. Separa grupos de trigger e descarta os que não sabe ler. O arquivo controllers.bin contém até 128 regras de 16 bytes por perfil. O destino é um índice local com estado CNS identificado em m.bin. Não há tabela global de comandos por nome do golpe.
+2. Cada lado lê 2 KiB de regras para o próprio Actor. O controle humano considera A, B e C, chão ou ar e as condições que o conversor reconheceu. A CPU também consulta distância, tempo, chance e altura quando disponíveis. O estado 300 do lado 1 não referencia os sprites do lado 2. O código não implementa todas as variáveis do MUGEN.
+3. Exemplo reproduzível no Naruto Kid em repouso com controles padrão. X, Quadrado e Triângulo iniciam 200, 300 e 400. No ar os três iniciam 600. Após 200, o segundo toque de X pode abrir 210 por contato e o próximo 220 por acerto. O teste confere os destinos iniciais e a simulação mede os contatos separadamente.
+4. A ponte distingue MoveHit de MoveContact nas ligações suportadas e respeita limites de tempo compilados. Ao trocar de ação, action redefine o índice de animação, velocidade horizontal e fila de comandos. Dano e KO cancelam a conjuração e a decisão pendente da CPU. A velocidade vertical de uma trajetória legítima pode continuar.
+5. O início do round aguarda o maior tempo entre animação e áudio importados e reserva 76 ticks para o aviso. A voz do segundo lado começa mais tarde. A preservação depende do que coube no banco convertido. As regras antigas de escolha de golpes, de IA e de formas ainda são usadas em casos sem cobertura. Há condições tratadas apenas na forma inicial, como var(2) igual a zero. Isso impede garantir que um especial pertence à forma certa em todos os casos.
+
+### Cenários e memória
+
+O conversor stage_layers.py separa um conjunto consecutivo de camadas finais com layerno igual a 1. As partes compatíveis levam ação, duração, LoopStart, posição, delta, velocidade, seno, repetição e transparência para o bloco BG11 ao fim do fluxo comprimido. O painel de fundo é gerado sem essas camadas para evitar duplicação. O leitor valida índices, tamanhos e limites antes de desenhar. O primeiro plano é composto após os lutadores e antes do HUD, com no máximo oito camadas, 64 quadros por camada e um atlas de 2 MiB. As imagens são reduzidas. O algoritmo não interpreta todos os BGCtrl, efeitos de escala e interpolação. As demais camadas mantêm o panorama com as cinco amostras.
+
+A câmera acompanha o centro entre as extremidades dos corpos e considera altura, piso e limites do panorama. Se a distância superar o enquadramento calculado com o zoom mínimo, keep_in_frame aproxima em até 12 unidades por tick quem está ocioso no chão. Não aplica essa correção a saltos, ataques ou queda. O port ainda amplia horizontalmente alguns limites em relação ao DEF original.
+
+A troca de cenário reutiliza o mesmo espaço de memória. O menu lê cabeçalhos e arte de seleção, sem descomprimir o elenco inteiro. Há memória estática para dois atores, cenário, HUD e efeitos compartilhados. Não há descarte dessas reservas para o sistema a cada luta. A saída final fecha áudio, vídeo e controles e libera o buffer mapeado. O trabalho de composição é majoritariamente na PPU. A versão não distribui a simulação para SPUs.
+
+## Testes para repetir no Super Slim
+
+- [ ] Selecionar o nº 134, trocar com R1, escolher 135 e 136, desfazer e confirmar de novo. Repetir com 27 pastas e testar a página 3 após completar a segunda.
+- [ ] Comparar com o PC a voz e o último quadro da entrada. Testar o mesmo lutador nos dois lados, os comandos do Naruto Kid, a defesa e os especiais de cada forma.
+- [ ] Alternar Training Field, neve e um DEF modificado. Conferir paralaxe, limites, música e o aviso ao adicionar o 49º mapa.
+- [ ] Provocar KO no ar e no canto, Time Over com e sem empate e Double KO. Conferir contador final, chão, pose, placar e ausência de projéteis no próximo round.
+- [ ] Pausar com cada controle, continuar, sair e voltar à seleção. Repetir 20 partidas medindo memória, áudio e tempo de quadro. Encerrar pelo menu principal e confirmar o retorno ao XMB.
+
+## Conexões e efeitos da 0.35
+
+cancels.py lê os arquivos indicados no DEF. Combina os comandos do CMD que consultam NumHelper(700) com os gatilhos de criação desse auxiliar no CNS. Também aceita alternativas diretas de tempo e contato. cancel.bin contém 640 bytes por lutador, com até 64 registros de estado, evento, intervalo e máscara de comandos. Apenas a fatia do personagem é lida. Os estados referenciados podem estar ausentes do banco executável.
+
+tech_runtime.h mantém o último contato do estado separado do consumo da caixa de ataque. Durante a pausa de impacto, guarda uma entrada autorizada até a simulação continuar. Revalida estado, chão e chakra antes da troca e apaga o contato ao mudar de estado. A janela é uma aproximação. A duração e a destruição de um Helper 700 real, condições de outros auxiliares, variações de forma, múltiplos parceiros e comandos aéreos não são simuladas integralmente.
+
+techniques.py lê a ordem dos quadros AIR e anota o campo de espelhamento com os modos A, A1, S e dois equivalentes AS. view.c separa o bit de espelhamento e aplica soma saturada, soma com fundo atenuado ou subtração. A imagem original do lutador permanece intacta.
+
+### Tempo e caixas de colisão
+
+A 0.35 altera o formato de tech.bin. Use o conversor e o executável da mesma versão. O utilitário histórico air_blend.py fica fora do processo de compilação. A extração das técnicas já grava o modo de composição.
+
+- techniques.py percorre as fontes do DEF e conserva a primeira definição de cada estado. Para perfis gigantes, também procura os comandos humanos nos arquivos de IA. A análise cobre condições específicas de forma.
+- tech_timing.py trata um subconjunto dos gatilhos de tempo, inclusive repetição limitada de auxiliares e alterações temporizadas de velocidade. Os dados compilados distinguem pausa do atacante, reação do alvo e SuperPause com movetime.
+- tech_runtime.h e fight.c coordenam a pausa e as caixas do quadro atual. O deslocamento aplicado às caixas também entra no desenho em view.c. O ciclo de combate usa buffers de capacidade fixa. A conversão pode reduzir os sprites das técnicas para caber no limite individual.
+- test_pause.c testa o congelamento, a reação e o relógio. test_chains.c simula um alvo passivo ou que tenta defender depois do primeiro golpe. report_guard.py cruza os dois sentidos de ataque.
