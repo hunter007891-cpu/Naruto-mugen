@@ -24,7 +24,7 @@ int main(int argc,char **argv) {
             int side=((key>=4 && key<=6)?-d:d)>0?RIGHT:LEFT;
             for(int gap=100;gap<=380 && !continuous;gap+=40) {
                 reset(d,gap);
-                b->current=b->previous=0;
+                b->pauseLeft=b->current=b->previous=0; b->seed=id+1;
                 memset(b->input,0,sizeof b->input);
                 int seq=0,broken=0;
                 for(int t=0;t<200;t++) {

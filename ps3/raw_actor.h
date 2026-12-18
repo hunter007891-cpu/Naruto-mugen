@@ -277,13 +277,23 @@ static int portrait_from_sff(int side,uint32_t *dst,int w,int h,int hud) {
     int iw,ih;
     if(!decode_sprite(sprite_id(9000,w<=43?0:1),&iw,&ih) &&
        !decode_sprite(sprite_id(9000,0),&iw,&ih) && !decode_sprite(sprite_id(0,0),&iw,&ih)) return 0;
-    if(bigIndexed) return 0;
     memset(dst,0,w*h*4);
+    // The PC screenpack uses one indexed atlas for both panels. Sample it
+    // through the SFF palette, without allocating a multi-megabyte RGBA copy.
+    int id=sprite_id(9000,1);
+    if(!hud && w>43 && id>=0 && iw>=2*w && ih>=h) {
+        int ox=sprites.rec[id].x+(side?-w+1:-1),oy=sprites.rec[id].y;
+        if(ox>=0 && ox+w<=iw && oy>=0 && oy+h<=ih) {
+            for(int y=0;y<h;y++) for(int x=0;x<w;x++)
+                dst[y*w+x]=stage_pixel((oy+y)*iw+ox+x);
+            return 1;
+        }
+    }
     int rw=w,rh=ih*w/iw;
     if(rh>h) {rw=iw*h/ih;rh=h;}
     for(int y=0;y<rh;y++) for(int x=0;x<rw;x++) {
-        unsigned c=rgba[(y*ih/rh)*iw+(side?rw-1-x:x)*iw/rw];
-        dst[(y+(h-rh)/2)*w+x+(w-rw)/2]=hud?c:c>>8;
+        unsigned c=stage_pixel((y*ih/rh)*iw+(side?rw-1-x:x)*iw/rw);
+        dst[(y+(h-rh)/2)*w+x+(w-rw)/2]=(hud || w>43)?c:c>>8;
     }
     return 1;
 }

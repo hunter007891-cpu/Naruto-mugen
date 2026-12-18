@@ -173,7 +173,7 @@ static void action(Actor *p,int state) {
         p->subX=0;
     }
     if(state==HURT || state==KO) {
-        p->book.current=0;
+        p->book.pauseLeft=p->book.current=0;
         memset(p->book.input,0,sizeof p->book.input);
         p->shot.casting=0;
         p->hold=p->tactic=0;
@@ -203,6 +203,7 @@ static int enter(Menu *m,int i,int slot) {
     p->introSamples=p->recipe[0]=p->recipe[1]=0;
     memset(&p->book,0,offsetof(Book,bytes));
     if(selected>=0 && selected<134) {
+        p->book.seed=m->seed^(0x9e3779b9u*(1+selected+i));
         FILE *bank=fopen(ROOT "tech.bin","rb");
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
@@ -519,7 +520,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
     Flight *s=&p->shot;
     CastData *a=&p->cast;
     if(!s->active || s->wait) return 0;
-    Frame *target=q->frames+q->index;
+    HurtPose temp,*target=target_frame(q,&temp);
     for(int i=0;i<a->n;i++) {
         int *box=a->box[i],x=s->x/1000,y=s->y/1000;
         int l=x+(s->dir>0?box[0]:-box[2]),r=x+(s->dir>0?box[2]:-box[0]);
@@ -567,7 +568,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
 
     }
     if(p->spent) return 0;
-    Frame *a=p->frames+p->index,*b=q->frames+q->index;
+    Frame *a=p->frames+p->index;
+    HurtPose temp,*b=target_frame(q,&temp);
     for(int i=0;i<a->na;i++) {
         Rect r=world(p,a->attack[i]);
         if(p->fighter==119 && k==3) {
@@ -757,7 +759,10 @@ static int update(Menu *m,int *key,int *held) {
         game.delay--;
         return -1;
     }
-    for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
+    // Snapshot before either player advances. Equal priority pauses tick together.
+    int paused[2]={game.p[0].book.pauseLeft,game.p[1].book.pauseLeft};
+    int super=paused[0] || paused[1];
+    if(!super) for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
         if(a->fxAge && ++a->fxAge>120) a->fxAge=0;
@@ -777,7 +782,7 @@ static int update(Menu *m,int *key,int *held) {
             }
         }
         game.hitstop--;
-        if(game.time && !--game.time) game.over=1;
+        if(!super && game.time && !--game.time) game.over=1;
         return -1;
     }
     Actor *p=game.p;
@@ -786,6 +791,13 @@ static int update(Menu *m,int *key,int *held) {
         if(m->mode==TRAINING) {
             if(m->infinitePower) p[i].power=9000;
             if(m->regen && !p[1-i].comboTicks && p[i].state==IDLE) p[i].hp=game.life;
+        }
+        if(super) {
+            Book *b=&p[i].book;
+            if(!paused[i]) continue;
+            Technique *mover=tech_current(b);
+            b->pauseLeft--;
+            if(!mover || mover->superTime-paused[i]>=mover->moveTime) continue;
         }
         fly(p+i);
         if(p[i].freeze) {
@@ -841,13 +853,15 @@ static int update(Menu *m,int *key,int *held) {
     if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
         if(!p[i].book.current && p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
     int damage[2],recoil[2]={0};
-    damage[0]=contact(p+1,p,recoil);
-    damage[1]=contact(p,p+1,recoil+1);
-    for(int i=0;i<2;i++) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
-    int timeup=game.time && !--game.time;
+    for(int i=0;i<2;i++) {
+        int enabled=!super || paused[1-i];
+        damage[i]=enabled?contact(p+1-i,p+i,recoil+i):0;
+        if(enabled) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
+    }
+    int timeup=!super && game.time && !--game.time;
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
-        if(a->guardTime && !--a->guardTime) a->guards=0;
+        if(!super && a->guardTime && !--a->guardTime) a->guards=0;
         if(damage[i] || recoil[i]) {
             a->hp-=damage[i];a->flash=8;
 
@@ -880,7 +894,7 @@ static void round_end(void) {
         game.hitstop=game.shake=game.delay=0;
         for(int i=0;i<2;i++) {
             Actor *a=p+i;
-            a->book.current=0;
+            a->book.pauseLeft=a->book.current=0;
             a->shot=(Flight){0};
             a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {

@@ -9,23 +9,59 @@ static int read_words(const U8 **stream,const U8 *end,void *out,int n) {
     }
     *stream=p;return 1;
 }
-int tech_frame(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes) {
+static int tech_geometry(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes,int *hurt) {
     if(part->offset<0 || part->offset>=b->size || tick<0) return 0;
     const U8 *p=b->bytes+part->offset,*end=b->bytes+b->size;
     for(int j=0;j<part->count;j++) {
-        if(!read_words(&p,end,frame,9) || frame->time<1 || frame->time>600 ||
-           frame->n<0 || frame->n>16 || frame->off<0 || frame->off>=b->size ||
+        if(!read_words(&p,end,frame,10) || frame->time<1 || frame->time>600 ||
+           frame->nh<0 || frame->nh>64 || frame->n<0 || frame->n>16 || frame->off<0 || frame->off>=b->size ||
            frame->w<=0 || frame->h<=0 || frame->w>4096 || frame->h>4096 ||
            frame->ratio<1 || frame->ratio>64000 || frame->x < -65536 || frame->x>65536 ||
            frame->y < -65536 || frame->y>65536 || frame->w*frame->h>(b->size-frame->off)/4 ||
-           end-p<16*frame->n) return 0;
+           end-p<16*(frame->n+frame->nh)) return 0;
         if(tick<frame->time || j+1==part->count) {
+            frame->element=j;
+            if(hurt) {
+                const U8 *h=p+frame->n*16;
+                if(!read_words(&h,end,hurt,frame->nh*4)) return 0;
+            }
             if(boxes && !read_words(&p,end,boxes,frame->n*4)) return 0;
             return 1;
         }
-        tick-=frame->time;p+=frame->n*16;
+        tick-=frame->time;p+=(frame->n+frame->nh)*16;
     }
     return 0;
+}
+int tech_frame(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes) {
+    return tech_geometry(b,part,tick,frame,boxes,NULL);
+}
+// Do not leave the idle hurtbox active during an authored special.
+typedef struct {int nh;Rect hurt[64];} HurtPose;
+static HurtPose *target_frame(Actor *p,HurtPose *temp) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    if(!m) {
+        Frame *f=p->frames+p->index;
+        temp->nh=(unsigned)f->nh<=16?f->nh:0;
+        memcpy(temp->hurt,f->hurt,sizeof(Rect)*temp->nh);
+        return temp;
+    }
+    temp->nh=0;
+    if(b->pauseLeft && m->invulnerable) return temp;
+    for(int j=m->count-1;j>=0;j--) {
+        Part *s=m->part+j;
+        int age=b->tick-s->start;
+        if(s->kind || age<0) continue;
+        int hurt[256]; ArtFrame f;
+        if(!tech_geometry(b,s,age,&f,NULL,hurt)) break;
+        temp->nh=f.nh;
+        for(int k=0;k<f.nh;k++) {
+            int *r=hurt+4*k;
+            temp->hurt[k]=(Rect){r[0],r[1],r[2],r[3]};
+        }
+        break;
+    }
+    return temp;
 }
 static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     int count;
@@ -33,17 +69,21 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
        !read_words(&p,end,&b->size,1) || b->size<0 || b->size>TECH_BYTES) return 0;
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
-        if(!read_words(&p,end,m,5) || m->count<1 || m->count>20 || m->sounds<0 ||
+        if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
            m->sounds>12 || m->key<1 || m->key>9 || m->cost<1 || m->cost>9000) return 0;
         m->duration=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
-            if(!read_words(&p,end,a,21) || a->count<1 || a->count>96 || a->start<0 || a->start>960 ||
+            if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
                a->duration<1 || a->duration>480 || a->kind<0 || a->kind>2 ||
                a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
-               a->vx < -400000 || a->vx>400000 || a->damage<0 || a->damage>999 ||
+               a->vy < -400000 || a->vy>400000 || a->rx < -1000 || a->rx>1000 ||
+               a->ry < -1000 || a->ry>1000 || a->rv < -100 || a->rv>100 ||
+               a->randomDamage<0 || a->randomDamage>1000 || a->targetPause<0 || a->targetPause>90 ||
+               a->period<0 || a->period>65535 || a->vx < -400000 || a->vx>400000 || a->damage<0 || a->damage>999 ||
                a->pause<0 || a->pause>90 || a->stun<0 || a->stun>90 ||
                a->push < -400000 || a->push>400000 || a->lift < -400000 || a->lift>400000) return 0;
+            for(int k=0;k<4;k++) if(a->velocity[k][1]<-400000 || a->velocity[k][1]>400000) return 0;
             if((!a->kind || a->attack) && a->start+a->duration>m->duration) m->duration=a->start+a->duration;
         }
         for(int j=0;j<m->sounds;j++) {
@@ -136,6 +176,12 @@ static void freeze_input(Actor *p,int edge,int held,int facing) {
     }
     if((p->spent || b->contactType) && !b->current) queue_button(p,edge);
 }
+static int tech_roll(Book *b,int range) {
+    if(!range) return 0;
+    b->seed=b->seed*1664525u+1013904223u;
+    int v=(int)((b->seed>>8)%1000)%abs(range);
+    return range<0?-v:v;
+}
 static int start_tech(Actor *p,int key,int dir) {
     Book *b=&p->book;
     for(int i=0;i<b->count;i++) {
@@ -145,6 +191,13 @@ static int start_tech(Actor *p,int key,int dir) {
            ((p->state>JUMP || b->current) && !cancel_allowed(p,key))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;b->current=i+1;b->tick=0;
+        b->pauseLeft=m->superTime;b->velocity=m->part[0].vx;
+        for(int j=0;j<m->count;j++) {
+            Part *a=m->part+j;
+            b->jitter[j][0]=tech_roll(b,a->rx);
+            b->jitter[j][1]=tech_roll(b,a->ry);
+            b->jitter[j][2]=tech_roll(b,a->rv);
+        }
         memset(b->hits,0,sizeof b->hits);memset(b->counts,0,sizeof b->counts);
         for(int j=0;j<12;j++) b->cursor[j]=1000000;
         tech_audio(b);
@@ -155,7 +208,7 @@ static int start_tech(Actor *p,int key,int dir) {
 static void advance_tech(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
-    if(++b->tick>=m->duration) {b->current=0;action(p,IDLE);return;}
+    if(++b->tick>=m->duration) {b->pauseLeft=b->current=0;action(p,IDLE);return;}
     tech_audio(b);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
@@ -170,34 +223,44 @@ static void advance_tech(Actor *p) {
                 continue;
             }
         }
-        p->subX+=p->dir*a->vx;p->x+=p->subX/1000;p->subX%=1000;
+        if(!t) b->velocity=a->vx;
+        for(int k=0;k<4;k++) {
+            int *v=a->velocity[k];
+            if(v[0]==t && (!v[2] || (b->contactType==2 && b->contactState==a->id))) b->velocity=v[1];
+        }
+        p->subX+=p->dir*b->velocity;p->x+=p->subX/1000;p->subX%=1000;
     }
 }
 static int tech_contact(Actor *p,Actor *q,int *recoil) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
-    Frame *target=q->frames+q->index;
+    HurtPose temp,*target=target_frame(q,&temp);
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         int age=b->tick-s->start;
         if(!s->attack || (s->limit>0 && b->counts[j]>=s->limit) || age<s->active || age<0 || age>=s->duration ||
-           (b->hits[j] && (!s->period || age+1-b->hits[j]<s->period))) continue;
+           (b->hits[j] && !s->hitmask && (!s->period || age+1-b->hits[j]<s->period))) continue;
         ArtFrame f;int hit[64];
         if(!tech_frame(b,s,age,&f,hit)) continue;
+        if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || b->hits[j]==f.element+1)) continue;
         for(int u=0;u<f.n;u++) for(int k=0;k<target->nh;k++) {
             int *r=hit+4*u;
             Rect box=world(p,(Rect){r[0],r[1],r[2],r[3]}),h=world(q,target->hurt[k]);
-            int dx=p->dir*(4*s->x+(s->kind?age*s->vx/1000:0)),dy=4*s->y;
+            int dx=p->dir*tech_x(b,s,j,age),dy=tech_y(b,s,j,age);
             if(box.l+dx>h.r || box.r+dx<h.l || box.t+dy>h.b || box.b+dy<h.t) continue;
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
-            b->hits[j]=age+1;b->counts[j]++;
-            if(s->pause>game.hitstop) game.hitstop=s->pause;
+            b->hits[j]=s->hitmask?f.element+1:age+1;b->counts[j]++;
+            int common=s->pause<s->targetPause?s->pause:s->targetPause;
+            if(common>game.hitstop) game.hitstop=common;
+            if(s->targetPause-common>q->freeze) q->freeze=s->targetPause-common;
+            if(s->pause-common>p->freeze) p->freeze=s->pause-common;
+            int damage=s->damage+tech_roll(b,s->randomDamage);
             *recoil=-p->dir*s->push;
-            if(q->state==GUARD) return chip(s->damage,s->chip);
+            if(q->state==GUARD) return chip(damage,s->chip);
             q->vy=s->lift;q->stun=s->stun;
             p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;
             p->comboTicks=100;
-            return s->damage;
+            return damage;
         }
     }
     return 0;

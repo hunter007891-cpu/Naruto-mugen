@@ -16,10 +16,14 @@ def field(s,k):
 def form_ok(s,form):
     return all(int(v)==int(k=='2' and form) for k,v in re.findall(r'var\s*\(\s*(2|5|59)\s*\)\s*=\s*(\d+)',s))
 
-def sources(folder):
+def definition(folder):
     files={p.name.lower():p for p in folder.iterdir() if p.is_file()}
     defs=[p for p in files.values() if p.suffix.lower()=='.def']
     d=read(files.get(folder.name.lower()+'.def',sorted(defs)[0]))
+    return files,d
+
+def sources(folder):
+    files,d=definition(folder)
     paths=[files[v.strip().strip('"')] for v in re.findall(r'(?m)^\s*st\d*\s*=([^\n]*)',d) if v.strip().strip('"') in files]
     return read(files[field(d,'cmd').strip('"')]),'\n'.join(read(p) for p in dict.fromkeys(paths))
 
@@ -40,7 +44,7 @@ def gate(terms,form):
 
 def compile_rules(folder,tech):
     cmd,cns=sources(folder)
-    form=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin')
+    form=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')
     helper=0
     rules=collections.defaultdict(int)
     for b in blocks(cmd):

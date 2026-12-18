@@ -11,7 +11,7 @@ passed=defaultdict(set)
 for row in rows.read_text().splitlines()[1:]:
     i,start,n,d,entered,hit,*_=map(int,row.split())
     if hit:passed[i,n,start].add(d)
-commands=['','↓↘→ X','↓↘→ □','↓↘→ △','↓↙← X','↓↙← □','↓↙← △','↓↘→ □+X','↓↘→ □+△','↓↘→ X+△']
+from report_keys import commands
 print('''# Conexões medidas na 0.34
 
 Com o adversário à direita, use uma das aberturas indicadas e faça o comando durante o impacto. Inverta as setas horizontais do outro lado. Cada linha exigiu que o golpe inicial tocasse o alvo e que a técnica seguinte também o atingisse nos dois sentidos em pelo menos uma distância. O teste usa um alvo sem defesa. Ele não verifica se o alvo teria tempo de escapar, nem compara os quadros com o executável de PC.

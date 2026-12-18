@@ -12,6 +12,8 @@ gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/fight.c ps3/test_fight.c 
 "$tmp/fight"
 gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_flow.c -lz -o "$tmp/flow"
 "$tmp/flow"
+gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_pause.c -lz -o "$tmp/pause"
+"$tmp/pause"
 mkdir -p "$tmp/mods/chars" "$tmp/mods/stages"
 gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -DROOT="\"$tmp/\"" ps3/menu.c ps3/test_catalog.c -o "$tmp/catalog"
 "$tmp/catalog"

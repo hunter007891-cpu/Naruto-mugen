@@ -1,24 +1,35 @@
 #pragma once
 #include <stdint.h>
-enum {TECH_BYTES=9000000};
+enum {TECH_BYTES=9000000, TECH_PARTS=128};
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
-    int damage,chip,pause,stun,push,lift,active,period,attack;
+    int damage,chip,pause,stun,push,lift,active,period;
+    int vy,rx,ry,rv,randomDamage,targetPause,hitmask,hidden,velocity[4][3],attack;
 } Part;
 typedef struct {
-    int id,key,cost,count,sounds;
-    Part part[20];
+    int id,key,cost,count,sounds,superTime,moveTime,invulnerable,darken,dim,fadeStart,fadeStep;
+    Part part[TECH_PARTS];
     int sound[12][3],duration;
 } Technique;
 typedef struct {
     Technique list[9];
-    int count,size,current,tick,hits[20],counts[20],cursor[12],input[10],ages[10],previous;
+    int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
-    int pending,contactState,contactType;
+    int pending,contactState,contactType,pauseLeft,velocity;
+    unsigned seed;
+    int jitter[TECH_PARTS][3];
     unsigned char bytes[TECH_BYTES];
 } Book;
-typedef struct {int off,w,h,x,y,ratio,flip,time,n;} ArtFrame;
+typedef struct {int off,w,h,x,y,ratio,flip,time,n,nh,element;} ArtFrame;
 static inline Technique *tech_current(Book *b) {
     return b->current?b->list+b->current-1:0;
 }
 int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
+
+// Collision and drawing use exactly the same per-instance helper coordinates.
+static inline int tech_x(const Book *b,const Part *a,int j,int age) {
+    return (a->x+b->jitter[j][0])*4+(a->kind?age*a->vx/1000:0);
+}
+static inline int tech_y(const Book *b,const Part *a,int j,int age) {
+    return (a->y+b->jitter[j][1])*4+(a->kind?age*(a->vy+b->jitter[j][2]*4000)/1000:0);
+}

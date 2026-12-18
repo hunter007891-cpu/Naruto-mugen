@@ -482,7 +482,9 @@ static void selection(const Menu *m) {
                 char path[128];face_file(path,slot,i);
                 portraits[i]=(source_def(0,slot)?raw_face(slot,i,&face[i][0][0],FW,FH):photo(path,&face[i][0][0],FW,FH))?slot:-1;
             }
-            if(portraits[i]==slot) for(int y=0;y<FH;y++)
+            if(portraits[i]==slot && source_def(0,slot))
+                layer(&face[i][0][0],i?906:0,54,FW,FH,0,FW);
+            else if(portraits[i]==slot) for(int y=0;y<FH;y++)
                 memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
         }
         if(!active && (slot<FIRST_MOD?0:1+(slot-FIRST_MOD)/134)!=page) continue;
@@ -772,16 +774,16 @@ static void technique_paint(Actor *p) {
     for(int j=0;j<m->count;j++) {
         const Part *a=m->part+j;
         int t=b->tick-a->start;
-        if(t<0 || (a->kind?t>=a->duration:j!=body)) continue;
+        if(a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,t,&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
         if(w<1 || h<1 || w>8192 || h>8192) continue;
-        int dx=a->x*4+(a->kind?t*a->vx/1000:0);
+        int dx=tech_x(b,a,j,t);
         int left=project(p->x+p->dir*dx)+p->dir*f.x*sx/1000-(p->dir<0?w:0);
-        int top=ground+((p->y+4*a->y)*zoom+f.y*sy)/1000;
+        int top=ground+((p->y+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
         int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
         for(int x=x0;x<x1;x++) {
@@ -893,7 +895,7 @@ static void victory(const Menu *m) {
             portraits[0]=-1;
             if(!(source_def(0,member)?raw_face(member,0,&face[0][0][0],FW,FH):photo(path,&face[0][0][0],FW,FH))) continue;
             for(int y=0;y<137;y++) for(int x=0;x<137;x++)
-                background[217+y][630+151*j+x]=face[0][70+y*2][36+x*2];
+                background[217+y][630+151*j+x]=face[0][70+y*2][36+x*2]>>(source_def(0,member)?8:0);
         }
         screen=out;
         cached=-1000-id;
@@ -940,11 +942,16 @@ static void battle(const Menu *m) {
             }
     }
     // Darken the stage during the opening frames of a paid super.
-    int shade=0;
+    int shade=0,dim=0;
     for(int side=0;side<2;side++) {
         Actor *a=game.p+side;
         Technique *tech=tech_current(&a->book);
-        if(tech && tech->cost>=2000 && a->book.tick<22) shade=110-abs(11-a->book.tick)*10;
+        if(tech && tech->darken && a->book.pauseLeft) shade=128;
+        if(tech && tech->dim && a->book.tick) {
+            int age=a->book.tick-tech->fadeStart+1;
+            int amount=tech->dim-(age>0?age*tech->fadeStep:0);
+            if(amount>dim) dim=amount;
+        }
         if(a->state==SUPER && a->motion.cost[1] && a->elapsed<22) {
             int amount=110-abs(11-a->elapsed)*10;
             if(amount>shade) shade=amount;
@@ -952,6 +959,15 @@ static void battle(const Menu *m) {
     }
     if(shade) for(int y=0;y<H;y++) for(int x=0;x<W;x++)
         screen[y][x]=blend(screen[y][x],0,shade);
+    if(dim) {
+        // BGPalFX add is a per-channel offset, not opacity.
+        unsigned table[256];
+        for(int i=0;i<256;i++) table[i]=i<dim?0:i-dim;
+        for(int y=0;y<H;y++) for(int x=0;x<W;x++) {
+            Pixel c=screen[y][x];
+            screen[y][x]=(table[(c>>16)&255]<<16)|(table[(c>>8)&255]<<8)|table[c&255];
+        }
+    }
     int priority[2]={0};
     for(int i=0;i<2;i++) {
         Actor *p=game.p+i;
@@ -1039,7 +1055,7 @@ void versus(Pixel *dst,const Menu *m,int t) {
             if(portraits[i]!=id) portraits[i]=(source_def(0,id)?raw_face(id,i,&face[i][0][0],FW,FH):photo(path,&face[i][0][0],FW,FH))?id:-1;
             if(portraits[i]<0) continue;
             for(int x=0;x<331;x++) for(int y=x/10;y<326-x/10;y++)
-                background[201+y][i?1168-x:111+x]=face[i][y+70][i?352-x:x+21];
+                background[201+y][i?1168-x:111+x]=face[i][y+70][i?352-x:x+21]>>(source_def(0,id)?8:0);
         }
     }
     memcpy(dst,background,sizeof background);

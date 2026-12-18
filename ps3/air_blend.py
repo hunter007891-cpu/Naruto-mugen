@@ -1,4 +1,4 @@
-"""Attach AIR blend flags to existing technique frames without re-encoding SFF."""
+"""Legacy 0.34 tool only. Never run this on a 0.35 technique bank."""
 from pathlib import Path
 import re,struct,sys,zlib
 from motion import cns,fields
