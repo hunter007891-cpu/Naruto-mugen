@@ -2,6 +2,7 @@
 import re, struct, sys, collections
 from pathlib import Path
 from contact_rules import branches
+from form_rules import FORMS,form_matches
 
 def read(p):
     return re.sub(r';[^\n]*','',p.read_text('latin1').lower())
@@ -42,14 +43,14 @@ def gate(terms,form):
         else:return
     if 0<state<65536 and lo<=hi and (event or lo):return state,event,lo,hi
 
-def compile_rules(folder,tech):
+def compile_rules(folder,tech,active=0):
     cmd,cns=sources(folder)
     form=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')
     helper=0
     rules=collections.defaultdict(int)
     for b in blocks(cmd):
         n=field(b,'value')
-        if n not in tech or field(b,'type')!='changestate' or not form_ok(b,form):continue
+        if n not in tech or field(b,'type')!='changestate' or not form_matches(folder.name,b,active):continue
         key=1<<(tech[n]-1)
         for alt in re.findall(r'(?m)^\s*trigger(\d+)\s*=\s*([^\n]+)',b):
             j,expr=alt
@@ -74,11 +75,12 @@ if __name__=='__main__':
     by=collections.defaultdict(dict)
     for line in tsv.read_text().splitlines():
         i,name,state,key,label,cost,*_=line.split('\t')
-        if cost.isdigit():by[int(i)][state]=int(key)
+        if cost.isdigit() and int(key)<=9:by[int(i)][state]=int(key)
     with out.open('wb') as f:
-        for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
+        rows=sys.stdin.read().splitlines()[:134]
+        for i,line in enumerate(rows+[rows[t[0]] for t in FORMS]):
             folder=base/'chars'/line.split('\t')[1]
-            rules=compile_rules(folder,by[i]) if i in by else {}
+            rules=compile_rules(folder,by[i],FORMS[i-134][1] if i>=134 else 0) if i in by else {}
             assert len(rules)<=64
             buf=bytearray(640)
             for j,((state,event,lo,hi),mask) in enumerate(rules.items()):

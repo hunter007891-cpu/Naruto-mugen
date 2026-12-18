@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 #include "tech.h"
 #include "casts.h"
 #include "menu.h"
@@ -24,6 +25,12 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,REST,POSES};
+typedef struct {
+    int first[POSES],count[POSES],loop[POSES],length[POSES];
+    Frame frames[32*POSES];
+    uint32_t pixels[375000];
+} PoseSet;
 typedef struct {
     uint32_t scale,count[ACTIONS];
     Frame frames[36*ACTIONS];
@@ -48,6 +55,9 @@ typedef struct {
     unsigned eventLength[7],introShake;
     unsigned char samples[7][18000];
     Book book;
+    PoseSet poses;
+    int pose,poseTime,axis,takeoff,airDash,crouch,form;
+
 } Actor;
 typedef struct {
     Actor p[2];
@@ -70,4 +80,21 @@ static inline int art_index(const Actor *p,int track,int t) {
         if(t<0) return i+j;
     }
     return -1;
+}
+
+// A single AIR frame supplies both the sprite and its Clsn2 boxes.
+static inline Frame *stance(Actor *a) {
+    int k=a->pose-1;
+    if((unsigned)k>=POSES || a->state>JUMP || a->book.current || a->shot.casting) return NULL;
+    PoseSet *s=&a->poses;
+    int t=a->poseTime,len=s->length[k];
+    if(len<=0) return NULL;
+    Frame *f=s->frames+s->first[k];
+    if(t>=len) {
+        int loop=0;
+        for(int i=0;i<s->loop[k];i++) loop+=f[i].time;
+        t=loop+(t-loop)%(len-loop);
+    }
+    for(int i=0;i<s->count[k];i++) if((t-=f[i].time)<0) return f+i;
+    return NULL;
 }

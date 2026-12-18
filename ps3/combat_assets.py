@@ -8,11 +8,12 @@ from PIL import Image,ImageChops
 from assets import SFF
 
 
-def actions(path,include_empty=False,additive=None,blend_flags=None):
+def actions(path,include_empty=False,additive=None,blend_flags=None,first=False):
     clips={}
     for part in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',path.read_text('latin1'))[1:]:
         if not re.match(r'\d+',part): continue
         number=int(re.match(r'\d+',part)[0])
+        if first and number in clips: continue
         frames=[]
         defaults={}
         boxes={}

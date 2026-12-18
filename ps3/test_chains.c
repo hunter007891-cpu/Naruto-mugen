@@ -19,6 +19,7 @@ int main(int argc,char **argv) {
         if(!ctrl_u16(b->gates)) continue;
         for(int j=0;j<b->count;j++) for(int btn=0;btn<3;btn++) for(int d=-1;d<=1;d+=2) {
             Technique *move=b->list+j;
+            if(move->key>9) continue;
             int key=move->key,entered=0,landed=0,continuous=0;
             int buttons[]={0,OK,RANDOM,HELP,OK,RANDOM,HELP,RANDOM|OK,RANDOM|HELP,OK|HELP};
             int side=((key>=4 && key<=6)?-d:d)>0?RIGHT:LEFT;

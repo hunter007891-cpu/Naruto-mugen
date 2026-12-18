@@ -13,6 +13,7 @@ int main(int argc,char **argv) {
         if(b->count) loaded++;
         for(int j=0;j<b->count;j++) {
             Technique *m=b->list+j;
+            if(m->key>9) continue;
             count++;
             for(int k=0;k<m->count;k++) {
                 Part *s=m->part+k;

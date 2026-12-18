@@ -13,6 +13,7 @@ static int chip(int damage,int authored);
 static Rect world(Actor *p,Rect b);
 static void action(Actor *p,int state);
 static void queue_button(Actor *,int);
+#include "stance.h"
 #include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
@@ -166,7 +167,9 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
-    if(state!=WALK) p->dash=0;
+    p->pose=p->poseTime=p->crouch=0;
+    p->book.helperType=p->book.helperHit=0;
+    if(state!=WALK && state!=JUMP) p->dash=0;
     if(state!=IDLE) p->charging=0;
     if(state>=HURT || state==LIGHT || state==HEAVY || state==GUARD) {
         p->tap=p->tapTime=p->inputTime=p->turn=p->forward=0;
@@ -200,6 +203,8 @@ static int enter(Menu *m,int i,int slot) {
     p->shot=(Flight){0};
     int selected=m->picks[i][slot],base=selected==134?90:selected;
     const char *src=source_def(0,selected);
+    p->form=p->axis=p->takeoff=p->airDash=0;
+    memset(&p->poses,0,offsetof(PoseSet,frames));
     p->introSamples=p->recipe[0]=p->recipe[1]=0;
     memset(&p->book,0,offsetof(Book,bytes));
     if(selected>=0 && selected<134) {
@@ -207,7 +212,7 @@ static int enter(Menu *m,int i,int slot) {
         FILE *bank=fopen(ROOT "tech.bin","rb");
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
-        if(!valid) return 0;
+        if(!valid || !load_poses(p,selected)) return 0;
         FILE *links=fopen(ROOT "cancel.bin","rb");
         if(links) {
             if(!get_at(links,selected*640,p->book.gates,640)) memset(p->book.gates,0,640);
@@ -360,6 +365,12 @@ static void choreography(Actor *p,int k) {
         }
     }
     if(p->warped && p->motion.script[k].turn==t) p->dir=-p->dir;
+    for(int j=0;j<p->book.leapCount;j++) {
+        int *v=p->book.leap[j];
+        if(v[0]==p->motion.attack[k] && t==v[1] && ((p->book.prior!=v[2])==v[3])) {
+            p->vx=p->dir*v[4];p->vy=v[5];return;
+        }
+    }
     if(p->motion.script[k].velocity==t) {
         p->vx=p->dir*p->motion.script[k].vx;
         if(k>=10 || p->warped) p->vy=p->motion.script[k].vy;
@@ -387,12 +398,19 @@ static int strike(Actor *p,int k) {
     if(p->power>9000) p->power=9000;
     p->cue=1+3*k;
     if((k==4 || k==5) && p->eventLength[k+1]) p->event=k+2;
+    int src=move_index(p->state);
+    p->book.prior=src<0?0:p->motion.attack[src];
     action(p,state);
     if(k>=10) p->vy=0;
     choreography(p,k);
     return 1;
 }
+#include "branches.h"
 static void advance(Actor *p,int key,int held,int dir) {
+    int airborne=!!(p->vy || p->y);
+    int axis=!!(held&RIGHT)-!!(held&LEFT),pressed=axis && !p->axis;
+    p->axis=axis;
+    if(p->poseTime<1000000) p->poseTime++;
     int wasCharging=p->charging;
     p->charging=0;
     if(p->tapTime && !--p->tapTime) p->tap=0;
@@ -419,6 +437,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(current>=0) {
         queue_button(p,key);
         if((p->spent || p->book.contactType) && p->buffered) {
+            if(branch_attack(p,p->buffered-1,0)) return;
             int edge=contact_target(p,current,p->buffered-1);
             if(edge>=0 && strike(p,edge)) return;
         }
@@ -458,28 +477,38 @@ static void advance(Actor *p,int key,int held,int dir) {
         int k=key&NEXT?5:key&PREV?4:key&HELP?(held&DOWN?3:2):key&RANDOM?1:key&OK?0:-1;
         if(strike(p,k)) return;
         if(held&FAST_LEFT) {
-            p->charging=1;
+            if(p->state!=IDLE) action(p,IDLE);
+            p->charging=1;p->crouch=0;p->tap=p->tapTime=0;
+            if(!wasCharging) p->poseTime=0;
+            pose_set(p,FOCUS);
             if(!wasCharging && p->eventLength[4]) p->event=5;
             p->power+=p->motion.charge?p->motion.charge:10;
             if(p->power>9000) p->power=9000;
-            if(p->state!=IDLE) action(p,IDLE);
             return;
         }
     }
-    if(!p->y && key&UP) {p->vy=p->motion.jump;p->event=2;}
-    int dx=!!(held&RIGHT)-!!(held&LEFT);
-    int state=p->y||p->vy?JUMP:held&BACK?GUARD:dx?WALK:IDLE;
-    if(state==WALK) {
-        p->dir=dx;
-        if(p->artCount[8] && (key&(dx>0?RIGHT:LEFT))) {
-            if(p->tap==dx && p->tapTime) {p->dash=10;p->tapTime=p->tap=0;}
-            else {p->tap=dx;p->tapTime=12;}
-        }
-    } else p->dash=0;
+    if(!p->y && !p->vy && (key&UP)) {p->vy=p->motion.jump;p->event=2;}
+    int dx=axis;
+    int low=!p->vy && !p->y && (held&DOWN) && !(held&BACK);
+    int state=p->y||p->vy?JUMP:held&BACK?GUARD:low?IDLE:dx?WALK:IDLE;
     if(state!=p->state) action(p,state);
-    if(state!=GUARD && dx) {
+    p->crouch=low;
+    if(state==WALK) p->dir=dx;
+    if(state==JUMP && !airborne) p->airDash=p->tap=p->tapTime=0;
+    if(state!=JUMP && state!=WALK) p->dash=0;
+    if(low || (dx && dx!=dir) || (airborne && state!=JUMP)) p->tap=p->tapTime=0;
+    if(pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
+       && (p->poses.count[RUN] || p->artCount[8])) {
+        if(p->tap==dx && p->tapTime) {
+            p->dash=10;p->tapTime=p->tap=0;
+            if(state==JUMP) p->airDash=1;
+        } else {p->tap=dx;p->tapTime=12;}
+    }
+    if(!dx || dx!=dir) p->dash=0;
+    locomotion(p,state,dx,dir,held,airborne,wasCharging);
+    if((state==WALK || state==JUMP) && dx) {
         int speed=state==WALK || dx==dir?p->motion.forward:p->motion.back;
-        if(p->dash) speed=26000;
+        if(p->dash) speed=24000;
         if(p->fighter==45 || p->fighter==65) speed=speed*3/4;
         p->subX+=dx*(!p->dash && speed>18000?18000:speed);
         p->x+=p->subX/1000;
@@ -814,7 +843,13 @@ static int update(Menu *m,int *key,int *held) {
                 int next=recipe(book,key[i],held[i],i?-dir:dir);
                 if(next && start_tech(p+i,next,i?-dir:dir)>0) continue;
             }
-            advance_tech(p+i);continue;
+            if(m->mode!=WATCH && (!i || !cpu_opponent(m->mode))) queue_button(p+i,key[i]);
+            if(p[i].buffered && branch_attack(p+i,p[i].buffered-1,1)) continue;
+            if(p[i].bufferTime && !--p[i].bufferTime) p[i].buffered=0;
+            int finish=tech_current(book)->key==11;
+            advance_tech(p+i);
+            if(finish && !book->current) switch_bank(p+i,0);
+            continue;
         }
         int d=i?-dir:dir,k=key[i],h=held[i];
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
@@ -823,7 +858,7 @@ static int update(Menu *m,int *key,int *held) {
             if(p[i].book.count && !p[i].cooldown && (m->seed>>24)<12 &&
                abs(p[0].x-p[1].x)<540) {
                 int move=p[i].book.list[(m->seed>>8)%p[i].book.count].key;
-                if(start_tech(p+i,move,d)>0) {p[i].cooldown=45;continue;}
+                if(move<=9 && start_tech(p+i,move,d)>0) {p[i].cooldown=45;continue;}
             }
             int target=controller(p+i,p+1-i,0,0,level+1,m->seed);
             if(target>=0) {
@@ -834,6 +869,7 @@ static int update(Menu *m,int *key,int *held) {
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
         }
+        if((h&DOWN) && form_input(p+i,k)) continue;
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
         int combo=recipe(&p[i].book,k,h,d);
         if(combo) {

@@ -338,4 +338,5 @@ int main(void) {
         }
         printf("%d %d %d %d %d %d %d %d %d\n",id,best[0],best[1],best[2],best[3],flipped,powerHits[0],powerHits[1],shots);
     }
+    return 0;
 }

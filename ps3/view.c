@@ -774,7 +774,7 @@ static void technique_paint(Actor *p) {
     for(int j=0;j<m->count;j++) {
         const Part *a=m->part+j;
         int t=b->tick-a->start;
-        if(a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
+        if(((a->kind&16) && b->counts[j]) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,t,&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
@@ -782,13 +782,16 @@ static void technique_paint(Actor *p) {
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
         if(w<1 || h<1 || w>8192 || h>8192) continue;
         int dx=tech_x(b,a,j,t);
-        int left=project(p->x+p->dir*dx)+p->dir*f.x*sx/1000-(p->dir<0?w:0);
-        int top=ground+((p->y+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
+        int origin=p->x,base=p->y;
+        if(a->kind&4) {origin=b->origin[j][0];dx-=origin;base=0;}
+        int dir=(a->kind&8)?-p->dir:p->dir;
+        int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
+        int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
         int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
         for(int x=x0;x<x1;x++) {
             int i=(x-left)*f.w/w;
-            map[x]=((p->dir<0)^(f.flip&1))?f.w-1-i:i;
+            map[x]=((dir<0)^(f.flip&1))?f.w-1-i:i;
         }
         for(int y=top<0?0:top;y<H && y<top+h;y++) {
             const unsigned char *row=b->bytes+f.off+((y-top)*f.h/h)*f.w*4;
@@ -811,10 +814,15 @@ static void fighter_layer(Actor *p,int aura) {
                          project(p->x)-80*scale/1000,ground-12*scale/1000,scale);
         }
     }
+    Frame *pose=stance(p);
+    if(pose && !(aura && p->fighter==1 && p->state==WALK)) {
+        draw_frame(p,p->x,p->y,p->dir,pose,p->poses.pixels);
+        return;
+    }
     if((p->charging && p->state==IDLE) || (p->dash && p->state==WALK)) {
         int k=p->charging?9:8,duration=0;
         for(int j=0;j<p->artCount[k];j++) duration+=p->art[p->artFirst[k]+j].time;
-        if(duration && play_art(p,k,p->elapsed%duration,p->x,p->y,p->dir)) return;
+        if(duration && play_art(p,k,p->poseTime%duration,p->x,p->y,p->dir)) return;
     }
     if(p->shot.casting) track(p,13,p->shot.casting-1,p->x,p->y,p->dir,0);
     else {

@@ -29,6 +29,7 @@ int main(void) {
             b->contactState=state;b->contactType=event==3?3:2;
             for(int n=0;n<b->count;n++) {
                 Technique *m=b->list+n;
+                if(m->key>9) continue;
                 if(!(mask&(1<<(m->key-1)))) continue;
                 assert(cancel_allowed(p,m->key));
                 possible++;

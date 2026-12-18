@@ -8,9 +8,9 @@ typedef struct {
     int next[3],onGuard[3],start[3];
 } RawState;
 static struct {
-    char names[6][64];
+    char names[9][64];
     RawState states[1536];
-    int n,used,giant[3],start[2][3],special[6],cost[6],pose[10],frames;
+    int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
     Frame decoded[SFF_MAX];
     int seen[SFF_MAX];
 } raw;
@@ -42,12 +42,16 @@ typedef struct {
 } Block;
 static void parse_block(Block *b,RawState *st,int cmd) {
     if(!strcmp(b->kind,"command") && *b->name) {
-        static const char *const seq[]={"~d,df,f,","~d,db,b,"};
-        for(int i=0;i<2;i++) if(!strncmp(b->sequence,seq[i],8) && strlen(b->sequence)==9 &&
-            b->sequence[8]>='a' && b->sequence[8]<='c') {
-            // Names are resolved by the following State -1 blocks.
-            int k=i*3+b->sequence[8]-'a';
-            strcpy(raw.names[k],b->name);
+        char sequence[64]={0};
+        int n=0;
+        for(char *t=b->sequence;*t;t++) if(!strchr("~$/",*t)) sequence[n++]=*t;
+        const char *prefix[]={"d,df,f,","d,db,b,","d,f,","d,b,","d,"};
+        for(int i=0;i<5;i++) {
+            unsigned len=strlen(prefix[i]);
+            if(!strncmp(sequence,prefix[i],len) && n==len+1 && sequence[len]>='a' && sequence[len]<='c') {
+                int key=(i==4?6:3*(i%2))+sequence[len]-'a';
+                strcpy(raw.names[key],b->name);
+            }
         }
         return;
     }
@@ -71,9 +75,11 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         char *cost=strstr(t,"power>=");
         if(cmd && (!strstr(t,"ctrl") || (!cost && strstr(t,"command=\"holddown\"")))) continue;
         if(cmd && cost) {
-            for(int j=0;j<6;j++) if(*raw.names[j]) {
+            for(int j=0;j<9;j++) {
+                char simple[]="command=\"a\"";simple[9]+=j%3;
+                int crouch=j>=6 && strstr(t,"command=\"holddown\"") && strstr(t,simple);
                 char name[90];snprintf(name,sizeof name,"command=\"%s\"",raw.names[j]);
-                if(strstr(t,name) && !raw.special[j]) {
+                if((crouch || (*raw.names[j] && strstr(t,name))) && !raw.special[j]) {
                     raw.special[j]=to;
                     raw.cost[j]=raw_int(cost+7,1,9000,0);
                     if(!raw.cost[j]) raw.cost[j]=strtol(cost+7,NULL,10);
@@ -351,7 +357,7 @@ static int raw_animations(Actor *p,FILE *air) {
         U8 *r=p->rules[rules++];
         r[0]=(k+1)<<4;r[1]=1<<j;r[2]=1+a;r[12]=r[13]=255;
     }
-    for(int j=0;j<6;j++) {
+    for(int j=0;j<9;j++) {
         int cost=raw.cost[j],k=cost>=2000?5:4;
         if(cost>=0 && cost<=9000 && import_attack(p,air,k,raw.special[j])) {
             p->motion.cost[k-4]=cost;
@@ -402,6 +408,29 @@ static int raw_animations(Actor *p,FILE *air) {
         }
         p->artCount[track]=n;
         if(n) raw.pose[0]=pos;
+    }
+    // Same AIR action order as poses.bin. Keep decoded pixels local to this fighter.
+    if(raw.start[0][0]!=3430) {
+        static const int ids[POSES]={10,11,12,40,41,42,43,44,47,100,500,501,20,0};
+        PoseSet *bank=&p->poses;
+        int used=0;
+        for(int j=0;j<POSES-1;j++) {
+            int first=j*32;
+            Frame *out=bank->frames+first;
+            int n=air_action(air,ids[j],p,out,32);
+            int bytes=0;
+            for(int t=0;t<n;t++) bytes+=out[t].w*out[t].h;
+            if(bytes>375000-used) continue;
+            bank->count[j]=n;
+            bank->first[j]=first;
+            for(int t=0;t<n;t++) {
+                Frame *r=out+t;
+                int size=r->w*r->h;
+                memcpy(bank->pixels+used,p->pixels+r->offset/4,size*4);
+                r->offset=used*4;used+=size;
+                bank->length[j]+=r->time;
+            }
+        }
     }
     return rules>0;
 }

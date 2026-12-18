@@ -36,7 +36,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
     }
     int edge=*raw & ~last;
     if(last!=*raw || !(*raw&15)) age[player]=0;
-    else if(++age[player]>=21 && !(age[player]%(10-3*m->cfg.value[REPEAT]))) edge|=*raw&15;
+    else if(m->screen!=FIGHT && ++age[player]>=21 && !(age[player]%(10-3*m->cfg.value[REPEAT]))) edge|=*raw&15;
     int key=edge&0xf00f;
     for(int i=0;i<8;i++) if(edge&(OK<<m->cfg.map[player][i])) key|=OK<<i;
     return key;
@@ -44,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.35 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.36 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }

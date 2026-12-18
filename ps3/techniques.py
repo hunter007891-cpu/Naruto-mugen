@@ -4,6 +4,8 @@ from pathlib import Path
 from PIL import Image
 from tech_timing import MAX_PARTS, spawn_times, coordinate, fall_time, super_pause, dynamic_damage
 from io import StringIO
+from normal_routes import transitions
+from form_rules import FORMS, form_matches, resolve_animation, slide_y
 from combat_assets import actions
 from motion import fields, impact, hit_values, reaction
 from assets import SFF
@@ -35,12 +37,13 @@ def time(v,clip):
     if m[1]=='time':return int(m[2])
     return sum(max(1,row[3]) for row in clip[:int(m[2])-1])
 
-def command_list(folder,is_giant=False):
+def command_list(folder,is_giant=False,active_form=0):
     cmd,linked=sources(folder)
     names={}
     for block in re.split(r'(?m)^\s*\[command\]',cmd)[1:]:
         h=fields(block.split('[')[0]); seq=re.sub(r'[\s~$/]','',h.get('command',''))
         m=re.fullmatch(r'd,d([fb]),\1,([abc])',seq) or re.fullmatch(r'd,([fb]),([abc])',seq)
+        if re.fullmatch('d,[abc]',seq):names[h.get('name','').strip('"')]=7+'abc'.index(seq[-1])
         if m:names[h.get('name','').strip('"')]=(1 if m[1]=='f' else 4)+'abc'.index(m[2])
     # Giants route their actual player inputs through a negative CNS state.
     # Some also carry unrelated template commands in their CMD.
@@ -59,14 +62,11 @@ def command_list(folder,is_giant=False):
             key=next((7+'abc'.index(name) for name in buttons if name in ('a','b','c')),0)
         if not key:continue
         # Positive form flags cannot be assumed true in the initial form.
-        flags=re.findall(r'var\s*\(\s*(2|5|59)\s*\)\s*=\s*(\d+)',block)
-        transformed=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')
-        if folder.name=='Hagoromo_Otsutsuki' and re.search(r'var\((?:1|4|6)\)\s*=\s*1',block):continue
-        if any(int(v)!=int(transformed and k=='2') for k,v in flags):continue
+        if not form_matches(folder.name,block,active_form):continue
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=112,is_giant=False):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -75,14 +75,19 @@ def compile_book(folder,report,index,side=112,is_giant=False):
     _,text=sources(folder)
     # Select the startup form for literal conditional sprite and damage selectors.
     from tech_timing import base_expressions
+    active_form=FORMS[index-134][1] if index>=134 else 0
     text=base_expressions(text,folder.name)
+    if folder.name=='Boruto time skip':
+        def jogan(m):
+            return m[1]+str(int(m[2])+(10000 if active_form==7 else 0))
+        text=re.sub(r'(?m)^([ \t]*(?:anim|value)\s*=\s*)(\d+)\s*\+\s*\(var\(7\)\s*\*\s*10000\)[ \t]*$',jogan,text)
 
     sections=re.split(r'(?m)^\s*\[statedef\s+(\d+)\s*(?:,[^\]\n]*)?\]',text)
     states={}
     for state,body in zip(sections[1::2],sections[2::2]):
         states.setdefault(state,body)
     flags={}
-    clips=actions(resource('anim'),True,blend_flags=flags)
+    clips=actions(resource('anim'),True,blend_flags=flags,first=True)
     sff=SFF(resource('sprite'))
     snd=bank(resource('sound'))
     # One stream per fighter. Identical sprites and audio are stored once.
@@ -135,15 +140,19 @@ def compile_book(folder,report,index,side=112,is_giant=False):
             except Exception:return (0,0)
             cache[pair]=(len(data),len(wave)//2);data.extend(wave)
         return cache[pair]
-    def visit(n,start,kind,x,y,scale,depth,seen,rx=0,ry=0):
-        if n in seen or depth>5 or len(tracks)>=MAX_PARTS or start>480 or n not in states:return
+    def visit(n,start,kind,x,y,scale,depth,seen,rx=0,ry=0,prior=-1,parent=None,anchor=0):
+        nonlocal reason
+        if n in seen or depth>7 or len(tracks)>=MAX_PARTS or start>480 or n not in states:return
         if not n.isdigit() or int(n)>2147483647 or max(abs(x),abs(y))>10000:return
         body=states[n]
         head=fields(body.split('[')[0])
-        anim=num(head.get('anim'),-1)
-        clip=clips.get(anim,[])
-        if not clip:return
         ctrls=controls(body)
+        anim=resolve_animation(head,ctrls,prior)
+        clip=clips.get(anim,[])
+        if not clip:
+            if not depth:reason='animacao_indisponivel'
+            return
+        if not depth:reason='sem_hitdef_e_clsn1'
         hit=next((c for c in ctrls if c.get('type')=='hitdef'),None)
         vals=hit_values(body,False) if hit else (0,0,0,0)
         delta=0
@@ -179,11 +188,17 @@ def compile_book(folder,report,index,side=112,is_giant=False):
         vy=speed((head.get('velset','').split(',')+['0'])[1])
         varia=0
         events=[]
+        bound=False
         for h in ctrls:
             k=h.get('type')
             when=time(h.get('trigger1',''),clip)
             if k=='bindtoparent' and kind and when==0:
-                x,y=pair(h.get('pos','0,0'))
+                bound=True
+                if parent:
+                    offset=pair(h.get('pos','0,0'))
+                    x,y=parent[0]+offset[0],parent[1]+offset[1]
+            if k=='posadd' and when==0 and kind:
+                x+=num(h.get('x'));y+=num(h.get('y'))
             if k=='velset' and when==0:
                 if 'x' in h:vx=speed(h['x'])
                 if 'y' in h:
@@ -199,6 +214,9 @@ def compile_book(folder,report,index,side=112,is_giant=False):
             if k in ('changestate','destroyself'):
                 t=when if when is not None else time(h.get('trigger2',''),clip)
                 if t is None and kind:t=fall_time(h,y,vy)
+                root_time=re.fullmatch(r'root,\s*stateno\s*=\s*(\d+)\s*&&\s*root,\s*time\s*=\s*(\d+)',h.get('trigger1',''))
+                if root_time and root_time[1] in seen and int(root_time[2])>start:
+                    t=int(root_time[2])-start
                 if t and t<=480:
                     duration=t;follow=num(h.get('value'))
                     gap=re.fullmatch(r'p2bodydist\s*x\s*=\s*\[(-?\d+),\s*(-?\d+)\]',h.get('trigger1',''))
@@ -221,18 +239,30 @@ def compile_book(folder,report,index,side=112,is_giant=False):
         duration=max(1,min(480,duration))
         try: off,count=pictures(anim,scale,vals[0]>0)
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
+            reason='quadro_ou_sprite_indisponivel'
             return
         hidden=any(c.get('type')=='assertspecial' and c.get('trigger1')=='1' and c.get('flag')=='invisible' for c in ctrls)
         event_data=[v for row in events for v in row]+[-1,0,0]*(4-len(events))
-        tracks.append(pack(near,far,limit,int(n),kind,start,duration,x,y,vx,off,count,*vals,push,lift,active,
+        # Bits 2..4 select origin and whether to retire a helper on contact.
+        mode=kind | anchor
+        if kind and any(c.get('type')=='turn' and time(c.get('trigger1',''),clip)==0 for c in ctrls):
+            mode ^= 8
+        if mode&8:vx=-vx
+        if kind and any(c.get('type')=='destroyself' and re.fullmatch(r'movecontact(?:\s*=\s*1)?',c.get('trigger1','')) for c in ctrls):mode|=16
+        tracks.append(pack(near,far,limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
                            int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,int(bool(vals[0] and any(c[5] for c in clip)))))
         seen=seen|{n}
         if follow and follow!=int(n) and follow!=3401:
             nx=x+int(duration*vx/4000) if kind else x
             ny=y+int(duration*vy/4000) if kind else y
-            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry)
+            if bound and parent:
+                ny+=slide_y(parent[2],start+duration-parent[3])
+            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor)
         for h in ctrls:
-            if h.get('type')!='helper' or h.get('postype','p1')!='p1':continue
+            if h.get('type')!='helper':continue
+            origin=h.get('postype','p1')
+            if origin not in ('p1','p2'):continue
+            if origin=='p1' and re.fullmatch(r'p2bodydist\s*x\s*<\s*0',h.get('triggerall','')):continue
             gate_form=re.fullmatch(r'var\(2\)\s*=\s*([01])',h.get('triggerall',''))
             if gate_form and int(gate_form[1])!=int(folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')):continue
             if gate_form:h={**h,'triggerall':''}
@@ -243,7 +273,10 @@ def compile_book(folder,report,index,side=112,is_giant=False):
             coords=h.get('pos','0,0').split(',')+['0']
             for when in spawn_times(h,duration,time,clip):
                 dx,jx=coordinate(coords[0],when);dy,jy=coordinate(coords[1],when)
-                visit(h.get('stateno'),start+when,1,x+dx,y+dy,sc,depth+1,seen,jx,jy)
+                target=origin=='p2'
+                visit(h.get('stateno'),start+when,1,(0 if target else x)+dx,(0 if target else y)+dy,
+                      sc,depth+1,seen,jx,jy,-1,(x,y,ctrls,start),
+                      (4 if target else anchor) ^ (8 if h.get('facing')=='-1' else 0))
         for h in ctrls:
             if h.get('type')!='explod' or h.get('postype','p1')!='p1' or len(art)>=MAX_PARTS:continue
             when=time(h.get('trigger1',''),clip)
@@ -258,14 +291,27 @@ def compile_book(folder,report,index,side=112,is_giant=False):
             length=sum(max(1,c[3]) for c in clips[a])
             art.append(pack(0,0,0,a,2,start+when,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
-    for n,cost,key,label in sorted(command_list(folder,is_giant),key=lambda e:('susano' not in e[3],e[2])):
-        if key in used or not 0<cost<=9000:continue
+    commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
+    if active_form:
+        _,_,start_state,name=FORMS[index-134]
+        commands.insert(0,(start_state,500 if active_form==7 else 3000,10,name))
+        commands.insert(1,(start_state+1,0,11,name+' fim'))
+    # Keep the supplied starter slots. Only add missing branches, including
+    # moves whose attack belongs to a helper rather than the root AIR.
+    routes=transitions(states,attacks)
+    extra=list(dict.fromkeys(t for _,t,*_ in routes if t not in attacks))[:12]
+    for j,t in enumerate(extra):
+        commands.append((t,0,12+j,'combo'))
+    for n,cost,key,label in commands:
+        if key in used or (key<11 and not 0<cost<=9000):continue
+        reason="estado_ausente"
         tracks=[];sounds=[];art=[]
         save=len(data);old=cache.copy();previous=animations.copy()
         visit(str(n),0,0,0,0,1,0,set())
-        if tracks and any(t[-1] for t in tracks) and len(data)>9000000:overflow=True
-        if not tracks or not any(t[-1] for t in tracks) or len(data)>9000000:
-            print(index,folder.name,n,key,label,'pendente',sep='\t',file=report)
+        combat=key in (10,11) or any(t[-1] for t in tracks)
+        if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
+        if not tracks or not combat or len(data)>9000000:
+            print(index,folder.name,n,key,label,'pendente',reason,sep='\t',file=report)
             del data[save:];cache=old;animations=previous
             continue
         tracks.extend(art[:MAX_PARTS-len(tracks)])
@@ -274,23 +320,47 @@ def compile_book(folder,report,index,side=112,is_giant=False):
         controls0=controls(states[str(n)])
         from tech_timing import background_fx
         moves.append(pack(n,key,cost,len(tracks),len(sounds),*super_pause(controls0),*background_fx(controls0))+b''.join(tracks+sounds))
-    result=zlib.compress(pack(len(moves),len(data))+b''.join(moves)+data,5)
+    route_data=b''.join(struct.pack('>3H3B',*row) for row in routes)
+    # Timed airborne launchers with alternatives selected by PrevStateNo.
+    leaps=[]
+    for state in attacks:
+        body=states.get(str(state),'')
+        for c in controls(body):
+            if c.get('type')!='velset' or not c.get('y'):continue
+            when=re.fullmatch(r'time\s*=\s*(\d+)',c.get('trigger1',''))
+            cond=re.fullmatch(r'prevstateno\s*(!?=)\s*(\d+)',c.get('triggerall',''))
+            if not when or not cond or int(when[1])>480 or speed(c['y'])>=0:continue
+            if len(leaps)<16:
+                leaps.append(pack(state,int(when[1]),int(cond[2]),int(cond[1]=='!='),speed(c.get('x')),speed(c['y'])))
+    result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
-        return compile_book(folder,dest,index,80 if side==112 else 56,is_giant)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)
     return result
 
+def generate(root,out,rows):
+    from multiprocessing import Pool
+    tasks=[]
+    for i in range(134+len(FORMS)):
+        base=i if i<134 else FORMS[i-134][0]
+        folder=root/'chars'/rows[base].split('\t')[1]
+        attacks=struct.unpack_from('>13i',(out/f'm{base}.bin').read_bytes(),252)
+        tasks.append((i,folder,attacks))
+    with Pool(3) as pool,(out/'tech.new').open('wb') as dst:
+        dst.write(bytes(len(tasks)*8))
+        for i,(data,lines) in enumerate(pool.imap(one,tasks)):
+            pos=dst.tell();dst.seek(8*i);dst.write(pack(pos,len(data)));dst.seek(pos);dst.write(data)
+            print(lines,end='',flush=True)
+    (out/'tech.new').replace(out/'tech.bin')
+
+def one(task):
+    i,folder,attacks=task
+    report=StringIO()
+    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks)
+    return blob,report.getvalue()
+
 if __name__=='__main__':
     root,out=map(Path,sys.argv[1:])
-    with (out/'tech.bin').open('wb') as bankfile:
-        bankfile.write(bytes(134*8))
-        for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
-            folder=root/'chars'/line.split('\t')[1]
-            giant=struct.unpack_from('>i',(out/f'm{i}.bin').read_bytes(),252)[0]==3430
-            try: blob=compile_book(folder,sys.stdout,i,is_giant=giant)
-            except Exception as e:
-                print(i,folder.name,repr(e),file=sys.stderr);raise
-            pos=bankfile.tell();bankfile.seek(8*i);bankfile.write(pack(pos,len(blob)));bankfile.seek(pos);bankfile.write(blob)
-            sys.stdout.flush()
+    generate(root,out,sys.stdin.read().splitlines()[:134])

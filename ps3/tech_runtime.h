@@ -41,7 +41,8 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
     if(!m) {
-        Frame *f=p->frames+p->index;
+        Frame *f=stance(p);
+        if(!f || !f->nh) f=p->frames+p->index;
         temp->nh=(unsigned)f->nh<=16?f->nh:0;
         memcpy(temp->hurt,f->hurt,sizeof(Rect)*temp->nh);
         return temp;
@@ -65,17 +66,23 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
 }
 static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     int count;
-    if(!read_words(&p,end,&count,1) || count<0 || count>9 ||
+    if(!read_words(&p,end,&count,1) || count<0 || count>23 ||
        !read_words(&p,end,&b->size,1) || b->size<0 || b->size>TECH_BYTES) return 0;
+    if(!read_words(&p,end,&b->routeCount,1) || (unsigned)b->routeCount>96 || end-p<9*b->routeCount) return 0;
+    memcpy(b->routes,p,9*b->routeCount);p+=9*b->routeCount;
+    if(!read_words(&p,end,&b->leapCount,1) || (unsigned)b->leapCount>16 ||
+       !read_words(&p,end,b->leap,6*b->leapCount)) return 0;
+    for(int j=0;j<b->leapCount;j++) for(int k=4;k<6;k++)
+        if(b->leap[j][k]<-400000 || b->leap[j][k]>400000) return 0;
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
-           m->sounds>12 || m->key<1 || m->key>9 || m->cost<1 || m->cost>9000) return 0;
+           m->sounds>12 || m->key<1 || m->key>23 || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->duration=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
-               a->duration<1 || a->duration>480 || a->kind<0 || a->kind>2 ||
+               a->duration<1 || a->duration>480 || a->kind<0 || a->kind>29 || (a->kind&3)>2 ||
                a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
                a->vy < -400000 || a->vy>400000 || a->rx < -1000 || a->rx>1000 ||
                a->ry < -1000 || a->ry>1000 || a->rv < -100 || a->rv>100 ||
@@ -97,7 +104,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
 }
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
-    if(id<0 || id>=134 || !get_at(f,id*8,entry,8)) return 0;
+    if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     unsigned n=network32(entry+4);
     if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
@@ -174,7 +181,7 @@ static void freeze_input(Actor *p,int edge,int held,int facing) {
             return;
         }
     }
-    if((p->spent || b->contactType) && !b->current) queue_button(p,edge);
+    if(p->spent || b->contactType || b->helperType) queue_button(p,edge);
 }
 static int tech_roll(Book *b,int range) {
     if(!range) return 0;
@@ -182,15 +189,33 @@ static int tech_roll(Book *b,int range) {
     int v=(int)((b->seed>>8)%1000)%abs(range);
     return range<0?-v:v;
 }
+// Snapshot postype=P2 when the helper is born. Walking away must be possible.
+static void place_helpers(Actor *p) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    Actor *q=game.p+(p==game.p);
+    for(int j=0;j<m->count;j++) {
+        Part *a=m->part+j;
+        if(!(a->kind&4) || b->tick<a->start) continue;
+        if(!b->ready[j]) {
+            b->ready[j]=1;
+            b->origin[j][0]=q->x;
+            b->origin[j][1]=q->y;
+        }
+    }
+}
 static int start_tech(Actor *p,int key,int dir) {
     Book *b=&p->book;
     for(int i=0;i<b->count;i++) {
         Technique *m=b->list+i;
         if(m->key!=key) continue;
-        if(m->cost>p->power || p->y || p->vy || p->shot.casting ||
-           ((p->state>JUMP || b->current) && !cancel_allowed(p,key))) return -1;
+        if(m->cost>p->power || p->shot.casting ||
+           (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;b->current=i+1;b->tick=0;
+        memset(b->origin,0,sizeof b->origin);
+        memset(b->ready,0,sizeof b->ready);
+        place_helpers(p);
         b->pauseLeft=m->superTime;b->velocity=m->part[0].vx;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
@@ -209,7 +234,7 @@ static void advance_tech(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
     if(++b->tick>=m->duration) {b->pauseLeft=b->current=0;action(p,IDLE);return;}
-    tech_audio(b);
+    tech_audio(b);place_helpers(p);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
         int t=b->tick-a->start;
@@ -238,17 +263,21 @@ static int tech_contact(Actor *p,Actor *q,int *recoil) {
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         int age=b->tick-s->start;
-        if(!s->attack || (s->limit>0 && b->counts[j]>=s->limit) || age<s->active || age<0 || age>=s->duration ||
+        if(((s->kind&16) && b->counts[j]) || !s->attack || (s->limit>0 && b->counts[j]>=s->limit) || age<s->active || age<0 || age>=s->duration ||
            (b->hits[j] && !s->hitmask && (!s->period || age+1-b->hits[j]<s->period))) continue;
         ArtFrame f;int hit[64];
         if(!tech_frame(b,s,age,&f,hit)) continue;
         if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || b->hits[j]==f.element+1)) continue;
         for(int u=0;u<f.n;u++) for(int k=0;k<target->nh;k++) {
             int *r=hit+4*u;
-            Rect box=world(p,(Rect){r[0],r[1],r[2],r[3]}),h=world(q,target->hurt[k]);
+            Rect local={r[0],r[1],r[2],r[3]};
+            if(s->kind&8) {local.l=-r[2];local.r=-r[0];}
+            Rect box=world(p,local),h=world(q,target->hurt[k]);
             int dx=p->dir*tech_x(b,s,j,age),dy=tech_y(b,s,j,age);
+            if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
             if(box.l+dx>h.r || box.r+dx<h.l || box.t+dy>h.b || box.b+dy<h.t) continue;
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
+            if(s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
             b->hits[j]=s->hitmask?f.element+1:age+1;b->counts[j]++;
             int common=s->pause<s->targetPause?s->pause:s->targetPause;
             if(common>game.hitstop) game.hitstop=common;

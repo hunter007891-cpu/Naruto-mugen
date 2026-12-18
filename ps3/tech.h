@@ -12,7 +12,11 @@ typedef struct {
     int sound[12][3],duration;
 } Technique;
 typedef struct {
-    Technique list[9];
+    Technique list[23];
+    unsigned char routes[96][9];
+    int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
+    int origin[TECH_PARTS][2];
+    int ready[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
     int pending,contactState,contactType,pauseLeft,velocity;
@@ -28,8 +32,8 @@ int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 
 // Collision and drawing use exactly the same per-instance helper coordinates.
 static inline int tech_x(const Book *b,const Part *a,int j,int age) {
-    return (a->x+b->jitter[j][0])*4+(a->kind?age*a->vx/1000:0);
+    return b->origin[j][0]+(a->x+b->jitter[j][0])*4+(a->kind?age*a->vx/1000:0);
 }
 static inline int tech_y(const Book *b,const Part *a,int j,int age) {
-    return (a->y+b->jitter[j][1])*4+(a->kind?age*(a->vy+b->jitter[j][2]*4000)/1000:0);
+    return b->origin[j][1]+(a->y+b->jitter[j][1])*4+(a->kind?age*(a->vy+b->jitter[j][2]*4000)/1000:0);
 }
