@@ -1,0 +1,464 @@
+arquivo	linha	statedef	anim	referencia DEF
+chars/G6_Itachi/SusanooLV3.cns	6	2000	0	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	204	2005	215	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	245	2006	215	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	286	2007	215	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	329	2050	2050	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	426	2051	2051	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	473	2052	2051	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	528	2053	2053	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	580	2054	2053	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	640	2055	2055	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	804	2056	2056	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	964	2057	2057	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1124	2100	2100	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1219	2125	2100	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1314	2150	3200	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1409	2190	2190	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1606	2191	2191	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1673	2200	2200	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1808	2205	2991	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1902	2300	2300	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	1975	2350	2350	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	2101	2351	2350	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	2142	2353	2350	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	2189	2400	3250	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	2344	2401	-	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi/SusanooLV3.cns	2388	2460	-	chars/G6_Itachi/G6_Itachi.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	6	2000	0	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	203	2005	215	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	244	2006	215	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	285	2007	215	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	328	2050	2050	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	430	2051	2051	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	477	2052	2051	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	532	2053	2053	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	584	2054	2053	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	644	2055	2055	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	808	2056	2056	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	968	2057	2057	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1128	2380	2380	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1196	9450	9455	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1294	9455	9999	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1332	2100	2100	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1426	2125	2100	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1521	2150	3200	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1616	2190	2190	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1813	2191	2191	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	1880	2200	2200	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2015	2205	2991	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2109	2300	2300	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2182	2350	2350	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2308	2351	2350	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2349	2353	2350	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2396	2400	3250	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2551	2401	-	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Itachi_Edo/SusanooLV3.cns	2595	2460	-	chars/G6_Itachi_Edo/G6_Itachi_Edo.def
+chars/G6_Madara/SusanooLV3.cns	6	2000	0	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	193	2005	216	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	221	2006	216	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	249	2007	216	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	279	2050	2050	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	376	2051	2051	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	423	2052	2051	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	478	2053	2053	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	530	2054	2053	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	590	2055	2055	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	728	2056	2056	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	861	2057	2057	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	995	2100	3003	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1086	2125	2100	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1180	2150	3003	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1279	2190	-	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1475	2191	500	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1524	2200	2200	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1606	2205	2991	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1700	2300	2300	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1773	2350	2350	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1899	2351	2350	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1940	2353	2350	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	1987	2400	2400	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	2070	2450	2450	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	2210	2460	-	chars/G6_Madara/G6_Madara.def
+chars/G6_Madara/SusanooLV3.cns	2299	4500	4500+random%7	chars/G6_Madara/G6_Madara.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	6	2000	0	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	193	2005	216	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	234	2006	215	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	275	2007	215	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	318	2050	2050	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	415	2051	2051	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	462	2052	2051	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	531	2053	2053	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	583	2054	2053	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	643	2055	2055	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	769	2056	2056	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	839	2057	2057	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	926	2100	2100	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1021	2125	2100	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1116	2150	3200	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1211	2190	2190	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1382	2191	1201	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1431	2200	2200	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1566	2205	2991	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1660	2300	2300	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1733	2350	2350	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1859	2351	2350	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1900	2353	2350	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	1947	2400	3250	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	2102	2401	-	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	2146	2460	-	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_Taka/SusanooLV3.cns	2229	4500	4500+random%7	chars/G6_Sasuke_Taka/G6_Sasuke_Taka.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	6	2000	15000	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	192	2005	216	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	233	2006	215	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	274	2007	215	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	317	2050	2050	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	415	2051	2051	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	462	2052	2051	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	531	2053	2053	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	583	2054	2053	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	643	2055	2055	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	809	2056	2056	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	971	2057	2057	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1133	2125	2100	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1237	2190	2190	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1418	2191	1201	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1485	2200	2200	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1620	2205	2991	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1714	2300	2300	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1787	2350	2350	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1914	2351	2350	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	1955	2353	2350	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	2002	2400	3250	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	2157	2401	-	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	2201	2460	-	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/SusanooLV3.cns	2285	4500	4500+random%7	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	6	4000	0	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	179	4005	290	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	218	4006	290	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	257	4007	290	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	298	4050	4050	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	419	4051	4051	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	466	4052	4051	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	521	4055	4055	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	649	4056	4056	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	831	4057	4057	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	954	39405	39405	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	984	4070	4070	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1017	4100	9999	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1109	4125	2100	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1242	4150	2100	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1353	4200	4200	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1470	4300	4300	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1650	4400	4400	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1800	4460	-	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_The_Last/Susanoo_Perfecto.cns	1897	4500	4500+random%7	chars/G6_Sasuke_The_Last/G6_Sasuke_The_Last.def
+chars/G6_Sasuke_War/SusanooLV3.cns	6	2000	15000	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	192	2005	216	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	233	2006	215	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	274	2007	215	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	317	2050	2050	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	415	2051	2051	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	462	2052	2051	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	531	2053	2053	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	583	2054	2053	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	643	2055	2055	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	809	2056	2056	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	971	2057	2057	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1133	2125	2100	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1237	2190	2190	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1418	2191	1201	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1485	2200	2200	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1620	2205	2991	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1714	2300	2300	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1787	2350	2350	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1914	2351	2350	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	1955	2353	2350	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	2002	2400	3250	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	2157	2401	-	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	2201	2460	-	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Sasuke_War/SusanooLV3.cns	2285	4500	4500+random%7	chars/G6_Sasuke_War/G6_Sasuke_War.def
+chars/G6_Shisui/SusanooLV3.cns	6	2000	0	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	193	2005	216	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	221	2006	216	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	249	2007	216	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	279	2050	2050	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	371	2051	2051	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	418	2052	2051	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	473	2053	2053	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	525	2054	2053	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	585	2055	2055	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	706	2056	2056	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	822	2057	2057	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	961	2100	2100	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1068	2125	2100	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1164	2190	2190	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1361	2191	500	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1428	2200	2200	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1493	17350	17350	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1598	17355	9999	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1630	2460	-	chars/G6_Shisui/G6_Shisui.def
+chars/G6_Shisui/SusanooLV3.cns	1719	4500	4500+random%7	chars/G6_Shisui/G6_Shisui.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	6	4000	4048	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	148	4005	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	186	4006	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	224	4007	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	264	4050	4050	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	385	4051	4051	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	432	4052	4051	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	501	4055	4055	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	634	4056	4056	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	793	4057	4057	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	913	4070	4070	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	946	4100	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1037	4125	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1123	4150	2100	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1222	4200	4200	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1357	4300	4300	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1427	4350	4350	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1548	4460	-	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1649	4500	4500+random%7	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1712	4600	4600	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	1847	4650	4650	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	2028	4651	4650	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	2075	4680	9999	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Hagoromo_Otsutsuki/Susanoo_Perfecto.cns	2107	4690	4690	chars/Hagoromo_Otsutsuki/Hagoromo_Otsutsuki.def
+chars/Indra/Susanoo_Perfecto.cns	6	4000	4048	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	148	4005	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	186	4006	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	224	4007	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	264	4050	4050	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	385	4051	4051	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	432	4052	4051	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	501	4055	4055	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	634	4056	4056	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	793	4057	4057	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	913	4070	4070	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	946	4100	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1037	4125	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1134	4150	2100	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1233	4200	4200	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1368	4300	4300	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1546	4400	4400	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1616	4450	4450	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1737	4460	-	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1838	4500	4500+random%7	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	1901	4600	4600	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	2036	4650	4650	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	2217	4651	4650	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	2264	4680	9999	chars/Indra/Indra.def
+chars/Indra/Susanoo_Perfecto.cns	2296	4690	4690	chars/Indra/Indra.def
+chars/Madara/Susanoo.cns	5	35000	35000	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	95	35001	35001	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	184	35020	35020	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	251	35021	35021	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	317	35080	35080	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	346	35085	35085	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	391	35100	9999	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	403	35200	35200	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	449	35210	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	482	35300	35200	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	528	35310	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	561	35400	35200	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	596	35500	35500	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	694	35600	35500	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	776	35700	35700	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	858	35999	35999	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	887	36000	36000	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	921	36001	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1010	36002	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1037	36010	340	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1070	36011	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1099	36200	36200	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1206	36210	36210	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1310	36300	36300	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1417	36310	36310	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1520	36400	36400	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1573	36450	36450	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1664	36455	9999	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1703	36500	36500	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1764	36550	36450	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1862	36555	9999	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1901	36600	36600	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	1990	36650	36650	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2087	36655	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2114	36700	36700	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2272	36750	36750	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2357	36755	36755	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2480	36758	-	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2512	36760	36750	chars/Madara/Madara.def
+chars/Madara/Susanoo.cns	2528	36765	36765	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	5	37000	37000	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	128	37001	37001	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	216	37020	37020	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	288	37021	37021	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	359	37080	37080	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	388	37085	37085	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	433	37100	9999	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	446	37200	37200	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	542	37205	37205	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	568	37300	37300	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	659	37305	37305	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	690	37400	37400	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	738	37450	36450	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	836	37500	37500	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	962	37501	37501	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1067	37600	37600	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1206	37650	37650	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1353	37655	-	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1463	37700	37600	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1578	37750	37750	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1692	37755	-	chars/Madara/Madara.def
+chars/Madara/SusanooLV2.cns	1730	38000	44	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	5	39000	37000	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	128	39001	39001	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	218	39020	39020	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	290	39021	39021	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	361	39080	39080	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	390	39085	39085	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	435	39081	39081	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	459	39086	39086	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	499	39100	9999	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	512	39200	39200	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	590	39300	39300	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	725	39400	39400	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	821	39405	39405	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	852	39500	39500	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1033	39600	39600	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1155	39650	36650	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1275	39655	-	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1312	39700	39700	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1429	39750	36750	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1450	39755	39755	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1577	40000	44	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1639	46000	500+var(11)	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1715	46001	501+var(11)	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1749	46050	340	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1802	46055	-	chars/Madara/Madara.def
+chars/Madara/SusanooPerfecto.cns	1832	46060	1020	chars/Madara/Madara.def
+chars/Sasuke Indra/SusanooLV3.cns	5	35000	35000	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	95	35001	35001	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	184	35020	35020	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	251	35021	35021	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	317	35080	35080	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	346	35085	35085	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	391	35100	9999	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	403	35200	35200	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	449	35210	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	482	35300	35200	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	528	35310	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	561	35400	35200	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	596	35500	35500+var(13)	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	719	35600	35500+var(13)	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	812	35700	35500+var(13)	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	914	35999	35999	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	943	36000	36000	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	977	36001	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1066	36002	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1093	36010	340	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1126	36011	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1155	36200	36200	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1275	36205	36205	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1307	36210	36210	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1422	36215	36215	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1456	36300	36300	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1576	36310	36310	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1692	36400	36400	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1745	36450	36450	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1836	36455	9999	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1875	36500	36500	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	1936	36550	36450	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2034	36555	9999	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2073	36600	36600	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2141	36605	36605	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2173	36650	36650	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2267	36700	36700	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2331	36705	36705	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2363	36750	36750	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooLV3.cns	2486	36755	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	5	39000	37000	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	128	39001	39001	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	218	39020	39020	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	290	39021	39021	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	361	39080	39080	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	390	39085	39085	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	435	39081	39081	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	459	39086	39086	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	499	39100	9999	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	512	39200	39200	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	590	39300	39300	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	725	39400	39400	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	821	39405	39405	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	852	39500	39500	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1032	39700	39700	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1174	39750	39750	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1317	39751	39750	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1364	39780	3050	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1390	39790	39790	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1513	39795	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1625	39600	39600	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1774	39605	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1806	39650	39650	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1930	40000	44	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	1992	46000	500+var(11)	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	2067	46001	501+var(11)	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	2101	46050	340	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	2154	46055	-	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke Indra/SusanooPerfecto.cns	2184	46060	1020	chars/Sasuke Indra/Sasuke Indra.def
+chars/Sasuke_BTM/Susano.cns	8	4000	4000	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	110	4001	4001	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	133	4002	44	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	212	4003	44	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	262	4005	9999	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	277	4050	4050	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	449	4052	4052	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	483	4053	4052	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	534	4055	4055	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	597	4056	4056	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	660	4200	4200	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	788	4300	4300	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	942	4400	4400	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1057	4500	4500	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1245	4600	4600	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1469	4700	4700	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1582	4750	4750	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1706	4800	4800	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1832	4850	4850	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	1954	4860	4860	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	2087	4900	4900	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	2264	4950	4950	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	2407	4951	4950	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	2454	4980	3050	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/Sasuke_BTM/Susano.cns	2480	4990	4990	chars/Sasuke_BTM/Sasuke_BTM.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	5	3000	3000	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	171	3001	3001	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	251	3002	3002	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	506	3004	-	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	549	3005	-	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	618	3050	3050	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	722	3055	9999	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	762	3056	188	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	812	3091	3080	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	850	3060	3060	chars/kakashi/kakashi.def
+chars/kakashi/Susanoo Kamui Lighing Blade.cns	888	3070	3070	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	5	39000	39000	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	128	39001	39001	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	218	39020	39020	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	290	39021	39021	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	361	39080	39080	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	390	39085	39085	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	435	39081	39081	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	459	39086	39086	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	499	39100	9999	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	512	39200	39200	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	590	39300	39300	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	725	39400	39400	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	821	39405	39405	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	852	39500	39500	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1033	39600	39600	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1201	39650	39650	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1247	39655	39655	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1385	39700	39700	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1503	39750	39750	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1607	39755	9999	chars/kakashi/kakashi.def
+chars/kakashi/SusanooPerfecto.cns	1645	40000	44	chars/kakashi/kakashi.def
