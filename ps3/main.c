@@ -1,3 +1,4 @@
+#include <sys/stat.h>
 #include <stdio.h>
 #include <malloc.h>
 #include <stdlib.h>
@@ -43,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.32 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.33 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -78,15 +79,18 @@ static void present(gcmContextData *ctx,rsxBuffer *out,u32 source) {
 int main(void) {
     Menu m={0};
     defaults(&m.cfg);
+    mkdir(ROOT "chars",0755);mkdir(ROOT "stages",0755);mkdir(ROOT "sound",0755);
     scan_catalog();
     settings_file(&m.cfg,ROOT "menu.cfg",0);
     m.seed=(unsigned)time(NULL);
     startup("recursos",0,0);
     if(!init_view()) return 1;
     startup("memoria RSX",0,0);
-    void *host=memalign(1024*1024,HOST_SIZE);
+    // One 1 MiB command buffer. Pixel staging is mapped separately below.
+    const u32 hostSize=8*1024*1024;
+    void *host=memalign(1024*1024,hostSize);
     if(!host) return 2;
-    gcmContextData *ctx=initScreen(host,HOST_SIZE);
+    gcmContextData *ctx=initScreen(host,hostSize);
     rsxBuffer buffers[2];
     u16 w=0,h=0;
     startup("video",0,0);
@@ -138,6 +142,9 @@ int main(void) {
             int held[2]={pads[0]&15,pads[1]&15};
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][1])) held[i]|=BACK;
             for(int i=0;i<2;i++) if(pads[i]&(OK<<m.cfg.map[i][7])) held[i]|=FAST_LEFT;
+            // Preserve simultaneous face buttons through the user's remapping.
+            for(int i=0;i<2;i++) for(int j=0;j<4;j++)
+                if(pads[i]&(OK<<m.cfg.map[i][j])) held[i]|=OK<<j;
             uint64_t now=sysGetSystemTime();
             effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
             lastTime=now;refresh=2;

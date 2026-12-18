@@ -1,13 +1,5 @@
-#pragma once
-// BG11 follows the old background deltas. One bounded atlas for the current stage.
-enum { MAX_FRONT=8,MAX_STEPS=64,FRONT_PIXELS=524288 };
-typedef struct {int time,offset,w,h,width,height,x,y,tileX,tileY,alpha,add;} BgFrame;
-typedef struct {
-    int count,loop,vx,vy,dx,dy,curve[2][3],interpolate;
-    BgFrame frames[MAX_STEPS];
-    int length,repeat;
-} BgLayer;
-static struct {int count;BgLayer layers[MAX_FRONT];Pixel atlas[FRONT_PIXELS];} frontBg;
+#include "stage.h"
+static Foreground frontBg;
 static int read_front(gzFile f) {
     int h[3];
     frontBg.count=0;

@@ -1,0 +1,164 @@
+#pragma once
+// Structures stay in big-endian storage, including frame streams on the host.
+static int read_words(const U8 **stream,const U8 *end,void *out,int n) {
+    const U8 *p=*stream;
+    if(end-p<4*n) return 0;
+    for(int i=0;i<n;i++) {
+        uint32_t v=network32(p);p+=4;
+        memcpy((U8 *)out+i*4,&v,4);
+    }
+    *stream=p;return 1;
+}
+int tech_frame(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes) {
+    if(part->offset<0 || part->offset>=b->size || tick<0) return 0;
+    const U8 *p=b->bytes+part->offset,*end=b->bytes+b->size;
+    for(int j=0;j<part->count;j++) {
+        if(!read_words(&p,end,frame,9) || frame->time<1 || frame->time>600 ||
+           frame->n<0 || frame->n>16 || frame->off<0 || frame->off>=b->size ||
+           frame->w<=0 || frame->h<=0 || frame->w>4096 || frame->h>4096 ||
+           frame->ratio<1 || frame->ratio>64000 || frame->x < -65536 || frame->x>65536 ||
+           frame->y < -65536 || frame->y>65536 || frame->w*frame->h>(b->size-frame->off)/4 ||
+           end-p<16*frame->n) return 0;
+        if(tick<frame->time || j+1==part->count) {
+            if(boxes && !read_words(&p,end,boxes,frame->n*4)) return 0;
+            return 1;
+        }
+        tick-=frame->time;p+=frame->n*16;
+    }
+    return 0;
+}
+static int unpack_book(Book *b,const U8 *p,const U8 *end) {
+    int count;
+    if(!read_words(&p,end,&count,1) || count<0 || count>9 ||
+       !read_words(&p,end,&b->size,1) || b->size<0 || b->size>TECH_BYTES) return 0;
+    for(int i=0;i<count;i++) {
+        Technique *m=b->list+i;
+        if(!read_words(&p,end,m,5) || m->count<1 || m->count>20 || m->sounds<0 ||
+           m->sounds>12 || m->key<1 || m->key>9 || m->cost<1 || m->cost>9000) return 0;
+        m->duration=0;
+        for(int j=0;j<m->count;j++) {
+            Part *a=m->part+j;
+            if(!read_words(&p,end,a,21) || a->count<1 || a->count>96 || a->start<0 || a->start>960 ||
+               a->duration<1 || a->duration>480 || a->kind<0 || a->kind>2 ||
+               a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
+               a->vx < -400000 || a->vx>400000 || a->damage<0 || a->damage>999 ||
+               a->pause<0 || a->pause>90 || a->stun<0 || a->stun>90 ||
+               a->push < -400000 || a->push>400000 || a->lift < -400000 || a->lift>400000) return 0;
+            if((!a->kind || a->attack) && a->start+a->duration>m->duration) m->duration=a->start+a->duration;
+        }
+        for(int j=0;j<m->sounds;j++) {
+            int *v=m->sound[j];
+            if(!read_words(&p,end,v,3) || v[1]<0 || v[1]>b->size || v[2]<0 || v[2]>(b->size-v[1])/2) return 0;
+        }
+    }
+    if(end-p!=b->size) return 0;
+    memcpy(b->bytes,p,b->size);
+    b->count=count;return 1;
+}
+static int load_book(Book *b,FILE *f,int id) {
+    U8 entry[8];
+    if(id<0 || id>=134 || !get_at(f,id*8,entry,8)) return 0;
+    unsigned n=network32(entry+4);
+    if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
+    uLongf len=sizeof plane;
+    return uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
+}
+// Commands are stored relative to the opponent when the direction was sampled.
+// Forward and reverse motions work on either side. A chord must contain a new press.
+static int recipe(Book *b,int edge,int held,int facing) {
+    int x=(!!(held&RIGHT)-!!(held&LEFT))*facing, y=!!(held&UP)-!!(held&DOWN);
+    int dir=5+x+3*y;
+    for(int i=0;i<10;i++) if(b->ages[i]<60) b->ages[i]++;
+    if(dir!=b->previous) {
+        b->previous=dir;
+        if(dir!=5) {
+            for(int i=9;i>0;i--) {b->input[i]=b->input[i-1];b->ages[i]=b->ages[i-1];}
+            b->input[0]=dir;b->ages[0]=0;
+        }
+    }
+    if(!(edge&(OK|RANDOM|HELP))) return 0;
+    int keys=edge|held;
+    int mask=!!(keys&OK)+2*!!(keys&RANDOM)+4*!!(keys&HELP);
+    int button=mask==1?1:mask==2?2:mask==4?3:0;
+    int chord=mask==3?7:mask==6?8:mask==5?9:0;
+    if(b->ages[0]<=5 && (b->input[0]==6 || b->input[0]==4)) {
+        int forward=b->input[0]==6;
+        int diagonal=forward?3:1;
+        int i=b->input[1]==diagonal?2:1;
+        if(b->input[i]==2 && b->ages[i]<=15) {
+            memset(b->input,0,sizeof b->input);
+            if(chord) return chord;
+            return button?button+(forward?0:3):0;
+        }
+    }
+    if(dir==2 && button) return 6+button;
+    return 0;
+}
+static void tech_audio(Book *b) {
+    Technique *m=tech_current(b);
+    for(int i=0;i<m->sounds;i++) if(m->sound[i][0]==b->tick) b->cursor[i]=0;
+}
+static int start_tech(Actor *p,int key,int dir) {
+    Book *b=&p->book;
+    for(int i=0;i<b->count;i++) {
+        Technique *m=b->list+i;
+        if(m->key!=key) continue;
+        if(m->cost>p->power || p->y || p->vy || p->state>JUMP || p->shot.casting || b->current) return -1;
+        action(p,IDLE);p->dir=dir;p->charging=p->dash=p->inputTime=0;
+        p->power-=m->cost;b->current=i+1;b->tick=0;
+        memset(b->hits,0,sizeof b->hits);memset(b->counts,0,sizeof b->counts);
+        for(int j=0;j<12;j++) b->cursor[j]=1000000;
+        tech_audio(b);
+        return 1;
+    }
+    return 0;
+}
+static void advance_tech(Actor *p) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    if(++b->tick>=m->duration) {b->current=0;action(p,IDLE);return;}
+    tech_audio(b);
+    for(int j=0;j<m->count;j++) {
+        Part *a=m->part+j;
+        int t=b->tick-a->start;
+        if(a->kind || t<0 || t>=a->duration) continue;
+        if(a->near || a->far) {
+            Actor *q=game.p+(p==game.p);
+            int gap=(q->x-p->x)*p->dir-p->motion.front-q->motion.front;
+            if(gap>=4*a->near && gap<=4*a->far) {
+                b->tick=a->start+a->duration;
+                tech_audio(b);
+                continue;
+            }
+        }
+        p->subX+=p->dir*a->vx;p->x+=p->subX/1000;p->subX%=1000;
+    }
+}
+static int tech_contact(Actor *p,Actor *q,int *recoil) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    Frame *target=q->frames+q->index;
+    for(int j=0;j<m->count;j++) {
+        Part *s=m->part+j;
+        int age=b->tick-s->start;
+        if(!s->attack || (s->limit>0 && b->counts[j]>=s->limit) || age<s->active || age<0 || age>=s->duration ||
+           (b->hits[j] && (!s->period || age+1-b->hits[j]<s->period))) continue;
+        ArtFrame f;int hit[64];
+        if(!tech_frame(b,s,age,&f,hit)) continue;
+        for(int u=0;u<f.n;u++) for(int k=0;k<target->nh;k++) {
+            int *r=hit+4*u;
+            Rect box=world(p,(Rect){r[0],r[1],r[2],r[3]}),h=world(q,target->hurt[k]);
+            int dx=p->dir*(4*s->x+(s->kind?age*s->vx/1000:0)),dy=4*s->y;
+            if(box.l+dx>h.r || box.r+dx<h.l || box.t+dy>h.b || box.b+dy<h.t) continue;
+            b->hits[j]=age+1;b->counts[j]++;
+            if(s->pause>game.hitstop) game.hitstop=s->pause;
+            *recoil=-p->dir*s->push;
+            if(q->state==GUARD) return chip(s->damage,s->chip);
+            q->vy=s->lift;q->stun=s->stun;
+            p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;
+            p->comboTicks=100;
+            return s->damage;
+        }
+    }
+    return 0;
+}

@@ -269,6 +269,10 @@ int main(void) {
             reset(dir,gap);
             for(int t=0;t<240;t++) {
                 update(&m,(int[]){t?0:kind?NEXT:PREV,0},held);
+                if(!t && !id && kind && a->motion.attack[5]==18100) {
+                    assert(a->state==IDLE && a->power==9000);
+                    break;
+                }
                 if(!t) assert(a->state==SPECIAL+kind);
                 if(a->combo>powerHits[kind]) powerHits[kind]=a->combo;
                 int dealt=10000-game.p[1].hp;

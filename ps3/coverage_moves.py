@@ -19,9 +19,9 @@ def starter(i,button,down,fallback):
     return fallback
 import gzip
 casts=gzip.decompress((root/"casts.gz").read_bytes())
-print('''# Golpes da versão 0.32
+print('''# Golpes da versão 0.33
 
-Os números são estados CNS. As aberturas consideram o personagem parado no chão, sem barra, sem restrição de alcance e com controles padrão. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+O banco [ESPECIAIS](ESPECIAIS.md) tem prioridade sobre estes comandos antigos. Os números são estados CNS. As aberturas consideram o personagem parado no chão, sem barra, sem restrição de alcance e com controles padrão. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|'''.replace('| \n','|\n'))
@@ -48,7 +48,7 @@ for i,line in enumerate(sys.stdin.read().splitlines()[:134]):
                   multi=sum(x.bit_count()>1 for x in m[201:214]),moves=sum(map(bool,ids)))
     columns=[name,chain,*[str(x or '—') for x in [ids[starter(i,2,0,1)],ids[starter(i,4,0,2)],ids[starter(i,4,1,3)]]]]
     for n,c in zip(ids[4:6],m[198:200]):
-        columns.append(f'{n} ({c})' if n else '—')
+        columns.append("—" if i==0 and n==18100 else f'{n} ({c})' if n else '—')
     state,helper,cost=struct.unpack_from(">3i",casts,13524*i)
     print('| '+' | '.join(columns+[str(m[200] or 10),f'{state} ({cost})' if state else '—'])+' |')
 print(totals,file=sys.stderr)

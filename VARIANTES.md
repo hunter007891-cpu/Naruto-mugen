@@ -1,4 +1,4 @@
-# Variantes mistas da 0.32
+# Variantes mistas da 0.33
 
 Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exige que o segundo golpe diferente acerte dentro do contador de combo. Cada sentido pode ter conectado a uma distância diferente. A simulação registra o contato mesmo quando o defensor já poderia reagir. Uma falha vale apenas para os cenários testados.
 

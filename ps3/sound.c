@@ -11,13 +11,36 @@ static u32 number;
 static int enabled,idx,track=-1,playing=-1;
 #define STB_VORBIS_NO_PUSHDATA_API
 #include "stb_vorbis.c"
+#define DR_MP3_IMPLEMENTATION
+#define DR_MP3_NO_SIMD
+#include "dr_mp3.h"
+#include <strings.h>
+static drmp3 mp3;
+static int mp3Active;
+static unsigned phase;
 static stb_vorbis *stream;
+static void close_music(void) {
+    if(stream) stb_vorbis_close(stream);
+    if(mp3Active) drmp3_uninit(&mp3);
+    stream=NULL;mp3Active=0;phase=0;
+}
 static short effects[3][65536];
 static short samples[4096];
 static short linear[256];
 static unsigned length[3],pos,next,available;
 static int load_music(int i) {
     char path[128];
+    if(i>=100 && source_def(1,i-100)) {
+        const char *ext=strrchr(game.music,'.');
+        if(!ext) return 0;
+        if(!strcasecmp(ext,".mp3")) {
+            mp3Active=drmp3_init_file(&mp3,game.music,NULL);
+            if(mp3Active && (mp3.channels>2 || !mp3.channels || !mp3.sampleRate)) close_music();
+            return mp3Active;
+        }
+        stream=stb_vorbis_open_filename(game.music,NULL,NULL);
+        return stream!=NULL;
+    }
     if(i>=100) mod_path(path,1,i-100,"music.ogg");
     else snprintf(path,sizeof path,ROOT "music%d.ogg",i);
     stream=stb_vorbis_open_filename(path,NULL,NULL);
@@ -30,8 +53,7 @@ void sound_end(void) {
         audioQuit();
         enabled=0;
     }
-    if(stream) stb_vorbis_close(stream);
-    stream=NULL;track=-1;
+    close_music();track=-1;
 }
 int sound_init(void) {
     for(int i=0;i<256;i++) {
@@ -64,7 +86,7 @@ void sound_update(const Menu *m,int effect) {
     int bg=m->screen==FIGHT?(game.finished && game.endTick>=96?32:m->stage>=BASE_MAPS?100+m->stage:3+m->stage):m->screen==PICK || m->screen==STAGE || m->screen==READY;
     if(bg!=track) {
         track=bg;
-        if(stream) stb_vorbis_close(stream);
+        close_music();
         if(!load_music(track) && track>=3 && track<100) load_music(2);
         available=next=0;
     }
@@ -98,18 +120,41 @@ void sound_update(const Menu *m,int effect) {
     while(((idx-read+32)%32)<9) {
         float *dst=(float *)(uintptr_t)port.audioDataStart+idx*512;
         for(int i=0;i<256;i++) {
+            float value=0;
+            if(mp3Active) {
+                if(next>=available) {
+                    next=0;
+                    available=drmp3_read_pcm_frames_s16(&mp3,4096/mp3.channels,samples);
+                    if(!available) {drmp3_seek_to_pcm_frame(&mp3,0);samples[0]=samples[1]=0;available=1;}
+                }
+                int sample=mp3.channels==1?samples[next]:(samples[next*2]+samples[next*2+1])/2;
+                value=sample*v[MUSIC];
+                phase+=mp3.sampleRate;next+=phase/48000;phase%=48000;
+            } else {
             if(next>=available) {
                 next=0;
                 available=stream?2*stb_vorbis_get_samples_short_interleaved(stream,1,samples,4096):0;
                 if(!available) {if(stream) stb_vorbis_seek_start(stream);samples[0]=0;available=2;}
             }
-            float value=samples[next++/2]*v[MUSIC];
+            value=samples[next++/2]*v[MUSIC];
+            }
             if(playing>=0 && pos<length[playing]) value+=effects[playing][pos++]*v[EFFECT];
             if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
                 Actor *a=game.p+side;
+                Technique *tech=tech_current(&a->book);
+                if(tech) for(int j=0;j<tech->sounds;j++) {
+                    int *cursor=a->book.cursor+j;
+                    if(*cursor/3<tech->sound[j][2]) {
+                        int pos=tech->sound[j][1]+2*((*cursor)++/3);
+                        const unsigned char *d=a->book.bytes+pos;
+                        value+=(int16_t)(d[0]*256+d[1])*v[EFFECT];
+                    }
+                }
                 if(event[side]) {
                     unsigned k=event[side]-1;
-                    if(offset[side]/4<a->eventLength[k])
+                    if(!k && a->introSamples && offset[side]/4<(unsigned)a->introSamples)
+                        value+=a->introPCM[offset[side]++/4]*v[EFFECT];
+                    else if(offset[side]/4<a->eventLength[k])
                         value+=linear[a->samples[k][offset[side]++/4]]*v[EFFECT];
                     else event[side]=0;
                 }

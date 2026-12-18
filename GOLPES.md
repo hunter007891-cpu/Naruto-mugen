@@ -1,10 +1,10 @@
-# Golpes da versão 0.32
+# Golpes da versão 0.33
 
-Os números são estados CNS. As aberturas consideram o personagem parado no chão, sem barra, sem restrição de alcance e com controles padrão. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
+O banco [ESPECIAIS](ESPECIAIS.md) tem prioridade sobre estes comandos antigos. Os números são estados CNS. As aberturas consideram o personagem parado no chão, sem barra, sem restrição de alcance e com controles padrão. O traço indica ausência de golpe convertido. A sequência de X aceita novo toque após contato quando há seta → e exige acerto quando há seta ⇒. O número entre parênteses é o custo de energia. Segure R2 para carregar chakra. O ganho padrão é 10 por ciclo. A classificação especial e super usa o limiar de 2000 pontos do port. A lista indica os dados carregados, sem garantir a execução completa do script.
 
 | Personagem | Sequência X | Quadrado | Triângulo | ↓ + Triângulo | ↓↘→ X | ↓↘→ △ | R2 | ↓↘→ □ (custo) |
 |---|---|---|---|---|---|---|---|---|
-| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 300 | 400 | 400 | — | 18100 (2500) | 10 | — |
+| G6_Naruto_Kid | 200 → 210 ⇒ 220 | 300 | 400 | 400 | — | — | 10 | — |
 | G6_Naruto_Kid_1_Tail | 200 → 210 ⇒ 220 | 300 | 400 | 400 | — | 18100 (2500) | 10 | — |
 | G6_Naruto | 200 → 210 ⇒ 220 | 210 | 220 | 300 | — | — | 10 | 3100 (2500) |
 | naruto_1_cola | 200 → 210 ⇒ 220 | 300 | 400 | 400 | — | — | 10 | 3800 (2500) |

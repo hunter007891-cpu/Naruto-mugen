@@ -14,6 +14,7 @@ int main(void) {
     q->motion.sx=q->motion.sy=1000;
     q->frames[0].nh=1;
     for(int i=0;i<134;i++) {
+        p->fighter=i? -1:0; // Exercise raw AIR coordinates, before character-specific helper displacement.
         int meta[357];
         for(int j=0;j<357;j++) meta[j]=word();
         memcpy(&p->motion,meta,sizeof meta);
@@ -22,7 +23,11 @@ int main(void) {
             int state=k<2?LIGHT+k:EXTRA1+k-2;
             p->count[state]=n;
             p->power=9000;
-            assert(strike(p,k)==!!n);
+            if(!i && k==5 && p->motion.attack[k]==18100) {
+                // The base CMD requires a different form. Check geometry independently.
+                assert(!strike(p,k) && p->power==9000);
+                action(p,state);
+            } else assert(strike(p,k)==!!n);
             if(!n) continue;
             slots++;
             for(int j=0;j<n;j++) {

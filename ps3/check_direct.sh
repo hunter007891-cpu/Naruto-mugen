@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_tech.c ps3/menu.c -lz -o "$tmp/tech"
+"$tmp/tech" "${1:?USRDIR}/tech.bin"
+if [[ -n ${2:-} ]]; then
+    gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_raw.c ps3/menu.c -lz -o "$tmp/raw"
+    gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_scene.c ps3/menu.c -lz -o "$tmp/scenes"
+    "$tmp/raw" "$2"/chars/*/*.[dD][eE][fF]
+    "$tmp/scenes" "$2"/stages/*.[dD][eE][fF]
+fi

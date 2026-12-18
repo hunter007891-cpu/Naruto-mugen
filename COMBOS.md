@@ -1,4 +1,4 @@
-# Combos e variantes por personagem • 0.32
+# Combos e variantes por personagem • 0.33
 
 As duas primeiras colunas de dados mostram pistas nos arquivos originais. A coluna CMD indica chamadas com condição de estado aéreo. A coluna CNS indica estados de ataque com PosAdd positivo em relação ao corpo do oponente e Turn. Podem depender de outras condições. Os números a seguir identificam estados do port.
 
@@ -6,7 +6,7 @@ As últimas colunas mostram **acertos consecutivos máximos em simulação nativ
 
 | Personagem | CMD aéreo | CNS giro | Variantes terrestres | Aéreo no port | Giro no port | X | Quadrado | Triângulo | Ar | Giro acertou | ↓↘→ X | ↓↘→ △ | ↓↘→ □ (sentidos) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G6_Naruto_Kid | 15600, 600, ifelse(statetype = a,1280,1200) | 15620 | 310, 400, 420 | 600, 610, 620 | — | 3 | 3 | 1 | 3 | — | — | 1 | — |
+| G6_Naruto_Kid | 15600, 600, ifelse(statetype = a,1280,1200) | 15620 | 310, 400, 420 | 600, 610, 620 | — | 3 | 3 | 1 | 3 | — | — | 0 | — |
 | G6_Naruto_Kid_1_Tail | 15600, 600, ifelse(statetype = a,1280,1200) | 15620 | 310, 400, 420 | 600, 610, 620 | — | 3 | 3 | 1 | 3 | — | — | 1 | — |
 | G6_Naruto | 11600, 600, ifelse(statetype = a,1280,1200), ifelse(statetype = a,330,1000) | 11610, 11620 | 310, 410 | 600, 610, 620 | — | 2 | 2 | 2 | 3 | — | — | — | 2 |
 | naruto_1_cola | 11600, 600 | 11610, 11620 | 310, 410, 400 | 600, 610, 620 | — | 3 | 2 | 2 | 3 | — | — | — | 2 |

@@ -1,4 +1,5 @@
 #pragma once
+#include "tech.h"
 #include "casts.h"
 #include "menu.h"
 static const int barrage_hit[4]={22,45,70,96};
@@ -31,6 +32,7 @@ typedef struct {
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
     unsigned char rules[128][16];
+    int recipe[2],introSamples; int16_t introPCM[96000];
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
     int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
@@ -45,9 +47,11 @@ typedef struct {
     uint32_t artPixels[375000];
     unsigned eventLength[7],introShake;
     unsigned char samples[7][18000];
+    Book book;
 } Actor;
 typedef struct {
     Actor p[2];
+    char music[384];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int wins[2],finished,ticks,pending[2],fraction;
     int pauseOwner,pauseRow,result,introLength;

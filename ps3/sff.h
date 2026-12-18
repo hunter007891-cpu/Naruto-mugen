@@ -1,0 +1,189 @@
+#pragma once
+// Small read-only SFF reader. Scratch storage is shared only during loading.
+// Decoded frames are copied into the requesting fighter's atlas.
+#include <stdint.h>
+#include <zlib.h>
+#include "def.h"
+typedef unsigned char U8;
+static unsigned le16(const U8 *p) {return p[0]+256u*p[1];}
+static unsigned le32(const U8 *p) {return le16(p)+(le16(p+2)<<16);}
+static unsigned network32(const U8 *p) {return (unsigned)p[0]<<24|p[1]<<16|p[2]<<8|p[3];}
+static int get_at(FILE *f,uint64_t offset,void *buf,size_t n) {
+    return f && offset<0x7fffffff && !fseek(f,(long)offset,SEEK_SET) && fread(buf,1,n,f)==n;
+}
+enum { SFF_MAX=8192, IMAGE_MAX=1048576 };
+typedef struct {unsigned g,i,off,len,pal,fmt,link;int x,y,w,h;} SpriteRec;
+static struct {
+    FILE *file;
+    unsigned count,version,palette,countPal,data;
+    SpriteRec rec[SFF_MAX];
+} sprites;
+static U8 packed[5*1048576],plane[10*1048576];
+static uint32_t rgba[IMAGE_MAX],bigColors[256];
+static int bigIndexed;
+static unsigned stage_pixel(int i) {return bigIndexed?bigColors[plane[i]]:rgba[i];}
+static void sff_close(void) {
+    if(sprites.file) fclose(sprites.file);
+    sprites.file=NULL;
+}
+static int sff_index(FILE *f) {
+    U8 h[80],r[32];
+    if(!get_at(f,0,h,sizeof h) || memcmp(h,"ElecbyteSpr\0",12)) return 0;
+    int v=sprites.version=h[15];
+    if(v!=1 && v!=2) return 0;
+    unsigned table=le32(h+(v==1?24:36)),palette=0;
+    sprites.count=le32(h+(v==1?20:40));
+    if(!sprites.count || sprites.count>SFF_MAX) return 0;
+    sprites.palette=le32(h+44);sprites.countPal=le32(h+48);sprites.data=le32(h+52);
+    for(unsigned j=0;j<sprites.count;j++) {
+        SpriteRec *s=sprites.rec+j;
+        if(v==1) {
+            if(!get_at(f,table,r,32)) return 0;
+            *s=(SpriteRec){le16(r+12),le16(r+14),table+32,le32(r+4),0,0,le16(r+16),
+                           (int16_t)le16(r+8),(int16_t)le16(r+10),0,0};
+            if(!r[18] && s->len>=769 && s->len<0x7fffffff) palette=s->off+s->len-768;
+            s->pal=palette;table=le32(r);
+            if(!table) {sprites.count=j+1;break;}
+        } else {
+            if(!get_at(f,(uint64_t)table+28*j,r,28)) return 0;
+            unsigned data=le32(h+((r[26]&1)?60:52));
+            if(data>0x7fffffff || le32(r+16)>0x7fffffff) return 0;
+            *s=(SpriteRec){le16(r),le16(r+2),data+le32(r+16),le32(r+20),le16(r+24),r[14],
+                           le16(r+12),(int16_t)le16(r+8),(int16_t)le16(r+10),le16(r+4),le16(r+6)};
+        }
+    }
+    return 1;
+}
+static int sff_open(const char *file) {
+    sff_close();
+    sprites.file=fopen(file,"rb");
+    if(sff_index(sprites.file)) return 1;
+    sff_close();return 0;
+}
+static int sprite_id(unsigned g,unsigned i) {
+    for(unsigned j=0;j<sprites.count;j++)
+        if(sprites.rec[j].g==g && sprites.rec[j].i==i) return (int)j;
+    return -1;
+}
+static int decode_lz5(const U8 *p,const U8 *end,int count) {
+    int n=0,bits=0,acc=0;
+    while(n<count && p<end) {
+        int flags=*p++;
+        for(int b=1;b<=128 && n<count;b*=2) {
+            if(p==end) return 0;
+            int token=*p++,len;
+            if(flags&b) {
+                int dist;
+                if(token&63) {
+                    len=(token&63)+1;acc=acc*4+(token>>6);bits+=2;
+                    if(bits==8) {dist=acc+1;acc=bits=0;}
+                    else {if(p==end) return 0;dist=(*p++)+1;}
+                } else {
+                    if(end-p<2) return 0;
+                    dist=token*4+(*p++)+1;len=(*p++)+3;
+                }
+                if(dist>n || len>count-n) return 0;
+                while(len--) {plane[n]=plane[n-dist];n++;}
+            } else {
+                len=token>>5;
+                if(!len) {if(p==end) return 0;len=8+*p++;}
+                if(len>count-n) return 0;
+                memset(plane+n,token&31,len);n+=len;
+            }
+        }
+    }
+    return n==count;
+}
+// PNG8 stores SFF palette indices. Do not substitute the PNG palette.
+static int decode_png(U8 *p,U8 *end,int w,int h) {
+    if(end-p<33 || memcmp(p,"\211PNG\r\n\032\n",8) || network32(p+16)!=(unsigned)w ||
+       network32(p+20)!=(unsigned)h || p[24]!=8 || p[28]) return 0;
+    int step=p[25]==6?4:p[25]==2?3:p[25]==3 || !p[25]?1:0;
+    if(!step) return 0;
+    unsigned size=0;p+=8;
+    while(end-p>=12) {
+        unsigned n=network32(p);
+        if(n>(unsigned)(end-p)-12) return 0;
+        if(!memcmp(p+4,"IDAT",4)) {memmove(packed+size,p+8,n);size+=n;}
+        p+=n+12;
+    }
+    int stride=w*step;
+    uLongf total=(stride+1)*h;
+    if(total>sizeof plane || uncompress(plane,&total,packed,size)!=Z_OK || total!=(unsigned)(stride+1)*h) return 0;
+    for(int j=0;j<h;j++) {
+        int f=plane[j*(stride+1)];
+        if(f>4) return 0;
+        for(int i=0;i<stride;i++) {
+            int k=j*stride+i;
+            int a=i>=step?plane[k-step]:0,b=j?plane[k-stride]:0,c=j && i>=step?plane[k-stride-step]:0;
+            int pa=abs(b-c),pb=abs(a-c),pc=abs(a+b-2*c);
+            int pred=f==0?0:f==1?a:f==2?b:f==3?(a+b)/2:pa<=pb && pa<=pc?a:pb<=pc?b:c;
+            plane[k]=plane[k+j+1]+pred;
+        }
+    }
+    return step;
+}
+static int decode_sprite(int index,int *w,int *h) {
+    if((unsigned)index>=sprites.count) return 0;
+    bigIndexed=0;
+    SpriteRec s=sprites.rec[index];
+    for(int j=0;j<32 && !s.len && s.link<sprites.count;j++) s=sprites.rec[s.link];
+    if(!s.len || s.len>sizeof packed || !get_at(sprites.file,s.off,packed,s.len)) return 0;
+    U8 colors[1024]={0},*end=packed+s.len;
+    int step=1;
+    if(sprites.version==1) {
+        if(s.len<128 || packed[0]!=10 || packed[3]!=8 || packed[65]!=1 || !s.pal) return 0;
+        *w=(int)le16(packed+8)-le16(packed+4)+1;*h=(int)le16(packed+10)-le16(packed+6)+1;
+        int pitch=le16(packed+66);
+        if(*w<1 || *h<1 || *w>pitch || pitch>4096 || *h>4096 || pitch*(*h)>IMAGE_MAX) return 0;
+        U8 *p=packed+128;
+        for(int n=0;n<pitch*(*h);) {
+            if(p==end) return 0;
+            int value=*p++,len=1;
+            if(value>=192) {if(p==end) return 0;len=value&63;value=*p++;}
+            if(!len || len>pitch*(*h)-n) return 0;
+            memset(plane+n,value,len);n+=len;
+        }
+        for(int j=0;j<*h;j++) memmove(plane+j*(*w),plane+j*pitch,*w);
+        if(!get_at(sprites.file,s.pal,colors,768)) return 0;
+    } else {
+        *w=s.w;*h=s.h;
+        if(s.w<1 || s.h<1 || s.w>8192 || s.h>4096 || s.w*s.h>10*1048576) return 0;
+        int count=s.w*s.h;
+        if(s.fmt==0 && s.len==(unsigned)count) memcpy(plane,packed,count);
+        else if(s.len<=4) return 0;
+        else if(s.fmt==4) {if(!decode_lz5(packed+4,end,count)) return 0;}
+        else if(s.fmt==2) {
+            U8 *p=packed+4;
+            for(int n=0;n<count;) {
+                if(p==end) return 0;
+                int v=*p++,len=1;
+                if((v&192)==64) {if(p==end) return 0;len=v&63;v=*p++;}
+                if(!len || len>count-n) return 0;
+                memset(plane+n,v,len);n+=len;
+            }
+        } else if(s.fmt>=10 && s.fmt<=12) {
+            if(!(step=decode_png(packed+4,end,s.w,s.h))) return 0;
+        } else return 0;
+        if(step==1) {
+            U8 r[16];unsigned size=0;
+            for(int j=0;j<32 && s.pal<sprites.countPal;j++) {
+                if(!get_at(sprites.file,(uint64_t)sprites.palette+16*s.pal,r,16)) return 0;
+                size=le32(r+12);
+                if(size) break;
+                s.pal=le16(r+6);
+            }
+            if(!size || size>1024 || !get_at(sprites.file,(uint64_t)sprites.data+le32(r+8),colors,size)) return 0;
+        }
+    }
+    if(*w * *h>IMAGE_MAX) {
+        if(step!=1 || sprites.version!=2) return 0;
+        for(int j=1;j<256;j++) bigColors[j]=network32(colors+4*j)|255;
+        bigIndexed=1;return 1;
+    }
+    for(int j=0;j<*w * *h;j++) {
+        U8 *p=step==1?colors+plane[j]*(sprites.version==1?3:4):plane+step*j;
+        rgba[j]=step==1 && !plane[j]?0:((unsigned)p[0]<<24|p[1]<<16|p[2]<<8|(step==4?p[3]:255));
+    }
+    return 1;
+}

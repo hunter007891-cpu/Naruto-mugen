@@ -7,7 +7,12 @@
 #include <string.h>
 #include <zlib.h>
 Fight game;
+#include "raw_actor.h"
 static int bound_position(int v,int min,int max);
+static int chip(int damage,int authored);
+static Rect world(Actor *p,Rect b);
+static void action(Actor *p,int state);
+#include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
     int edge=640+game.stage.left+(side>0?game.stage.width:0);
@@ -167,6 +172,8 @@ static void action(Actor *p,int state) {
         p->subX=0;
     }
     if(state==HURT || state==KO) {
+        p->book.current=0;
+        memset(p->book.input,0,sizeof p->book.input);
         p->shot.casting=0;
         p->hold=p->tactic=0;
     }
@@ -190,6 +197,18 @@ static int enter(Menu *m,int i,int slot) {
     memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
     p->shot=(Flight){0};
     int selected=m->picks[i][slot],base=selected==134?90:selected;
+    const char *src=source_def(0,selected);
+    p->introSamples=p->recipe[0]=p->recipe[1]=0;
+    memset(&p->book,0,offsetof(Book,bytes));
+    if(selected>=0 && selected<134) {
+        FILE *bank=fopen(ROOT "tech.bin","rb");
+        int valid=load_book(&p->book,bank,selected);
+        if(bank) fclose(bank);
+        if(!valid) return 0;
+    }
+    if(src) {
+        if(!raw_load(p,src,i)) return 0;
+    } else {
     if(!load(p,selected) || !load_cast(p,base)) return 0;
     if(selected==134) {
         memset(&p->cast,0,sizeof p->cast);
@@ -220,6 +239,7 @@ static int enter(Menu *m,int i,int slot) {
     fclose(events);
     if(!ok) return 0;
     p->introShake=entry[14];
+    }
     p->dash=p->charging=p->tap=p->tapTime=0;
     p->guards=p->guardTime=p->event=0;
     p->barrage=p->summon=p->inputTime=p->turn=0;
@@ -255,21 +275,28 @@ static void start_intro(void) {
         Actor *p=game.p+i;
         int art=0;
         for(int j=0;j<p->artCount[0];j++) art+=p->art[j].time;
-        int voice=4+72*i+(p->eventLength[0]+199)/200;
+        int voice=4+72*i+((p->introSamples?p->introSamples:p->eventLength[0])+199)/200;
         if(art>duration) duration=art;
         if(voice>duration) duration=voice;
     }
     game.delay=game.introLength=duration+76;
 }
+#include "raw_stage.h"
 int begin_fight(Menu *m,int second) {
     char path[128];
     memset(&game,0,sizeof game);
     if(!m || m->stage<0 || m->stage>=map_count()) return 0;
+    const char *stageSource=source_def(1,m->stage);
+    int ok=1;
+    if(stageSource) {
+        Local local;
+        if(!raw_camera(stageSource,&local)) return 0;
+    } else {
     if(m->stage>=BASE_MAPS) mod_path(path,1,m->stage,"camera.bin");
     else snprintf(path,sizeof path,ROOT "y%d",m->stage);
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
-    int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
+    ok=fread(&game.stage,sizeof game.stage,1,f)==1;
     if(!ok) {fclose(f);return 0;}
     if(game.stage.width<1 || game.stage.width>65536 || game.stage.height<1 || game.stage.height>65536 ||
        game.stage.minZoom<=0 || game.stage.maxZoom<game.stage.minZoom || game.stage.maxZoom>10000 ||
@@ -280,10 +307,11 @@ int begin_fight(Menu *m,int second) {
     game.stage.width+=2*extra;
     game.stage.minX-=extra;
     game.stage.maxX+=extra;
+    fclose(f);
+    }
     game.floor=game.stage.floor;
     game.ticks=game.fraction=game.pending[0]=game.pending[1]=0;
     if(game.stage.width<=0||game.stage.height<=0||game.stage.maxZoom<=0) ok=0;
-    fclose(f);
     int t=m->cfg.value[TIME];
     game.life=300+100*m->cfg.value[LIFE];
     game.time=m->mode==TRAINING?0:TIMER_TICKS*(t==11?999:t==10?99:10*t);
@@ -341,6 +369,7 @@ static int contact_target(const Actor *p,int k,int button) {
 }
 static int strike(Actor *p,int k) {
     if(k<0 || k>=13) return 0;
+    if((k==4 || k==5) && p->fighter==0 && p->motion.attack[k]==18100) return 0;
     if(k==1 && p->motion.script[k].warp && p->warpLock) return 0;
     int state=k<2?LIGHT+k:EXTRA1+k-2;
     int cost=(k==4 || k==5)?p->motion.cost[k-4]:0;
@@ -520,6 +549,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
     return 0;
 }
 static int contact(Actor *p,Actor *q,int *recoil) {
+    if(p->book.current) return tech_contact(p,q,recoil);
     int k=move_index(p->state);
     if(k<0) return 0;
     unsigned mask=p->motion.mask[k];
@@ -613,8 +643,8 @@ static void keep_in_frame(Actor *pair) {
     int z=bound_position(game.stage.minZoom,450,1100);
     int overflow=r->x-l->x+width(l,-1)+width(r,1)-1160000/z;
     if(overflow<=0) return;
-    int left=l->state==IDLE && !l->y && !l->vy && !l->shot.casting && !l->freeze;
-    int right=r->state==IDLE && !r->y && !r->vy && !r->shot.casting && !r->freeze;
+    int left=!l->book.current && l->state==IDLE && !l->y && !l->vy && !l->shot.casting && !l->freeze;
+    int right=!r->book.current && r->state==IDLE && !r->y && !r->vy && !r->shot.casting && !r->freeze;
     if(!(left||right)) return;
     int step=bound_position(overflow,1,12);
     if(left) l->x+=right?(step+1)/2:step;
@@ -756,10 +786,16 @@ static int update(Menu *m,int *key,int *held) {
             if(p[i].spent) queue_button(p+i,key[i]);
             continue;
         }
+        if(p[i].book.current) {advance_tech(p+i);continue;}
         int d=i?-dir:dir,k=key[i],h=held[i];
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];
             m->seed=m->seed*1664525u+1013904223u;
+            if(p[i].book.count && !p[i].cooldown && (m->seed>>24)<12 &&
+               abs(p[0].x-p[1].x)<540) {
+                int move=p[i].book.list[(m->seed>>8)%p[i].book.count].key;
+                if(start_tech(p+i,move,d)>0) {p[i].cooldown=45;continue;}
+            }
             int target=controller(p+i,p+1-i,0,0,level+1,m->seed);
             if(target>=0) {
                 p[i].dir=d;
@@ -770,12 +806,23 @@ static int update(Menu *m,int *key,int *held) {
             k=0;h=m->training?BACK:0;
         }
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
+        int combo=recipe(&p[i].book,k,h,d);
+        if(combo) {
+            int done=start_tech(p+i,combo,d);
+            if(done>0) continue;
+            if(done<0) k&=~(OK|RANDOM|HELP);
+            if(!done && source_def(0,p[i].fighter) && p[i].state<=WALK) {
+                for(int j=0;j<2;j++) if(combo==p[i].recipe[j]) {
+                    if(strike(p+i,j+4)) k=0;
+                }
+            }
+        }
         advance(p+i,command(p+i,k,h,d),h,d);
     }
     keep_in_frame(p);
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
     if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
-        if(p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
+        if(!p[i].book.current && p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
     int damage[2],recoil[2]={0};
     damage[0]=contact(p+1,p,recoil);
     damage[1]=contact(p,p+1,recoil+1);
@@ -816,6 +863,7 @@ static void round_end(void) {
         game.hitstop=game.shake=game.delay=0;
         for(int i=0;i<2;i++) {
             Actor *a=p+i;
+            a->book.current=0;
             a->shot=(Flight){0};
             a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {

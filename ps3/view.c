@@ -448,7 +448,8 @@ static void selection(const Menu *m) {
                 int index=fighter_at(page,j);
                 if(index<0) break;
                 char path[128];
-                photo(mod_path(path,0,index,"icon.jpg"),&gridCache[j][0][0],43,21);
+                if(source_def(0,index)) raw_face(index,0,&gridCache[j][0][0],43,21);
+                else photo(mod_path(path,0,index,"icon.jpg"),&gridCache[j][0][0],43,21);
             }
             gridPage=page;
         }
@@ -478,7 +479,7 @@ static void selection(const Menu *m) {
         if(slot!=BASE_ROSTER) {
             if(portraits[i]!=slot) {
                 char path[128];face_file(path,slot,i);
-                portraits[i]=photo(path,&face[i][0][0],FW,FH)?slot:-1;
+                portraits[i]=(source_def(0,slot)?raw_face(slot,i,&face[i][0][0],FW,FH):photo(path,&face[i][0][0],FW,FH))?slot:-1;
             }
             if(portraits[i]==slot) for(int y=0;y<FH;y++)
                 memcpy(&screen[54+y][i?906:0],face[i][y],sizeof face[i][y]);
@@ -759,7 +760,44 @@ static void draw_helper(Actor *p) {
     SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,-1};
     paint_effect(&r,p->artPixels,-p->dir,x,y,scale);
 }
+static void technique_paint(Actor *p) {
+    const Book *b=&p->book;
+    const Technique *m=b->list+b->current-1;
+    int body=0;
+    for(int j=0;j<m->count;j++) {
+        const Part *a=m->part+j;
+        if(!a->kind && a->start<=b->tick) body=j;
+    }
+    for(int j=0;j<m->count;j++) {
+        const Part *a=m->part+j;
+        int t=b->tick-a->start;
+        if(t<0 || (a->kind?t>=a->duration:j!=body)) continue;
+        ArtFrame f;
+        if(!tech_frame(b,a,t,&f,NULL)) continue;
+        int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
+        int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
+        int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
+        if(w<1 || h<1 || w>8192 || h>8192) continue;
+        int dx=a->x*4+(a->kind?t*a->vx/1000:0);
+        int left=project(p->x+p->dir*dx)+p->dir*f.x*sx/1000-(p->dir<0?w:0);
+        int top=ground+((p->y+4*a->y)*zoom+f.y*sy)/1000;
+        if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
+        int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
+        for(int x=x0;x<x1;x++) {
+            int i=(x-left)*f.w/w;
+            map[x]=((p->dir<0)^!!f.flip)?f.w-1-i:i;
+        }
+        for(int y=top<0?0:top;y<H && y<top+h;y++) {
+            const unsigned char *row=b->bytes+f.off+((y-top)*f.h/h)*f.w*4;
+            for(int x=x0;x<x1;x++) {
+                const unsigned char *c=row+4*map[x];
+                if(c[3]) screen[y][x]=blend(screen[y][x],c[0]*65536+c[1]*256+c[2],c[3]);
+            }
+        }
+    }
+}
 static void fighter_layer(Actor *p,int aura) {
+    if(p->book.current) {technique_paint(p);return;}
     if(staging(p)) return;
     if(p->charging && p->state==IDLE && p->artCount[9]) {
         SparkFrame ring={0,160,24,0,0,2,220};
@@ -851,7 +889,7 @@ static void victory(const Menu *m) {
             if(j==a->slot && id<FIRST_MOD && id!=38 && id!=105) continue;
             char path[128];face_file(path,member,0);
             portraits[0]=-1;
-            if(!photo(path,&face[0][0][0],FW,FH)) continue;
+            if(!(source_def(0,member)?raw_face(member,0,&face[0][0][0],FW,FH):photo(path,&face[0][0][0],FW,FH))) continue;
             for(int y=0;y<137;y++) for(int x=0;x<137;x++)
                 background[217+y][630+151*j+x]=face[0][70+y*2][36+x*2];
         }
@@ -866,6 +904,13 @@ static void battle(const Menu *m) {
     int changed=cached!=20+m->stage;
     if(changed) {
         char file[128];
+        const char *src=source_def(1,m->stage);
+        if(src) {
+            movingBg=0;
+            if(!raw_scene(src,&panorama[0][0],&frontBg)) {
+                memset(panorama,0,sizeof panorama);frontBg.count=0;
+            }
+        } else {
         if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"stage.jpg");
         else snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
         if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
@@ -878,6 +923,7 @@ static void battle(const Menu *m) {
         if(movingBg) movingBg=memcmp(bgLight[0],bgLight[1],sizeof bgLight[0]) ||
             memcmp(bgLight[0],bgLight[2],sizeof bgLight[0]) || memcmp(bgLight[0],bgLight[3],sizeof bgLight[0]) ||
             memcmp(bgLight[0],bgLight[4],sizeof bgLight[0]);
+        }
         cached=20+m->stage;
     }
     int shake=game.shake?(game.shake%2?3:-3):0;
@@ -895,6 +941,8 @@ static void battle(const Menu *m) {
     int shade=0;
     for(int side=0;side<2;side++) {
         Actor *a=game.p+side;
+        Technique *tech=tech_current(&a->book);
+        if(tech && tech->cost>=2000 && a->book.tick<22) shade=110-abs(11-a->book.tick)*10;
         if(a->state==SUPER && a->motion.cost[1] && a->elapsed<22) {
             int amount=110-abs(11-a->elapsed)*10;
             if(amount>shade) shade=amount;
@@ -986,7 +1034,7 @@ void versus(Pixel *dst,const Menu *m,int t) {
         for(int i=0;i<2;i++) {
             int id=m->picks[i][0];
             char path[128];face_file(path,id,i);
-            if(portraits[i]!=id) portraits[i]=photo(path,&face[i][0][0],FW,FH)?id:-1;
+            if(portraits[i]!=id) portraits[i]=(source_def(0,id)?raw_face(id,i,&face[i][0][0],FW,FH):photo(path,&face[i][0][0],FW,FH))?id:-1;
             if(portraits[i]<0) continue;
             for(int x=0;x<331;x++) for(int y=x/10;y<326-x/10;y++)
                 background[201+y][i?1168-x:111+x]=face[i][y+70][i?352-x:x+21];

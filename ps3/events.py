@@ -32,7 +32,7 @@ if __name__=='__main__':
     root,out=map(Path,sys.argv[1:])
     common=bank(root/'data/common.snd')
     casts=gzip.decompress((out/'casts.gz').read_bytes())
-    entries=(out.parent.parent.parent/'entries32.txt').read_text().splitlines()
+    entries=(out.parent.parent.parent/'entries33.txt').read_text().splitlines()
     index=bytearray()
     for i,line in enumerate(list(sys.stdin)[:134]):
         folder=root/'chars'/line.strip().split('\t')[1]

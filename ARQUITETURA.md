@@ -1,18 +1,26 @@
-# 0.32 | Carregamento, luta e testes
+# 0.33 | Carregamento, luta e testes
 
-## Adicionar pastas
+## Pastas diretas no PS3
+
+Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00033/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os dois ZIPs de referência são recortes para análise e não contêm os sprites e sons de cada lutador.
+
+menu.c varre até quatro subdiretórios, ordena primeiro os extras preparados e depois os DEF por caminho. def.h resolve as referências locais. raw_actor.h e sff.h decodificam um subconjunto de CMD, CNS, AIR, SND e SFF na entrada da luta. raw_stage.h compõe o mapa selecionado. MP3 usa dr_mp3. A validação em máquina local não garante que todo arquivo caiba no console.
+
+A base recebe também tech.bin. techniques.py segue mudanças de estado e partes de Helper e Explod e armazena até nove técnicas por lutador. tech_runtime.h lê apenas o perfil selecionado, com até 9 milhões de bytes por lado. A janela direcional usa 15 ciclos desde baixo e 5 desde a direção final. Os botões devem estar juntos quando um deles for pressionado. O atalho tem prioridade sobre os comandos antigos. As pastas novas não recebem esse banco automaticamente. A conversão é opcional para o subconjunto direto.
+
+## Conversão opcional no PC
 
 O jogo instalado inclui 134 lutadores na primeira página, dois na segunda e 29 arenas. Para jogar com a base, basta instalar o PKG. Para converter extras no computador, extraia Fonte e Recursos juntos. Use Python 3.11 com Pillow, NumPy, FFmpeg e GCC. Use apenas arquivos de origem confiável.
 
 1. Organize os acréscimos em `extras/chars/Nome/Nome.def` com os arquivos do personagem na mesma pasta ou subpastas. Coloque mapas em `extras/stages`, com o SFF ao lado do DEF. Coloque músicas referenciadas por sound/ em `extras/sound`. Se disponível, inclua `extras/data/common.snd`.
 2. Na pasta do código execute `python3 -B ps3/mods.py extras release/USRDIR`. Uma chamada aceita vários personagens, inclusive lotes de 27. Verifique os erros impressos. O programa continua com os demais arquivos após uma falha.
-3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00032/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
+3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00033/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
 4. Use caminhos relativos distintos entre lotes. O identificador é derivado do caminho do DEF. Uma segunda execução pula destinos existentes. Para atualizar, gere numa saída nova e substitua só a pasta convertida correspondente após guardar a anterior.
 
 ## Ponte e limites
 
 - O instalador inclui a base pré-convertida. Ao receber a árvore original completa, o conversor consulta selectHD.def existente via src/roster.c para reconhecer os 134 diretórios e os 29 mapas embutidos. Não edita esse arquivo. Em lotes avulsos procura DEF recursivamente. Cada DEF de lutador fora dos diretórios da base é uma entrada. Arquivos com referências quebradas podem falhar.
-- mods.py lê os arquivos declarados no DEF em uma pasta temporária própria. Resolve diferenças de maiúsculas e rejeita travessia de diretórios e links simbólicos entre lutadores. Os originais ficam intactos. A pasta pronta recebe info.bin com assinatura CHR1 ou MAP1 e nome. O PS3 verifica também a versão de m.bin e indexa esses cabeçalhos durante o início. Não interpreta DEF bruto no console.
+- mods.py lê os arquivos declarados no DEF em uma pasta temporária própria. Resolve diferenças de maiúsculas e rejeita travessia de diretórios e links simbólicos entre lutadores. Os originais ficam intactos. A pasta pronta recebe info.bin com assinatura CHR1 ou MAP1 e nome. O PS3 verifica também a versão de m.bin e indexa esses cabeçalhos durante o início. A leitura direta de DEF usa outro caminho, descrito acima.
 - menu.c e catalog.h reservam a célula 134, contando do zero, para sorteio. Em combate o identificador interno 134 já pertence à forma do Tobi. O primeiro extra usa 135 internamente, na primeira célula da página 2. Páginas comportam 134 lutadores. Até 4096 extras cabem no índice. A ordenação usa a chave da pasta. Casas vazias não confirmam. Cada lado guarda sua página.
 - fight.c abre os bancos do lutador escolhido. Cada Actor tem seus próprios quadros, caixas, estado de movimento, projétil e clipes. Os arquivos AIR, SFF, CNS, CMD e SND alimentam conversores estáticos. O formato atual limita a 13 registros de golpe, 36 quadros por ação comum, 24 na entrada, 16 caixas por tipo, áudio de evento de até 1,5 s e clipes curtos de golpe. A entrada considera a duração dos quadros e da voz importada. O código legado ainda aplica regras por personagem e substituições de estados. Não existe uma máquina virtual completa de triggers, variáveis, helpers, paletas, cancels ou transformações. Um recurso disponível no original pode ficar ausente na luta.
 - camera_assets.py gera o panorama e os limites. Para o fundo composto, stage_motion.py amostra os instantes 0, 6, 12, 18 e 24 e guarda diferenças de luminosidade. Isso aproxima movimento e perde parte da animação, cor, temporização e paralaxe. O teto é 48 mapas, incluindo 19 extras. O menu avisa o excedente e mantém as primeiras chaves ordenadas.
@@ -30,7 +38,7 @@ Os arquivos estão em [ps3 no GitHub](https://github.com/hunter007891-cpu/Naruto
 
 | Etapa | Código | Contrato |
 |---|---|---|
-| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00032/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
+| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00033/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
 | Catálogo | catalog.h, menu.c | scan_catalog no início. pages, page_size e fighter_at validam a seleção. map_count tem contagem independente. |
 | Entrada | main.c, menu.c | ioPad lê os dois controles. move_menu recebe toques. timed_fight recebe toques, botões mantidos e microssegundos. |
 | Regras | controllers.py, controller.h, contact_rules.py | Compilação no PC de condições reconhecidas. Execução por ator e por tick sem interpretar texto no combate. |
