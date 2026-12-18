@@ -13,6 +13,8 @@ typedef struct {
 typedef struct {
     Technique list[9];
     int count,size,current,tick,hits[20],counts[20],cursor[12],input[10],ages[10],previous;
+    unsigned char gates[640];
+    int pending,contactState,contactType;
     unsigned char bytes[TECH_BYTES];
 } Book;
 typedef struct {int off,w,h,x,y,ratio,flip,time,n;} ArtFrame;

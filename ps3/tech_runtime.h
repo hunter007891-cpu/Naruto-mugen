@@ -98,13 +98,52 @@ static void tech_audio(Book *b) {
     Technique *m=tech_current(b);
     for(int i=0;i<m->sounds;i++) if(m->sound[i][0]==b->tick) b->cursor[i]=0;
 }
+// A Helper 700 is a connection condition in these CNS files. Keep the
+// contact independent of HitDef consumption when a second element arms.
+static int cancel_allowed(const Actor *p,int key) {
+    const Book *b=&p->book;
+    if(key<1 || key>9) return 0;
+    int k=move_index(p->state),state=k<0?0:p->motion.attack[k],age=p->elapsed;
+    if(b->current) {
+        const Technique *m=b->list+b->current-1;
+        state=0;
+        for(int j=0;j<m->count;j++) {
+            const Part *a=m->part+j;
+            int t=b->tick-a->start;
+            if(!a->kind && t>=0 && t<a->duration) {state=a->id;age=t;break;}
+        }
+    }
+    if(!state) return 0;
+    int contact=b->contactState==state?b->contactType:0;
+    for(int i=0;i<640;i+=10) {
+        const unsigned char *r=b->gates+i;
+        int source=ctrl_u16(r),event=ctrl_u16(r+2);
+        if(!source) break;
+        if(source!=state || age<ctrl_u16(r+4) || age>ctrl_u16(r+6)) continue;
+        if(event && !(event==1?contact:event==contact)) continue;
+        if(ctrl_u16(r+8)&(1<<(key-1))) return 1;
+    }
+    return 0;
+}
+static void freeze_input(Actor *p,int edge,int held,int facing) {
+    Book *b=&p->book;
+    int key=recipe(b,edge,held,facing);
+    if(key && cancel_allowed(p,key)) {
+        for(int i=0;i<b->count;i++) if(b->list[i].key==key) {
+            b->pending=key;
+            return;
+        }
+    }
+    if((p->spent || b->contactType) && !b->current) queue_button(p,edge);
+}
 static int start_tech(Actor *p,int key,int dir) {
     Book *b=&p->book;
     for(int i=0;i<b->count;i++) {
         Technique *m=b->list+i;
         if(m->key!=key) continue;
-        if(m->cost>p->power || p->y || p->vy || p->state>JUMP || p->shot.casting || b->current) return -1;
-        action(p,IDLE);p->dir=dir;p->charging=p->dash=p->inputTime=0;
+        if(m->cost>p->power || p->y || p->vy || p->shot.casting ||
+           ((p->state>JUMP || b->current) && !cancel_allowed(p,key))) return -1;
+        action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;b->current=i+1;b->tick=0;
         memset(b->hits,0,sizeof b->hits);memset(b->counts,0,sizeof b->counts);
         for(int j=0;j<12;j++) b->cursor[j]=1000000;
@@ -150,6 +189,7 @@ static int tech_contact(Actor *p,Actor *q,int *recoil) {
             Rect box=world(p,(Rect){r[0],r[1],r[2],r[3]}),h=world(q,target->hurt[k]);
             int dx=p->dir*(4*s->x+(s->kind?age*s->vx/1000:0)),dy=4*s->y;
             if(box.l+dx>h.r || box.r+dx<h.l || box.t+dy>h.b || box.b+dy<h.t) continue;
+            if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
             b->hits[j]=age+1;b->counts[j]++;
             if(s->pause>game.hitstop) game.hitstop=s->pause;
             *recoil=-p->dir*s->push;

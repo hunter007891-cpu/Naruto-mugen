@@ -12,6 +12,7 @@ static int bound_position(int v,int min,int max);
 static int chip(int damage,int authored);
 static Rect world(Actor *p,Rect b);
 static void action(Actor *p,int state);
+static void queue_button(Actor *,int);
 #include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
@@ -177,6 +178,7 @@ static void action(Actor *p,int state) {
         p->shot.casting=0;
         p->hold=p->tactic=0;
     }
+    p->book.pending=p->book.contactState=p->book.contactType=0;
     p->cancel=p->warped=p->bufferTime=p->blocked=p->buffered=0;
     p->shortDash=p->launchWait=0;
     if(move_index(state)<0) p->depth=0;
@@ -205,6 +207,11 @@ static int enter(Menu *m,int i,int slot) {
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
         if(!valid) return 0;
+        FILE *links=fopen(ROOT "cancel.bin","rb");
+        if(links) {
+            if(!get_at(links,selected*640,p->book.gates,640)) memset(p->book.gates,0,640);
+            fclose(links);
+        }
     }
     if(src) {
         if(!raw_load(p,src,i)) return 0;
@@ -410,7 +417,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     int current=move_index(a);
     if(current>=0) {
         queue_button(p,key);
-        if(p->spent && p->buffered) {
+        if((p->spent || p->book.contactType) && p->buffered) {
             int edge=contact_target(p,current,p->buffered-1);
             if(edge>=0 && strike(p,edge)) return;
         }
@@ -576,6 +583,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 if(p->fighter==81 && k==5 && q->state!=GUARD && p->elapsed>45)
                     p->cue=3*7+2; // late Kimimaro hit, paired with hud.py
                 p->blocked=q->state==GUARD;
+                p->book.contactState=p->motion.attack[k];
+                p->book.contactType=p->blocked?3:2;
                 int pause=p->motion.hit[k].pause;
                 int extra=p->motion.extraPause[k];
                 if(extra>0) q->freeze=extra;
@@ -757,11 +766,9 @@ static int update(Menu *m,int *key,int *held) {
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
             Actor *a=game.p+i;
-            if(a->spent) {
-                int d=a->x<game.p[1-i].x?1:-1;
-                int input=command(a,key[i],held[i],d);
-                queue_button(a,input);
-            }
+            int d=a->x<game.p[1-i].x?1:-1;
+            if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode))))
+                freeze_input(a,key[i],held[i],d);
             if(a->steps) {
                 int move=a->shift/a->steps;
                 a->x=bound_position(a->x+move,wall(-1)+width(a,-1),wall(1)-width(a,1));
@@ -783,10 +790,20 @@ static int update(Menu *m,int *key,int *held) {
         fly(p+i);
         if(p[i].freeze) {
             p[i].freeze--;
-            if(p[i].spent) queue_button(p+i,key[i]);
+            if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode)))) freeze_input(p+i,key[i],held[i],i?-dir:dir);
             continue;
         }
-        if(p[i].book.current) {advance_tech(p+i);continue;}
+        Book *book=&p[i].book;
+        int pending=book->pending;
+        book->pending=0;
+        if(pending && start_tech(p+i,pending,i?-dir:dir)>0) continue;
+        if(book->current) {
+            if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode)))) {
+                int next=recipe(book,key[i],held[i],i?-dir:dir);
+                if(next && start_tech(p+i,next,i?-dir:dir)>0) continue;
+            }
+            advance_tech(p+i);continue;
+        }
         int d=i?-dir:dir,k=key[i],h=held[i];
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];

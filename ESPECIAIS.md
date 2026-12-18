@@ -1,4 +1,4 @@
-# Especiais 0.33
+# Especiais 0.34
 
 Atalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.
 

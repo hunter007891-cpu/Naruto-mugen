@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_tech.c ps3/menu.c -lz -o "$tmp/tech"
 "$tmp/tech" "${1:?USRDIR}/tech.bin"
+gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_cancels.c ps3/menu.c -lz -o "$tmp/cancels"
+(cd "$1" && "$tmp/cancels")
 if [[ -n ${2:-} ]]; then
     gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_raw.c ps3/menu.c -lz -o "$tmp/raw"
     gcc -O2 -std=c11 -Wall -fsanitize=undefined ps3/test_scene.c ps3/menu.c -lz -o "$tmp/scenes"

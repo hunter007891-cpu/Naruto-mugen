@@ -1,4 +1,5 @@
 #include "view.h"
+#include "air_color.h"
 #include "camera.h"
 #include <zlib.h>
 #include "paths.h"
@@ -785,13 +786,14 @@ static void technique_paint(Actor *p) {
         int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
         for(int x=x0;x<x1;x++) {
             int i=(x-left)*f.w/w;
-            map[x]=((p->dir<0)^!!f.flip)?f.w-1-i:i;
+            map[x]=((p->dir<0)^(f.flip&1))?f.w-1-i:i;
         }
         for(int y=top<0?0:top;y<H && y<top+h;y++) {
             const unsigned char *row=b->bytes+f.off+((y-top)*f.h/h)*f.w*4;
             for(int x=x0;x<x1;x++) {
                 const unsigned char *c=row+4*map[x];
-                if(c[3]) screen[y][x]=blend(screen[y][x],c[0]*65536+c[1]*256+c[2],c[3]);
+                if(c[3]) screen[y][x]=(f.flip&6)?air_color(screen[y][x],c,f.flip&6):
+                    blend(screen[y][x],c[0]*65536+c[1]*256+c[2],c[3]);
             }
         }
     }
