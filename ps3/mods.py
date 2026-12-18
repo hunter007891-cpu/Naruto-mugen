@@ -46,6 +46,8 @@ def fighter(path, work, out, common, dest, root):
             source = resolve(path.parent,ref)
         shutil.copyfile(source,folder/f'{i:04}.cns')
     meta, sprites = combat_assets.fighter(folder,folder)
+    from controllers import export as export_rules
+    (out/'controllers.bin').write_bytes(export_rules(folder,meta))
     (out/'m.bin').write_bytes(meta)
     (out/'p.gz').write_bytes(gzip.compress(sprites,mtime=0))
     ids = struct.unpack_from('>13i',meta,63*4)

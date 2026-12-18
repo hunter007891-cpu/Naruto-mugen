@@ -119,6 +119,8 @@ static void pair_geometry(FILE *input) {
 int main(void) {
     Menu m={.mode=VERSUS,.screen=FIGHT};
     int held[2]={0};
+    static unsigned char programs[134][128][16];
+    assert(fread(programs,1,sizeof programs,stdin)==sizeof programs);
     pair_geometry(stdin);
     decode(game.p+1,stdin);
     for(int i=0;i<134;i++) {
@@ -126,6 +128,26 @@ int main(void) {
         Actor *a=game.p;
         decode(a,stdin);
         a->fighter=id;
+        memcpy(a->rules,programs[id],sizeof a->rules);
+        if(id==0) {
+            reset(1,100);
+            int keys[]={OK,RANDOM,HELP},expected[]={200,300,400};
+            for(int i=0;i<3;i++) {
+                int k=controller(a,a+1,keys[i],0,0,0);
+                assert(k>=0 && a->motion.attack[k]==expected[i]);
+                a->y=-50;
+                k=controller(a,a+1,keys[i],0,0,0);
+                assert(k>=0 && a->motion.attack[k]==600);
+                a->y=0;
+            }
+            a->x=a[1].x-a->motion.front-a[1].motion.front-10;
+            int found=0;
+            for(unsigned seed=0;seed<100;seed++)
+                found+=controller(a,a+1,0,0,5,seed)>=0;
+            assert(found>0 && found<100);
+            a->x-=600;
+            assert(controller(a,a+1,0,0,5,10)==-1);
+        }
         // Probe both sides of the exact time gate in converted human controllers.
         if(id==44 || id==65 || id==102 || id==114) {
             int source=id==44?600:id==102?210:200;
@@ -168,16 +190,21 @@ int main(void) {
             }
         }
         if(a->motion.script[1].warp) for(int d=-1;d<=1;d+=2) {
+            // Test the warp state directly. CMD B can point at a different state.
             reset(d,800);
+            assert(strike(a,1));
             for(int t=0;t<60;t++) {
-                update(&m,(int[]){RANDOM,0},held);
+                if(a->state==IDLE) strike(a,1);
+                update(&m,(int[]){0,0},held);
                 assert(!a->warped);
             }
             reset(d,180);
-            int warps=0;
+            assert(strike(a,1));
+            int warps=a->warped;
             for(int t=0;t<85;t++) {
                 int was=a->warped;
-                update(&m,(int[]){RANDOM,0},held);
+                if(a->state==IDLE) strike(a,1);
+                update(&m,(int[]){0,0},held);
                 if(!was && a->warped) warps++;
             }
             assert(warps==1);

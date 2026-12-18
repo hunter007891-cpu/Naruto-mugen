@@ -213,7 +213,7 @@ def fighter(folder,sprites,out=None,serious=False,blank=None):
     return movement,struct.pack('>20I',scale,*counts)+b''.join(records)+pixels
 
 
-def arena(path,tick=0):
+def arena(path,tick=0,skip=()):
     data=re.sub(';[^\n]*','',path.read_text('latin1').lower())
     def nums(section,name,default):
         m=re.search(r'(?m)^\s*'+name+r'\s*=([^\n]*)',section)
@@ -226,7 +226,8 @@ def arena(path,tick=0):
     hires=nums(info,'hires',(0,))[0] and 'xscale' not in info
     im=Image.new('RGB',(w*2,h*2),(59,93,135))
     n=0
-    for part in re.split(r'(?m)^\s*\[',data):
+    for j,part in enumerate(re.split(r'(?m)^\s*\[',data)):
+        if j in skip: continue
         if not part.startswith('bg') or re.search(r'trans\s*=\s*sub',part): continue
         key=nums(part,'spriteno',())
         if not key:

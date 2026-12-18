@@ -59,5 +59,13 @@ int main(void) {
     for(game.endTick=1;game.endTick<=80;game.endTick++) round_end();
     assert(!b->vy && !b->y && b->state==KO);
     game.endTick=0;a->hp=0;round_end();assert(game.result==ROUND_DOUBLE);
+    game.stage.width=3200;game.stage.minZoom=1000;a->x=0;b->x=1800;
+    a->vy=a->y=b->y=b->vy=a->freeze=0;
+    action(a,IDLE);action(b,LIGHT);keep_in_frame(a);
+    assert(a->x==12 && b->x==1800);
+    a->dash=a->tap=a->charging=a->inputTime=a->vx=a->bufferTime=5;
+    action(a,HURT);
+    assert(!a->vx && !a->dash && !a->charging && !a->tap && !a->inputTime && !a->bufferTime);
+    assert(!begin_fight(NULL,0) && !game.stage.width && !game.endTick);
     puts("5 blocks, 90 stun ticks, no implicit special or jump cancel OK");
 }

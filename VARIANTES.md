@@ -1,4 +1,4 @@
-# Variantes mistas da 0.30
+# Variantes mistas da 0.32
 
 Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exige que o segundo golpe diferente acerte dentro do contador de combo. Cada sentido pode ter conectado a uma distância diferente. A simulação registra o contato mesmo quando o defensor já poderia reagir. Uma falha vale apenas para os cenários testados.
 
@@ -47,7 +47,7 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | G6_Hinata | sem acerto | sem acerto |
 | G6_Shino | ambos os lados | sem acerto |
 | G6_Gaara | sem acerto | sem acerto |
-| G6_Temari | sem acerto | ambos os lados |
+| G6_Temari | sem acerto | sem acerto |
 | G6_Kankuro | sem acerto | sem acerto |
 | G6_Orochimaru | sem acerto | sem acerto |
 | G6_Tsunade | sem acerto | sem acerto |
@@ -89,9 +89,9 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | G6_Zabuza | sem acerto | sem acerto |
 | G6_Haku | sem acerto | sem acerto |
 | G6_Deidara_Edo | sem acerto | sem acerto |
-| Nagato | sem acerto | ambos os lados |
+| Nagato | sem acerto | sem acerto |
 | G6_Itachi_Edo | sem acerto | ambos os lados |
-| G6_Danzo | ambos os lados | sem acerto |
+| G6_Danzo | sem acerto | sem acerto |
 | Obito_Zetsu | sem acerto | sem acerto |
 | G6_MaskedMan | sem acerto | sem acerto |
 | G6_Tobi | sem acerto | sem acerto |
@@ -106,8 +106,8 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | G6_Killer_Bee | sem acerto | sem acerto |
 | G6_Madara | sem acerto | sem acerto |
 | Madara | sem acerto | sem acerto |
-| SK'Madara Rikudou | ambos os lados | sem acerto |
-| Mecha_Naruto | ambos os lados | sem acerto |
+| SK'Madara Rikudou | sem acerto | sem acerto |
+| Mecha_Naruto | sem acerto | sem acerto |
 | G6_Kushina | sem acerto | sem acerto |
 | G6_Yahiko | sem acerto | sem acerto |
 | G6_Shisui | sem acerto | sem acerto |
@@ -121,8 +121,8 @@ Simulação com Madara parado de 120 a 680 unidades em passos de 20. O teste exi
 | SK'Konohamaru Sensei Re-work | ambos os lados | sem acerto |
 | Chocho | sem acerto | sem acerto |
 | inojin | sem acerto | sem acerto |
-| Hagoromo_Otsutsuki | sem acerto | ambos os lados |
-| hamura_Otsutsuki | sem acerto | ambos os lados |
+| Hagoromo_Otsutsuki | sem acerto | sem acerto |
+| hamura_Otsutsuki | sem acerto | sem acerto |
 | Ashura_Otsutsuki | sem acerto | ambos os lados |
 | Indra | sem acerto | sem acerto |
 | Ba'Ootsutsuki-Momoshiki'J-NSSNT | sem acerto | ambos os lados |

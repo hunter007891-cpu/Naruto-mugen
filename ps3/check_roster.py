@@ -30,4 +30,4 @@ if __name__=="__main__":
             if (d/f'p{i}.gz').exists():
                 data.extend(struct.pack('>I',i)+actor(i))
         roster=data[len(actor(100)):]
-        subprocess.run([exe],input=roster+roster+data,check=True)
+        subprocess.run([exe],input=(d/"controllers.bin").read_bytes()[:134*2048]+roster+roster+data,check=True)

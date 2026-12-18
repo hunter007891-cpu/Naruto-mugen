@@ -1,6 +1,7 @@
 #include "fight.h"
 #include <stddef.h>
 #include "paths.h"
+#include "controller.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -93,6 +94,15 @@ static int load_entries(Actor *p,int id) {
 }
 static int load(Actor *p,int id) {
     char path[128];
+    if(!p || id<0 || (id>=FIRST_MOD && id-FIRST_MOD>=catalog.fighters)) return 0;
+    memset(p->rules,0,sizeof p->rules);
+    FILE *program=fopen(id>=FIRST_MOD?mod_path(path,0,id,"controllers.bin"):ROOT "controllers.bin","rb");
+    if(program) {
+        int valid=!fseek(program,(id>=FIRST_MOD?0:id)*sizeof p->rules,SEEK_SET)
+               && fread(p->rules,sizeof p->rules,1,program)==1;
+        fclose(program);
+        if(!valid) return 0;
+    } else if(id<FIRST_MOD) return 0;
     if(id>=FIRST_MOD) mod_path(path,0,id,"m.bin");
     else snprintf(path,sizeof path,ROOT "m%d.bin",id);
     FILE *cfg=fopen(path,"rb");
@@ -150,6 +160,16 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
+    if(state!=WALK) p->dash=0;
+    if(state!=IDLE) p->charging=0;
+    if(state>=HURT || state==LIGHT || state==HEAVY || state==GUARD) {
+        p->tap=p->tapTime=p->inputTime=p->turn=p->forward=0;
+        p->subX=0;
+    }
+    if(state==HURT || state==KO) {
+        p->shot.casting=0;
+        p->hold=p->tactic=0;
+    }
     p->cancel=p->warped=p->bufferTime=p->blocked=p->buffered=0;
     p->shortDash=p->launchWait=0;
     if(move_index(state)<0) p->depth=0;
@@ -243,13 +263,18 @@ static void start_intro(void) {
 }
 int begin_fight(Menu *m,int second) {
     char path[128];
-    if(m->stage<0 || m->stage>=map_count()) return 0;
+    memset(&game,0,sizeof game);
+    if(!m || m->stage<0 || m->stage>=map_count()) return 0;
     if(m->stage>=BASE_MAPS) mod_path(path,1,m->stage,"camera.bin");
     else snprintf(path,sizeof path,ROOT "y%d",m->stage);
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
     int ok=fread(&game.stage,sizeof game.stage,1,f)==1;
     if(!ok) {fclose(f);return 0;}
+    if(game.stage.width<1 || game.stage.width>65536 || game.stage.height<1 || game.stage.height>65536 ||
+       game.stage.minZoom<=0 || game.stage.maxZoom<game.stage.minZoom || game.stage.maxZoom>10000 ||
+       game.stage.minX>game.stage.maxX || game.stage.left < -65536 || game.stage.left>65536 ||
+       game.stage.top < -65536 || game.stage.top>65536) {fclose(f);return 0;}
     int extra=m->stage>=BASE_MAPS?0:game.stage.width/(m->stage==28?3:5);
     game.stage.left-=extra;
     game.stage.width+=2*extra;
@@ -378,6 +403,10 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
+    if((key&(OK|RANDOM|HELP)) && (p->y<0 || !p->vy)) {
+        int k=controller(p,game.p+(p==game.p),key,held,0,0);
+        if(k>=0 && strike(p,k)) return;
+    }
     if(p->y<0 && (key&(OK|RANDOM|HELP))) {
         // Fuu has distinct aerial starters on B and C.
         int k=!p->count[AIR1]?(key&RANDOM?11:key&HELP?12:10):10;
@@ -575,6 +604,22 @@ static void separate(Actor *p,int dir) {
         r->x=l->x+gap;
     }
 }
+// Soft camera boundary. Never alter a strike, a jump or a KO trajectory.
+// World units at the widest stage zoom, with 60 pixels of margin on each side.
+static void keep_in_frame(Actor *pair) {
+    if(!game.stage.width || game.stage.minZoom<=0) return;
+    Actor *l=pair,*r=pair+1;
+    if(l->x>r->x) {l=pair+1;r=pair;}
+    int z=bound_position(game.stage.minZoom,450,1100);
+    int overflow=r->x-l->x+width(l,-1)+width(r,1)-1160000/z;
+    if(overflow<=0) return;
+    int left=l->state==IDLE && !l->y && !l->vy && !l->shot.casting && !l->freeze;
+    int right=r->state==IDLE && !r->y && !r->vy && !r->shot.casting && !r->freeze;
+    if(!(left||right)) return;
+    int step=bound_position(overflow,1,12);
+    if(left) l->x+=right?(step+1)/2:step;
+    if(right) r->x-=left?step/2:step;
+}
 // Hold decisions across ticks so approaches, retreats and jumps are continuous.
 static void cpu_input(Actor *a,Actor *b,int level,unsigned roll,int d,int *key,int *held) {
     int forward=d>0?RIGHT:LEFT,back=d>0?LEFT:RIGHT;
@@ -715,6 +760,11 @@ static int update(Menu *m,int *key,int *held) {
         if(m->mode==WATCH || (i && (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second))) {
             int level=m->mode==WATCH?m->watch:m->cfg.value[DIFF];
             m->seed=m->seed*1664525u+1013904223u;
+            int target=controller(p+i,p+1-i,0,0,level+1,m->seed);
+            if(target>=0) {
+                p[i].dir=d;
+                if(strike(p+i,target)) continue;
+            }
             cpu_input(p+i,p+1-i,level,m->seed,d,&k,&h);
         } else if(i && m->mode==TRAINING && m->training<2) {
             k=0;h=m->training?BACK:0;
@@ -722,6 +772,7 @@ static int update(Menu *m,int *key,int *held) {
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
         advance(p+i,command(p+i,k,h,d),h,d);
     }
+    keep_in_frame(p);
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
     if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
         if(p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
@@ -780,6 +831,10 @@ static void round_end(void) {
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
         if(a->hp || (!a->vy && !a->subY)) continue;
+        if(a->count[KO] && ++a->age>=a->frames[a->index].time) {
+            a->age=0;
+            if(a->index+1<a->first[KO]+(int)a->count[KO]) a->index++;
+        }
         a->x=bound_position(a->x+a->vx/1000,wall(-1)+width(a,-1),wall(1)-width(a,1));
         a->subY+=a->vy;a->vy+=1550;
         a->y=a->subY/1000;

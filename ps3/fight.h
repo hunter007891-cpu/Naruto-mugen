@@ -30,6 +30,7 @@ typedef struct {
     uint32_t portrait[240*138],name[292*14],gain[13],length[39];
     int16_t clips[39][8000];
     struct { int sx,sy,forward,back,jump,gravity,front,rear,airFront,airRear,height; struct {int damage,chip,pause,stun;} hit[13]; int attack[13],friction; struct {int ground,guard,speed,priority;} impact[13]; struct {int airX,airY,launch,anchor,shake;} reaction[13]; int edge[4],cost[2],charge,mask[13]; struct {int link[3],warp,dx,dy,turn,velocity,vx,vy;} script[13]; int extraPause[13]; } motion;
+    unsigned char rules[128][16];
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
     int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];

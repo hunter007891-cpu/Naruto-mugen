@@ -540,6 +540,7 @@ static Pixel light(Pixel c,int change) {
 static int zoom,center,ground;
 static int clamp(int a,int low,int high) {return a<low?low:a>high?high:a;}
 static int project(int x) {return 640+(x-center)*zoom/1000;}
+#include "foreground.h"
 static void camera(int reset,int stage,int shake) {
     static int valid,lastPhase;
     int phase=movingBg?(game.ticks/6)%5:0;
@@ -819,6 +820,7 @@ static void pause_panel(void) {
 }
 void release_battle(void) {
     gridPage=cached=-1;
+    memset(&frontBg,0,sizeof frontBg);
     zoom=center=ground=movingBg=0;
     portraits[0]=portraits[1]=-1;
     memset(panorama,0,sizeof panorama);
@@ -871,6 +873,7 @@ static void battle(const Menu *m) {
         else snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
         gzFile bgFile=gzopen(file,"rb");
         movingBg=read_all(bgFile,bgLight[1],4*sizeof bgLight[0]);
+        read_front(bgFile);
         if(bgFile) gzclose(bgFile);
         if(movingBg) movingBg=memcmp(bgLight[0],bgLight[1],sizeof bgLight[0]) ||
             memcmp(bgLight[0],bgLight[2],sizeof bgLight[0]) || memcmp(bgLight[0],bgLight[3],sizeof bgLight[0]) ||
@@ -911,6 +914,7 @@ static void battle(const Menu *m) {
     draw_helper(game.p);draw_helper(game.p+1);
     cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
+    draw_front(game.ticks,zoom,center,ground,game.floor);
     ground-=shake;
     hud();
     if(game.paused) pause_panel();

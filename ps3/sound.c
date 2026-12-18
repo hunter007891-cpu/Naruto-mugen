@@ -83,7 +83,13 @@ void sound_update(const Menu *m,int effect) {
                 cursor[i]=0;
             }
         }
-    } else if(effect>=0) {playing=effect;pos=0;}
+    } else {
+        for(int i=0;i<2;i++) {
+            event[i]=offset[i]=clip[i]=0;
+            cursor[i]=24000;
+        }
+        if(effect>=0) {playing=effect;pos=0;}
+    }
     const uint8_t *v=m->cfg.value;
     float volume=0.398107f*v[SOUND]*v[MASTER]/(400.f*32768.f);
     int read=*(volatile u64 *)(uintptr_t)port.readIndex;

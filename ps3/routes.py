@@ -106,6 +106,29 @@ def branches(folder,states,clips,picks):
             a=-1
         picks.append(n if a>=0 else 0)
         extra.append(a)
+    # Keep the assigned slots. Use free ground records for actual CMD
+    # starters that would otherwise dispatch into unrelated follow-ups.
+    from controllers import compile_branch
+    from contact_rules import branches as triggers
+    for c in re.split(r'(?m)^\s*\[state\b',cmd)[1:]:
+        f=fields(c)
+        v=f.get('value','')
+        if f.get('type')!='changestate' or not v.isdigit() or int(v) in picks: continue
+        body=states.get(v,'')
+        h=fields(body.split('[')[0])
+        anim=h.get('anim','')
+        if h.get('type')!='s' or h.get('movetype')!='a' or not anim.isdigit(): continue
+        frames=clips.get(int(anim),[])
+        if not 0<len(frames)<=36 or not any(row[5] for row in frames): continue
+        if not re.search(r'(?m)^\s*type\s*=\s*hitdef\b',body): continue
+        if not re.search(r'(?m)^\s*damage\s*=\s*[1-9]\d*\s*(?:,|$)',body): continue
+        if not any(r and r[1] and not r[5] and not any(r[14:]) for r in
+                   (compile_branch(group,0,int(v),True) for group in triggers(c))): continue
+        # Slot 7 is also reserved for a late hit sample in the audio bank.
+        hole=next((j for j in (6,8,9) if not picks[j]),None)
+        if hole is None: break
+        picks[hole]=int(v)
+        extra[hole-6]=int(anim)
     return extra
 
 
