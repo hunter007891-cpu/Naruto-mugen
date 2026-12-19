@@ -7,6 +7,11 @@ int main(void) {
     assert(air_color(0xd01020,px,2)==0xff7eff);
     assert(air_color(0xd01020,px,4)==0xa876ff);
     assert(air_color(0xd01020,px,6)==0x900000);
+    for(unsigned a=0;a<256;a++) for(unsigned b=0;b<256;b++) {
+        unsigned dst=(a<<16)|((255-a)<<8)|a;
+        unsigned char src[]={b,b,255-b,255};
+        assert(air_add_rgb(dst,(b<<16)|(b<<8)|(255-b))==air_color(dst,src,2));
+    }
     px[3]=0;
     assert(air_color(0xd01020,px,2)==0xd01020);
 }

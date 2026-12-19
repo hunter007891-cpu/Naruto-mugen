@@ -9,7 +9,7 @@ def helpers(states,root,clips,pictures,controls,pack,time,pair,speed):
     def group(n,k):
         return [h for h in controls(states.get(str(n),'')) if h.get('type')==k]
     seeds=[h for h in group(root,'helper') if h.get('stateno')=='15002']
-    waves=[h for h in group(root,'helper') if h.get('stateno')=='3250' and h.get('postype')=='left']
+    waves=[h for h in group(root,'helper') if h.get('stateno') in ('3050','3150','3250') and h.get('postype')=='left']
     if not seeds and not waves:return []
     def head(n):return fields(states[str(n)].split('[')[0])
     def part(n,anim,kind=64,at=0,pos=(0,0),element=1,scale=1,window=(0,0)):
@@ -45,12 +45,14 @@ def helpers(states,root,clips,pictures,controls,pack,time,pair,speed):
     smoke=group(15001,'explod')[0]
     out=[part(15001,int(smoke['anim']),66,pos=pair(smoke['pos']),scale=float(smoke['scale'].split(',')[0]))]
     if waves:
-        expr=re.sub(r'\s+','',head(3250)['anim'])
-        if expr!='ifelse(random<500,650,ifelse(random<50,630,ifelse(random<500,640,650)))':return []
+        wave=int(waves[0]['stateno'])
+        expr=re.sub(r'\s+','',head(wave)['anim'])
+        choice=re.fullmatch(r'ifelse\(random<500,(\d+),ifelse\(random<50,(\d+),ifelse\(random<500,(\d+),(\d+)\)\)\)',expr)
+        if not choice or len(waves)!=2 or waves[1]['stateno']!=str(wave):return []
         if {h['facing'] for h in waves}!={'1','-1'}:return []
         for h in waves:
             if spawn_times(h,320,time,[])!=list(range(30,300,5)):return []
-        for anim in (650,630,640):out.append(part(3250,anim,68,30,window=(300,5)))
+        for anim in choice.groups():out.append(part(wave,int(anim),68,30,window=(300,5)))
         return out
     if not group(15000,'hitoverride'):return []
     change=group(15002,'changeanim')[0]
@@ -71,3 +73,39 @@ def helpers(states,root,clips,pictures,controls,pack,time,pair,speed):
         for a in alt.groups() if alt else [anim]:
             out.append(part(n,int(a),67,window=tuple(map(int,chance.groups()))))
     return out
+
+def shuriken(states,text,root,pictures,controls,pack,pair,speed):
+    """Resolve the parent-time dispatch in IA.cns, including the invisible
+    trampoline state. Each actor uses its own HitDef, AIR and SND references."""
+    triggers={}
+    for c in controls(text):
+        if re.sub(r'\s+','',c.get('trigger1',''))==f'parent,stateno={root}&&parent,time=8':
+            triggers[c['type']]=c
+    target=triggers['changestate']['value']
+    scale=vertical=1.
+    if target=='1254':
+        spawn=next(x for x in controls(states[target]) if x['type']=='helper')
+        target=spawn['stateno']
+        scale=float(spawn.get('size.xscale',1))
+        vertical=float(spawn.get('size.yscale',scale))
+    if target!='1255' or not 0<scale<=4 or not 0<vertical<=4:raise ValueError
+    body=states[target]
+    ctrls=controls(body)
+    hit=next(c for c in ctrls if c.get('type')=='hitdef')
+    period=int(re.fullmatch(r'timemod\s*=\s*(\d+),\s*0',hit['trigger1'])[1])
+    limit=int(re.fullmatch(r'hitcount\s*<\s*(\d+)',hit['triggerall'])[1])
+    vx=next(speed(c['x']) for c in ctrls if c.get('type')=='velset' and c.get('trigger1')=='1')
+    dy=int(triggers['posadd']['y'])
+    vals=hit_values(body,False)
+    if not vals[0] or not 0<limit<=99 or not 0<period<=60:raise ValueError
+    smoke=triggers['explod']
+    pos=pair(smoke['pos'])
+    off,count=pictures(int(smoke['anim']),float(smoke['scale'].split(',')[0]),False)
+    parts=[pack(0,0,0,15001,66,0,15,*pos,0,off,count,*([0]*29))]
+    anim=int(fields(body.split('[')[0])['anim'])
+    off,count=pictures(anim,scale,True)
+    pause=int(hit['pausetime'].split(',')[1])
+    parts.append(pack(round(vertical*1000/scale),0,limit,1255,69,8,480,0,dy,vx,off,count,*vals,
+                      impact(body)[0],reaction(body,0)[2],0,period,0,0,0,0,0,pause,0,0,*([-1,0,0]*4),1))
+    parts.append(pack(round(vertical*1000/scale),0,0,1256,70,0,20,0,0,0,off,count,*([0]*29)))
+    return parts,[(8,triggers['playsnd']['value']),(8,'s5,5'),(16,'s5,5')]

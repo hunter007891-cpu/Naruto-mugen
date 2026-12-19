@@ -4,7 +4,17 @@ MAX_PARTS=128
 
 def spawn_times(h,duration,time,clip):
     expr=h.get('trigger1','')
-    expr=re.sub(r"^time *% *([0-9]+) *= *0$",r"timemod=\1,0",expr)
+    expr=re.sub(r"^time *% *([0-9]+) *= *0(?= *&&|$)",r"timemod=\1,0",expr)
+    # A disjunction of literal event times fires once for each distinct tick.
+    # Reject the whole set if any alternative depends on an unknown condition.
+    if '||' in expr:
+        parts=[s.strip() for s in expr.split('||')]
+        if not all(re.fullmatch(r'(?:time|animelem)\s*=\s*\d+',s) for s in parts):return []
+        return sorted({t for s in parts if (t:=time(s,clip)) is not None and t<=duration})[:96]
+    def boundary(m):
+        tick=time('animelem='+m[1],clip)
+        return 'time'+m[2]+str(tick)
+    expr=re.sub(r'animelemtime\((\d+)\)\s*(>=|<)\s*0\b',boundary,expr)
     tick=time(expr,clip)
     if tick is not None:return [tick] if 0<=tick<=duration else []
     # Only unroll bounded windows. Never turn a conditional helper into a loop.

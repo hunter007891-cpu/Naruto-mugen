@@ -87,7 +87,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
     for state,body in zip(sections[1::2],sections[2::2]):
         states.setdefault(state,body)
     flags={}
-    clips=actions(resource('anim'),True,blend_flags=flags,first=True)
+    invisible={}
+    clips=actions(resource('anim'),True,blend_flags=flags,first=True,collision_only=invisible)
     sff=SFF(resource('sprite'))
     snd=bank(resource('sound'))
     # One stream per fighter. Identical sprites and audio are stored once.
@@ -148,7 +149,34 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         head=fields(body.split('[')[0])
         ctrls=controls(body)
         anim=resolve_animation(head,ctrls,prior)
+        if not depth and anim<0: # command_list admits only grounded starters
+            ground=re.fullmatch(r'ifelse\(pos\s+y\s*([<=])\s*0,\s*(\d+),\s*(\d+)\)',head.get('anim',''))
+            if ground:anim=int(ground[2 if ground[1]=='=' else 3])
         clip=clips.get(anim,[])
+        bound_art=False
+        # Some projectile controllers put Clsn1 on a zero-time, empty
+        # sprite. A BindToParent child supplies the actual looping pixels.
+        # Fuse those streams only for a fixed, zero-offset binding.
+        if kind and not clip and anim in invisible:
+            for h in ctrls:
+                if h.get('type')!='helper' or time(h.get('trigger1',''),[])!=0 or pair(h.get('pos','0,0'))!=(0,0):continue
+                child=states.get(h.get('stateno'),'')
+                cc=controls(child)
+                if not any(c.get('type')=='bindtoparent' and c.get('trigger1')=='1' and pair(c.get('pos','0,0'))==(0,0) for c in cc):continue
+                visual=num(fields(child.split('[')[0]).get('anim'),-1)
+                if not clips.get(visual):continue
+                mult=next((c.get('scale','1').split(',')[0] for c in cc if c.get('type')=='angledraw'),'1')
+                try: mult=float(mult)
+                except ValueError:continue
+                if not 0<mult<=4:continue
+                scale*=mult
+                bound_art=True
+                hitbox,hurtbox=invisible[anim]
+                anim=-1000000-int(n)
+                clip=[(*row[:5],hitbox,hurtbox) for row in clips[visual]]
+                clips[anim]=clip
+                for j in range(len(clip)):flags[anim,j]=flags.get((visual,j),0)
+                break
         if not clip:
             if not depth:reason='animacao_indisponivel'
             return
@@ -173,7 +201,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         hitmask=0
         if hit:
             pauses=hit.get('pausetime','').split(',')
-            if len(pauses)>1:targetPause=min(90,max(0,num(pauses[1],vals[2])))
+            if len(pauses)>1:targetPause=min(120,max(0,num(pauses[1],vals[2])))
             if '||' in gate and all(re.fullmatch(r'animelem\s*=\s*\d+',v.strip()) for v in gate.split('||')):
                 for el in re.findall(r'animelem\s*=\s*(\d+)',gate):
                     if 0<int(el)<=30:hitmask|=1<<(int(el)-1)
@@ -256,20 +284,39 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 if c.get('type')=='helper':
                     duration=max(duration,(time(c.get('trigger1',''),clip) or 0)+1)
         duration=max(1,min(480,duration))
+        if bound_art:
+            loop=sum(max(1,r[3]) for r in clip)
+            frames=(duration+loop-1)//loop
+            if frames*len(clip)>256:return
+            for i in range(len(clip),len(clip)*frames):flags[anim,i]=flags.get((anim,i%len(clip)),0)
+            clips[anim]=clip*frames
         try: off,count=pictures(anim,scale,bool(vals[0] or contact_only))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
             reason='quadro_ou_sprite_indisponivel'
             return
         hidden=any(c.get('type')=='assertspecial' and c.get('trigger1')=='1' and c.get('flag')=='invisible' for c in ctrls)
+        # A second animelem can re-arm the same attack with a different
+        # push on a late first contact. Keep this separate from VelSet.
+        if hit and kind:
+            for c in ctrls:
+                if c is hit or c.get('type')!='hitdef' or len(events)>=4:continue
+                gate=re.fullmatch(r'animelem\s*=\s*(\d+)',c.get('trigger1',''))
+                if gate and c.get('triggerall')=='!movecontact' and c.get('damage')==hit.get('damage') and 'ground.velocity' in c:
+                    events.append((int(gate[1])-1,speed(c['ground.velocity'].split(',')[0]),3))
         event_data=[v for row in events for v in row]+[-1,0,0]*(4-len(events))
         # Bits 2..4 select origin and whether to retire a helper on contact.
         mode=kind | anchor
+        if bound_art and any('movecontact' in c.values() for c in ctrls):mode|=16
         if kind and any(c.get('type')=='turn' and time(c.get('trigger1',''),clip)==0 for c in ctrls):
             mode ^= 8
         if mode&8:vx=-vx
         if kind and any(c.get('type')=='destroyself' and re.fullmatch(r'movecontact(?:\s*=\s*1)?',c.get('trigger1','')) for c in ctrls):mode|=16
+        attack=2 if contact_only else int(bool(vals[0] and any(c[5] for c in clip)))
+        # A non-recoverable launch ends on landing, not when ground.hittime expires.
+        if attack==1 and hit and hit.get('fall')=='1' and hit.get('fall.recover')=='0':
+            attack|=4|(max(0,min(999,num(hit.get('fall.damage'))))<<8)
         tracks.append(pack(near,far,-required if required else limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
-                           int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,2 if contact_only else int(bool(vals[0] and any(c[5] for c in clip)))))
+                           int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,attack))
         seen=seen|{n}
         if follow and follow!=int(n) and follow!=3401:
             nx=x+int(duration*vx/4000) if kind else x
@@ -278,7 +325,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 ny+=slide_y(parent[2],start+duration-parent[3])
             visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,on_hit)
         for h in ctrls:
-            if h.get('type')!='helper':continue
+            if h.get('type')!='helper' or bound_art:continue
+            choice=re.fullmatch(r'ifelse\(var\(13\)\s*=\s*1,\s*(\d+),\s*(\d+)\)',h.get('stateno',''))
+            if choice and not active_form:h={**h,'stateno':choice[2]}
             origin=h.get('postype','p1')
             if origin not in ('p1','p2'):continue
             if origin=='p1' and re.fullmatch(r'p2bodydist\s*x\s*<\s*0',h.get('triggerall','')):continue
@@ -321,12 +370,24 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
     extra=list(dict.fromkeys(t for _,t,*_ in routes if t not in attacks))[:12]
     for j,t in enumerate(extra):
         commands.append((t,0,12+j,'combo'))
+    clone_keys=set()
     for n,cost,key,label in commands:
+        recast=key in clone_keys and 'shuriken henge' in label
+        if recast:key+=24
         if key in used or (key<11 and not 0<cost<=9000):continue
         reason="estado_ausente"
         tracks=[];sounds=[];art=[]
         save=len(data);old=cache.copy();previous=animations.copy()
         visit(str(n),0,0,0,0,1,0,set())
+        if recast and tracks:
+            from helper_bank import shuriken
+            try:
+                parts,trigger=shuriken(states,text,n,pictures,controls,pack,pair,speed)
+                tracks.extend(parts)
+                for tick,ref in trigger:
+                    off,length=sound(ref)
+                    if length and len(sounds)<12:sounds.append(pack(tick,off,length))
+            except (IndexError,KeyError,ValueError,OSError,StopIteration):tracks=[]
         if tracks and key<=9:
             from helper_bank import helpers
             try: templates=helpers(states,n,clips,pictures,controls,pack,time,pair,speed)
@@ -342,12 +403,13 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         combat=key in (10,11) or any(t[-1] for t in tracks)
         if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
         if not tracks or not combat or len(data)>9000000:
-            print(index,folder.name,n,key,label,'pendente',reason,sep='\t',file=report)
+            print(index,folder.name,n,key-24 if recast else key,label,'pendente',reason,sep='\t',file=report)
             del data[save:];cache=old;animations=previous
             continue
         tracks.extend(art[:MAX_PARTS-len(tracks)])
         used.add(key)
-        print(index,folder.name,n,key,label,cost,','.join(str(struct.unpack_from('>i',t,12)[0]) for t in tracks),sep='\t',file=report)
+        if any(struct.unpack_from('>i',t,16)[0]==65 for t in tracks):clone_keys.add(key)
+        print(index,folder.name,n,key-24 if recast else key,label,cost,','.join(str(struct.unpack_from('>i',t,12)[0]) for t in tracks),sep='\t',file=report)
         controls0=controls(states[str(n)])
         from tech_timing import background_fx
         moves.append(pack(n,key,cost,len(tracks),len(sounds),*super_pause(controls0),*background_fx(controls0))+b''.join(tracks+sounds))

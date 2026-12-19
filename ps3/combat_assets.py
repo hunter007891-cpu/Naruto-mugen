@@ -8,7 +8,7 @@ from PIL import Image,ImageChops
 from assets import SFF
 
 
-def actions(path,include_empty=False,additive=None,blend_flags=None,first=False):
+def actions(path,include_empty=False,additive=None,blend_flags=None,first=False,collision_only=None):
     clips={}
     for part in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',path.read_text('latin1'))[1:]:
         if not re.match(r'\d+',part): continue
@@ -32,6 +32,8 @@ def actions(path,include_empty=False,additive=None,blend_flags=None,first=False)
                 try: g,i,x,y,t=map(int,f[:5])
                 except ValueError: continue
                 if g<0 and not include_empty and (t<1 or number not in (230,310,320,410,415,420,600,610,620,1704)): continue
+                if collision_only is not None and not t and g<0 and boxes.get(1,defaults.get(1)):
+                    collision_only.setdefault(number,(boxes.get(1,defaults.get(1,[])),boxes.get(2,defaults.get(2,[]))))
                 if t and blend_flags is not None:
                     mode=f[6].strip() if len(f)>6 else ''
                     blend_flags[number,len(frames)]={'a':2,'as256d256':2,'a1':4,'as256d128':4,'s':6}.get(mode,0)

@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
-enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE};
+enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
     int damage,chip,pause,stun,push,lift,active,period;
@@ -13,13 +13,13 @@ typedef struct {
     int sound[12][3],duration;
 } Technique;
 typedef struct {
-    Technique list[23];
+    Technique list[24];
     struct FreeShot {
         int move,part,age,x,y,dir,hit,count,vy,vx,stop;
     } freeShot[LIVE_PARTS];
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
-    int origin[TECH_PARTS][2];
+    int origin[TECH_PARTS][2],drag[TECH_PARTS];
     int ready[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
@@ -36,6 +36,22 @@ int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 
 // Collision and drawing use exactly the same per-instance helper coordinates.
 static inline int tech_x(const Book *b,const Part *a,int j,int age) {
+    // A one-tick VelSet on a standing helper decays under stand.friction.
+    // Use the same integral for AIR rendering and contact, stopping on MoveHit.
+    if(a->kind<TEMPLATE && b->drag[j]>0) {
+        if(b->hits[j] && age>=b->hits[j]) age=b->hits[j]-1;
+        int dx=0;
+        for(int k=0;k<4;k++) {
+            const int *e=a->velocity[k];
+            if(e[0]<0 || e[2] || age<=e[0]) continue;
+            int v=(a->kind&8)?-e[1]:e[1];
+            for(int t=e[0];t<age && v;t++) {
+                dx+=v;
+                v=(int64_t)v*b->drag[j]/1000;
+            }
+        }
+        return b->origin[j][0]+a->x*4+dx/1000;
+    }
     int v=a->vx;
     int64_t dx=(int64_t)age*v;
     if(a->kind && a->kind<TEMPLATE) for(int k=0;k<4;k++) {
@@ -74,7 +90,7 @@ static inline int free_y(const struct FreeShot *f,const Part *a) {
 
 // The source holds the invisible action 9999 until ChangeAnim elem=2.
 static inline int wave_hidden(const Technique *m,int tick) {
-    if(m->id!=3200 || tick<40 || tick>=310) return 0;
+    if(tick<40 || tick>=310) return 0;
     for(int i=0;i<m->count;i++) if(m->part[i].kind==WAVE) return 1;
     return 0;
 }

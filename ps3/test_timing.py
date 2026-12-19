@@ -21,3 +21,12 @@ class Timing(unittest.TestCase):
                                            trigger1='time = 0',darken='0')]),(30,30,1,0))
         self.assertEqual(dynamic_damage('12+(random%3),6'),(12,6,3))
         self.assertEqual(dynamic_damage('var(1)+random%2'),(0,0,0))
+
+    def test_literal_alternatives(self):
+        from techniques import time
+        def ticks(s):
+            return spawn_times({'trigger1':s},40,time,[((0,0),0,0,5)]*8)
+        self.assertEqual(ticks('time = 30 || time = 35 || time = 40'),[30,35,40])
+        self.assertEqual(ticks('animelem = 2 || time = 5 || time = 80'),[5])
+        self.assertEqual(ticks('movehit || time = 3'),[])
+        self.assertEqual(ticks('time%2=0 && animelemtime(4)>=0 && animelemtime(7)<0'),list(range(16,30,2)))

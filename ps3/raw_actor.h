@@ -434,6 +434,7 @@ static int raw_animations(Actor *p,FILE *air) {
     }
     return rules>0;
 }
+#include "raw_tech.h"
 static int raw_load(Actor *p,const char *path,int side) {
     Def d;char file[384];
     if(!read_def(path,&d,0)) return 0;
@@ -452,11 +453,13 @@ static int raw_load(Actor *p,const char *path,int side) {
     portrait_from_sff(side,p->portrait,240,138,1);
     FILE *air=resolve_def(file,path,d.air)?fopen(file,"rb"):NULL;
     int ok=air && raw_animations(p,air);
+    if(ok) for(int j=0;j<9;j++) raw_technique(p,air,j);
     if(air) fclose(air);
     sff_close();
     if(!ok) return 0;
     FILE *snd=resolve_def(file,path,d.sound)?fopen(file,"rb"):NULL;
     if(snd) {
+        raw_tech_audio(&p->book,snd);
         for(int k=0;k<13;k++) {
             RawState *s=raw_state(p->motion.attack[k]);
             if(!s || !s->id) continue;

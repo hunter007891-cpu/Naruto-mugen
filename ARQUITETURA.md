@@ -1,8 +1,8 @@
-# 0.37 | Carregamento, luta e testes
+# 0.38 | Carregamento, luta e testes
 
 ## Pastas diretas no PS3
 
-Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00037/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
+Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00038/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
 
 menu.c varre até quatro subdiretórios, ordena primeiro os extras preparados e depois os DEF por caminho. def.h resolve as referências locais. raw_actor.h e sff.h decodificam um subconjunto de CMD, CNS, AIR, SND e SFF na entrada da luta. raw_stage.h compõe o mapa selecionado. MP3 usa dr_mp3. A validação em máquina local não garante que todo arquivo caiba no console.
 
@@ -14,7 +14,7 @@ O jogo instalado inclui 134 lutadores na primeira página, dois na segunda e 29 
 
 1. Organize os acréscimos em `extras/chars/Nome/Nome.def` com os arquivos do personagem na mesma pasta ou subpastas. Coloque mapas em `extras/stages`, com o SFF ao lado do DEF. Coloque músicas referenciadas por sound/ em `extras/sound`. Se disponível, inclua `extras/data/common.snd`.
 2. Na pasta do código execute `python3 -B ps3/mods.py extras release/USRDIR`. Uma chamada aceita vários personagens, inclusive lotes de 27. Verifique os erros impressos. O programa continua com os demais arquivos após uma falha.
-3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00037/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
+3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00038/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
 4. Use caminhos relativos distintos entre lotes. O identificador é derivado do caminho do DEF. Uma segunda execução pula destinos existentes. Para atualizar, gere numa saída nova e substitua só a pasta convertida correspondente após guardar a anterior.
 
 ## Ponte e limites
@@ -38,7 +38,7 @@ Os arquivos estão em [ps3 no GitHub](https://github.com/hunter007891-cpu/Naruto
 
 | Etapa | Código | Contrato |
 |---|---|---|
-| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00037/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
+| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00038/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
 | Catálogo | catalog.h, menu.c | scan_catalog no início. pages, page_size e fighter_at validam a seleção. map_count tem contagem independente. |
 | Entrada | main.c, menu.c | ioPad lê os dois controles. move_menu recebe toques. timed_fight recebe toques, botões mantidos e microssegundos. |
 | Regras | controllers.py, controller.h, contact_rules.py | Compilação no PC de condições reconhecidas. Execução por ator e por tick sem interpretar texto no combate. |
@@ -107,4 +107,21 @@ Partes com Turn inicial invertem velocidade, imagem e colisão. Helpers com post
 - helpers.h usa 40 posições fixas por lado para entidades independentes, inclusive projéteis. Cada uma possui direção, idade, posição, pausa e contatos próprios. Os modelos compartilham texturas do banco do lutador. As ondas usam a janela e a cadência do estado 3200. Os estados 15000, 15020, 15040, 15105 e 15106 cobrem espera, caminhada, salto e recuo. A escolha de ataques usa os intervalos Random reconhecidos. A reação a golpes normais e a técnicas com caixas usa Clsn2 do próprio clone. Ao sair do round ou trocar de banco, todas as instâncias são invalidadas.
 - O conversor reconhece padrões específicos do CNS. A sequência de sorteios, a câmera usada como referência de entrada, a física e alguns gatilhos de som e efeitos continuam aproximados. O leitor de pastas extras no console importa as novas poses, mas ainda não compila esses modelos de helpers complexos.
 
-Para repetir os testes, use ps3/check_routes.sh com o diretório USRDIR da 0.37 e o argumento helpers. A saída fica em helpers37.txt no ZIP do fonte.
+Para repetir os testes, use ps3/check_routes.sh com o diretório USRDIR da 0.38 e o argumento helpers. A saída fica em helpers38.tsv no ZIP do fonte.
+
+## Técnicas e colisões da 0.38
+
+- O leitor local em raw_actor.h e raw_tech.h consulta o AIR e o SFF da própria pasta durante a carga do lutador. Codifica golpes terrestres com dano, quadros ativos e comando reconhecidos no mesmo formato binário do banco. Há nove atalhos por perfil. Os dois atalhos antigos ficam reservados quando já usados. Helpers complexos exigem o conversor.
+- tech_timing.py separa alternativas literais de Time e AnimElem. Para sequências com intervalo, calcula as fronteiras de AnimElemTime. O conversor usa as caixas do AIR dos filhos ligados ao dono, inclusive quando o quadro de colisão tem duração zero. Os dados ficam locais ao perfil.
+- helper_bank.py lê a transformação de clones pelo segundo comando. helpers.h troca os clones ativos por projéteis com contadores de contato próprios. O estado 1255 admite até seis contatos com intervalo de dois ticks. O 1256 cuida do ricochete. O comando condicional não ocupa outro botão.
+- tech_runtime.h mantém a reação aérea quando Fall.Recover impede recuperação, aplica o atrito no solo e cobra Fall.Damage no contato com o chão. O teste barrage percorre ambas as orientações contra o perfil 11 em passos de dez unidades. O teste helpers verifica invocação, gasto, mudança de estado e acertos.
+- view.c reutiliza a linha expandida da imagem quando a ampliação repete uma linha da origem. Na composição aditiva, a PPU soma grupos de quatro pixels opacos com saturação por byte via VMX. A via escalar trata as bordas e a transparência parcial. A reserva de 40 entidades é por lado, compartilhada por clones e projéteis.
+
+Para validar o banco extraído, execute na raiz do fonte, com a pasta release ao lado de ps3.
+
+    bash ps3/check.sh
+    bash ps3/check_direct.sh release/USRDIR
+    bash ps3/check_routes.sh release/USRDIR helpers
+    bash ps3/check_routes.sh release/USRDIR barrage
+    bash ps3/check_routes.sh release/USRDIR buttons
+    bash ps3/check_chains.sh release/USRDIR guard

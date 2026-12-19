@@ -26,6 +26,23 @@ static void spawn_one(Book *b,int k,int x,int y,int dir) {
 static void spawn_group(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
+    // Parent,Time is evaluated on the live clone, not at the caster's feet.
+    if(m->key>24) {
+        int k=template_index(m,1255);
+        if(k<0 || b->tick!=m->part[k].start) return;
+        for(int i=0;i<LIVE_PARTS;i++) {
+            struct FreeShot *f=b->freeShot+i;
+            if(!f->move) continue;
+            Technique *owner=b->list+f->move-1;
+            Part *s=owner->part+f->part;
+            if(owner->key!=m->key-24 || (s->kind!=TEMPLATE && s->kind!=ASSIST)) continue;
+            spawn_one(b,template_index(m,15001),f->x,f->y,f->dir);
+            f->move=b->current;
+            f->y+=4*m->part[k].y;
+            helper_action(b,f,k);
+        }
+        return;
+    }
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(s->kind==ENTRY && s->start==b->tick) {
@@ -34,12 +51,12 @@ static void spawn_group(Actor *p) {
             spawn_one(b,template_index(m,15001),x,y,p->dir);
         }
         if(s->kind!=WAVE || b->tick<s->start || b->tick>=s->near ||
-           s->far<=0 || (b->tick-s->start)%s->far || j+2>=m->count ||
+           s->far<=0 || (b->tick-s->start)%s->far || j+3>=m->count || s[3].kind!=WAVE ||
            s[1].kind!=WAVE || s[2].kind!=WAVE) continue;
         // CNS 3250 selects one of three AIR actions per side independently.
         int center=(game.p[0].x+game.p[1].x)/2;
         for(int d=-1;d<=1;d+=2) {
-            int alt=tech_roll(b,1000)<500?0:tech_roll(b,1000)<50?1:tech_roll(b,1000)<500?2:0;
+            int alt=tech_roll(b,1000)<500?0:tech_roll(b,1000)<50?1:tech_roll(b,1000)<500?2:3;
             int x=center-d*(600+p->motion.front),y=4*(5-tech_roll(b,200));
             spawn_one(b,j+alt,x,y,d);
             spawn_one(b,template_index(m,15001),x+d*40,y,d);
@@ -74,11 +91,30 @@ static int helper_choice(Book *b,Technique *m,Actor *q,int age,int gap,int walki
     }
     return 0;
 }
+static void ricochet(Book *b,struct FreeShot *f) {
+    helper_action(b,f,template_index(b->list+f->move-1,1256));
+    f->vx=4000*(tech_roll(b,6)-3);
+    f->vy=-4000*(5+tech_roll(b,5));
+}
 static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     Technique *m=b->list+f->move-1;
     Actor *p=game.p+(&game.p[1].book==b),*q=game.p+(p==game.p);
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
+    if(s->kind==SHURIKEN || s->kind==RICOCHET) {
+        if(s->kind==SHURIKEN) {
+            if(f->count>=s->limit || age>=s->duration ||
+               (f->x-wall(f->dir))*f->dir+p->motion.front>=20) {
+                ricochet(b,f);return;
+            }
+            if(q->y<0) f->vy-=2000;
+        } else {
+            if(age>=s->duration) {f->move=0;return;}
+            f->vy+=p->motion.gravity;
+        }
+        f->x+=f->dir*f->vx/1000;f->y+=f->vy/1000;
+        return;
+    }
     if(s->kind==SMOKE) {if(age>=s->duration) f->move=0;return;}
     if(id==15000 || id==15020) {
         if((q->x-f->x)*f->dir<-20) f->dir=-f->dir;
@@ -118,15 +154,16 @@ static void helper_override(Actor *q,Rect attack) {
         if(!f->move) continue;
         Technique *m=b->list+f->move-1;
         Part *s=m->part+f->part;
-        if(s->kind!=TEMPLATE && s->kind!=ASSIST) continue;
+        if(s->kind!=TEMPLATE && s->kind!=ASSIST && s->kind!=SHURIKEN) continue;
         int rects[256];ArtFrame frame;
-        if(!tech_geometry(b,s,helper_age(s,f->age),&frame,NULL,rects)) continue;
+        if(!tech_geometry(b,s,s->kind==SHURIKEN?f->age%4:helper_age(s,f->age),&frame,NULL,rects)) continue;
         for(int k=0;k<frame.nh;k++) {
             int *r=rects+4*k,sx=q->motion.sx,sy=q->motion.sy;
             if(attack.r<f->x+(f->dir>0?r[0]:-r[2])*sx/1000 ||
                attack.l>f->x+(f->dir>0?r[2]:-r[0])*sx/1000 ||
                attack.b<f->y+r[1]*sy/1000 || attack.t>f->y+r[3]*sy/1000) continue;
-            helper_action(b,f,template_index(m,15001));
+            if(s->kind==SHURIKEN) ricochet(b,f);
+            else helper_action(b,f,template_index(m,15001));
             break;
         }
     }

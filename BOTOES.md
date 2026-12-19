@@ -1,4 +1,4 @@
-# Sequências de dois botões da 0.37
+# Sequências de dois botões da 0.38
 
 Cada célula lista o segundo botão que acertou depois do primeiro. Entre parênteses aparece a primeira distância testada que funcionou em cada sentido, direita e esquerda. O alvo ficou parado. Uma célula vazia indica ausência de confirmação no teste. As sequências têm duas entradas separadas.
 
@@ -9,7 +9,7 @@ Cada célula lista o segundo botão que acertou depois do primeiro. Entre parên
 | G6_Naruto | X (100/100), □ (100/100), △ (100/100) |  |  |
 | naruto_1_cola | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | G6_Naruto_4_Tails | X (100/100), □ (100/100), △ (100/100) | X (100/100) |  |
-| G6_Naruto_Sennin | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100) | X (100/100), □ (100/100), △ (100/100) |
+| G6_Naruto_Sennin | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | G6_Naruto_KCM2 | X (100/100), □ (100/100), △ (100/100) | X (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | G6_Naruto_Bijuu | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | G6_Naruto_Rikudou | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
@@ -18,7 +18,7 @@ Cada célula lista o segundo botão que acertou depois do primeiro. Entre parên
 | G6_Sasuke_Kid | X (100/100), △ (100/100) |  | X (100/100), △ (100/100) |
 | G6_Sasuke_Kid_CS2 | X (100/100), △ (100/100) |  | X (100/100), △ (100/100) |
 | G6_Sasuke_Hebi | X (100/100), □ (100/100) | X (100/100), □ (100/100) | □ (100/100), △ (100/100) |
-| G6_Sasuke_Hebi_CS2 | X (100/100), △ (100/100) | X (100/100), △ (100/100) |  |
+| G6_Sasuke_Hebi_CS2 | X (100/100), △ (100/100) | X (100/100), △ (100/100) | X (100/100) |
 | G6_Sasuke_Hebi_BC | X (100/100), △ (100/100) |  | X (100/100), △ (100/100) |
 | G6_Sasuke_Akatsuki | X (100/100) | X (100/100) |  |
 | G6_Sasuke_Taka | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100) |

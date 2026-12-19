@@ -168,6 +168,7 @@ static int load(Actor *p,int id) {
 }
 static void action(Actor *p,int state) {
     p->vx=0;
+    if(state!=HURT) p->fallLock=p->fallDamage=0;
     p->pose=p->poseTime=p->crouch=0;
     p->book.helperType=p->book.helperHit=0;
     if(state!=WALK && state!=JUMP) p->dash=0;
@@ -432,7 +433,13 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(p->y||p->vy) {
         p->subY+=p->vy;p->vy+=p->motion.gravity;
         p->y=p->subY/1000;
-        if(p->subY>=0) p->subY=p->y=p->vy=0;
+        if(p->subY>=0) {
+            if(p->fallLock) {
+                p->landedDamage=p->fallDamage;
+                p->fallLock=p->fallDamage=0;
+            }
+            p->subY=p->y=p->vy=0;
+        }
     }
     if(p->vx) {
         p->subX+=p->vx;
@@ -466,7 +473,7 @@ static void advance(Actor *p,int key,int held,int dir) {
             if(element<31 && (p->motion.mask[current]&(1u<<element))) p->spent=0;
         }
     }
-    if(a==HURT && p->elapsed>=p->stun) action(p,IDLE);
+    if(a==HURT && !p->fallLock && p->elapsed>=p->stun) action(p,IDLE);
     if(p->state>=LIGHT) return;
     p->dir=dir;
     if((key&(OK|RANDOM|HELP)) && (p->y<0 || !p->vy)) {
@@ -660,6 +667,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 q->stun=p->motion.hit[k].stun;
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
+                q->fallLock=q->fallDamage=0;
                 int damage=p->motion.hit[k].damage;
                 return damage;
             }
@@ -911,6 +919,10 @@ static int update(Menu *m,int *key,int *held) {
         damage[i]=enabled?contact(p+1-i,p+i,recoil+i):0;
         if(enabled) damage[i]+=contact_parts(p+1-i,p+i,recoil+i,1);
         if(enabled) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
+        if(p[i].landedDamage) {
+            damage[i]+=p[i].landedDamage;
+            p[i].landedDamage=0;
+        }
     }
     int timeup=!super && game.time && !--game.time;
     for(int i=0;i<2;i++) {

@@ -11,3 +11,11 @@ static inline unsigned air_color(unsigned dst,const unsigned char *c,int mode) {
     }
     return result;
 }
+
+// Saturate all three RGB lanes without letting a carry spill into
+// an adjacent channel. The framebuffer uses 0x00RRGGBB.
+static inline unsigned air_add_rgb(unsigned dst,unsigned src) {
+    unsigned sum=dst+src;
+    unsigned carry=(sum^dst^src)&0x1010100u;
+    return ((sum-carry)|(carry-(carry>>8)))&0xffffffu;
+}

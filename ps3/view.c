@@ -763,6 +763,45 @@ static void draw_helper(Actor *p) {
     SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,-1};
     paint_effect(&r,p->artPixels,-p->dir,x,y,scale);
 }
+// AIR A. Expand each source scanline once. For fully covered groups of
+// four pixels use the Cell PPU's saturating vector addition. Edge pixels
+// retain the original alpha calculation, including after texture resizing.
+static void additive_rows(const unsigned char *pixels,int pitch,int height,int top,int h,
+                          int x0,int x1,const int *map) {
+    unsigned rgb[W] __attribute__((aligned(16)));
+    int prev=-1;
+    for(int y=top<0?0:top;y<H && y<top+h;y++) {
+        int v=(y-top)*height/h;
+        if(v!=prev) {
+            const unsigned char *row=pixels+v*pitch*4;
+            for(int x=x0;x<x1;x++) {
+                const unsigned char *c=row+4*map[x];
+                rgb[x]=!c[3]?0:((255u-c[3])<<24)|(c[0]<<16)|(c[1]<<8)|c[2];
+            }
+            prev=v;
+        }
+        Pixel *dst=screen[y];
+        for(int x=x0;x<x1;) {
+#ifdef __ALTIVEC__
+            if(!(x&3) && x+4<=x1 && !((rgb[x]|rgb[x+1]|rgb[x+2]|rgb[x+3])>>24)) {
+                typedef unsigned char Bytes __attribute__((vector_size(16),may_alias));
+                Bytes a,b;
+                memcpy(&a,dst+x,16);memcpy(&b,rgb+x,16);
+                a=__builtin_altivec_vaddubs(a,b);
+                memcpy(dst+x,&a,16);
+                x+=4;
+                continue;
+            }
+#endif
+            unsigned src=rgb[x];
+            if(src>>24) {
+                unsigned char c[]={src>>16,src>>8,src,255-(src>>24)};
+                dst[x]=air_color(dst[x],c,2);
+            } else if(src) dst[x]=air_add_rgb(dst[x],src);
+            x++;
+        }
+    }
+}
 static void technique_paint(Actor *p,int detached) {
     const Book *b=&p->book;
     const Technique *m=detached?NULL:b->list+b->current-1;
@@ -779,8 +818,9 @@ static void technique_paint(Actor *p,int detached) {
         int t=free?helper_age(a,free->age):b->tick-a->start;
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
-        if(!tech_frame(b,a,t,&f,NULL)) continue;
+        if(!tech_frame(b,a,a->kind>=SHURIKEN?t%4:t,&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
+        if(a->kind>=SHURIKEN) sy=sy*a->near/1000;
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
         if(w<1 || h<1 || w>8192 || h>8192) continue;
@@ -793,16 +833,25 @@ static void technique_paint(Actor *p,int detached) {
         int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
         int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
+        int opacity=a->kind==RICOCHET && t>=10?256-20*t:255;
+        if(opacity<=0) continue;
         int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
         for(int x=x0;x<x1;x++) {
             int i=(x-left)*f.w/w;
             map[x]=((dir<0)^(f.flip&1))?f.w-1-i:i;
         }
+        if((f.flip&6)==2 && opacity==255) {
+            additive_rows(b->bytes+f.off,f.w,f.h,top,h,x0,x1,map);
+            continue;
+        }
         for(int y=top<0?0:top;y<H && y<top+h;y++) {
             const unsigned char *row=b->bytes+f.off+((y-top)*f.h/h)*f.w*4;
             for(int x=x0;x<x1;x++) {
                 const unsigned char *c=row+4*map[x];
-                if(c[3]) screen[y][x]=(f.flip&6)?air_color(screen[y][x],c,f.flip&6):
+                if(c[3] && opacity<255) {
+                    unsigned char faded[4]={c[0],c[1],c[2],c[3]*opacity/255};
+                    screen[y][x]=air_color(screen[y][x],faded,2);
+                } else if(c[3]) screen[y][x]=(f.flip&6)?air_color(screen[y][x],c,f.flip&6):
                     blend(screen[y][x],c[0]*65536+c[1]*256+c[2],c[3]);
             }
         }

@@ -66,7 +66,7 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
 }
 static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     int count;
-    if(!read_words(&p,end,&count,1) || count<0 || count>23 ||
+    if(!read_words(&p,end,&count,1) || count<0 || count>24 ||
        !read_words(&p,end,&b->size,1) || b->size<0 || b->size>TECH_BYTES) return 0;
     if(!read_words(&p,end,&b->routeCount,1) || (unsigned)b->routeCount>96 || end-p<9*b->routeCount) return 0;
     memcpy(b->routes,p,9*b->routeCount);p+=9*b->routeCount;
@@ -77,16 +77,16 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
-           m->sounds>12 || m->key<1 || m->key>23 || m->cost<(m->key<=10) || m->cost>9000) return 0;
+           m->sounds>12 || m->key<1 || m->key>33 || m->key==24 || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->duration=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
-               a->limit < -65535 || a->duration<1 || a->duration>480 || a->kind<0 || a->kind>WAVE || (a->kind<TEMPLATE && (a->kind&3)>2) ||
+               a->attack<0 || a->attack>255749 || a->limit < -65535 || a->duration<1 || a->duration>480 || a->kind<0 || a->kind>RICOCHET || (a->kind>=SHURIKEN && (a->near<1 || a->near>4000)) || (a->kind<TEMPLATE && (a->kind&3)>2) ||
                a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
                a->vy < -400000 || a->vy>400000 || a->rx < -1000 || a->rx>1000 ||
                a->ry < -1000 || a->ry>1000 || a->rv < -100 || a->rv>100 ||
-               a->randomDamage<0 || a->randomDamage>1000 || a->targetPause<0 || a->targetPause>90 ||
+               a->randomDamage<0 || a->randomDamage>1000 || a->targetPause<0 || a->targetPause>120 ||
                a->period<0 || a->period>65535 || a->vx < -400000 || a->vx>400000 || a->damage<0 || a->damage>999 ||
                a->pause<0 || a->pause>90 || a->stun<0 || a->stun>90 ||
                a->push < -400000 || a->push>400000 || a->lift < -400000 || a->lift>400000) return 0;
@@ -217,6 +217,7 @@ static void place_helpers(Actor *p) {
         if(a->kind>=TEMPLATE || !(a->kind&4) || b->tick<a->start) continue;
         if(!b->ready[j]) {
             b->ready[j]=1;
+            if(barrage) b->drag[j]=p->motion.friction;
             b->origin[j][0]=barrage?p->x:q->x;
             b->origin[j][1]=barrage?p->y:(a->kind&32)?0:q->y;
         }
@@ -227,12 +228,20 @@ static int start_tech(Actor *p,int key,int dir) {
     for(int i=0;i<b->count;i++) {
         Technique *m=b->list+i;
         if(m->key!=key) continue;
-        if(helpers_live(b,i+1) || m->cost>p->power || p->shot.casting ||
+        if(key>23) return -1;
+        if(helpers_live(b,i+1)) {
+            int variant=-1;
+            for(int j=0;j<b->count;j++) if(b->list[j].key==key+24) variant=j;
+            if(variant<0) return -1;
+            i=variant;m=b->list+i;
+        }
+        if(m->cost>p->power || p->shot.casting ||
            (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;b->current=i+1;b->tick=0;
         memset(b->origin,0,sizeof b->origin);
         memset(b->ready,0,sizeof b->ready);
+        memset(b->drag,0,sizeof b->drag);
         place_helpers(p);
         b->pauseLeft=m->superTime;b->velocity=m->part[0].vx;
         for(int j=0;j<m->count;j++) {
@@ -349,7 +358,8 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         if(((s->kind&16) && (*count)) || !s->attack || (s->limit>0 && (*count)>=s->limit) || age<s->active || age<0 || age>=s->duration ||
            ((*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
         ArtFrame f;int hit[64];
-        if(!tech_frame(b,s,age,&f,hit)) continue;
+        if(s->kind==SHURIKEN && (!free || free->stop)) continue;
+        if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:age,&f,hit)) continue;
         if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
         if(!f.n) continue;
         if(!target) target=target_frame(q,&temp);
@@ -376,12 +386,20 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             int common=independent?0:s->pause<s->targetPause?s->pause:s->targetPause;
             if(independent) free->stop=s->pause;
             if(common>game.hitstop) game.hitstop=common;
-            if(s->targetPause-common>q->freeze) q->freeze=s->targetPause-common;
+            q->freeze=s->targetPause-common;
             if(!independent && s->pause-common>p->freeze) p->freeze=s->pause-common;
             int damage=s->damage+tech_roll(b,s->randomDamage);
-            *recoil=-(free?free->dir:p->dir)*((s->kind&8)?-s->push:s->push);
-            if(q->state==GUARD) return chip(damage,s->chip);
+            int push=s->push;
+            for(int k=0;k<4;k++)
+                if(s->velocity[k][2]==3 && f.element>=s->velocity[k][0]) push=s->velocity[k][1];
+            *recoil=-(free?free->dir:p->dir)*((s->kind&8)?-push:push);
+            if(q->state==GUARD) {
+                if(free && s->kind==SHURIKEN) ricochet(b,free);
+                return chip(damage,s->chip);
+            }
             q->vy=s->lift;q->stun=s->stun;
+            q->fallLock=(s->attack&4) && (q->y<0 || q->vy<0);
+            q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;
             p->comboTicks=100;
             return damage;
