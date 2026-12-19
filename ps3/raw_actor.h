@@ -411,7 +411,7 @@ static int raw_animations(Actor *p,FILE *air) {
     }
     // Same AIR action order as poses.bin. Keep decoded pixels local to this fighter.
     if(raw.start[0][0]!=3430) {
-        static const int ids[POSES]={10,11,12,40,41,42,43,44,47,100,500,501,20,0};
+        static const int ids[POSES]={10,11,12,40,41,42,43,44,47,100,500,501,20,110,7015,0};
         PoseSet *bank=&p->poses;
         int used=0;
         for(int j=0;j<POSES-1;j++) {

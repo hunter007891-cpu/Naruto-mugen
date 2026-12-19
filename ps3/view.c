@@ -771,11 +771,12 @@ static void technique_paint(Actor *p,int detached) {
         const Part *a=m->part+j;
         if(!a->kind && a->start<=b->tick) body=j;
     }
-    for(int j=0;j<(detached?16:m->count);j++) {
+    for(int j=0;j<(detached?LIVE_PARTS:m->count);j++) {
         const struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
-        int t=free?free->age:b->tick-a->start;
+        if(!free && (a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
+        int t=free?helper_age(a,free->age):b->tick-a->start;
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,t,&f,NULL)) continue;
@@ -787,7 +788,7 @@ static void technique_paint(Actor *p,int detached) {
         int origin=p->x,base=p->y;
         if(a->kind&4) {origin=b->origin[j][0];dx-=origin;base=0;}
         int dir=free?free->dir:p->dir;
-        if(free) {origin=free_x(free,a);dx=0;base=free_y(free)-tech_y(b,a,j,t);}
+        if(free) {origin=free_x(free,a);dx=0;base=free_y(free,a)-tech_y(b,a,j,t);}
         if(a->kind&8) dir=-dir;
         int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
         int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
@@ -807,7 +808,32 @@ static void technique_paint(Actor *p,int detached) {
         }
     }
 }
+// AIR 7015 has an additive blend and scale .3,1. The effect stays
+// where the dash started, including when an attack cancels the dash.
+static void dash_effect(Actor *p) {
+    int t=p->dashFX-1;
+    if(t<0) return;
+    Frame *r=p->poses.frames+p->poses.first[DASH_FX];
+    for(int j=0;j<p->poses.count[DASH_FX];j++,r++) {
+        if((t-=r->time)>=0) continue;
+        int sx=p->motion.sx*zoom/1000*3/10,sy=p->motion.sy*zoom/1000;
+        int w=r->w*sx/1000,h=r->h*sy/1000;
+        int left=project(p->dashX)+(p->dashDir>0?r->x:-r->x-r->w)*sx/1000;
+        int top=ground+(p->dashY*zoom+r->y*sy)/1000;
+        const unsigned char *base=(const unsigned char *)p->poses.pixels+r->offset;
+        for(int y=top<0?-top:0;y<h && y+top<H;y++) {
+            const unsigned char *row=base+4*r->w*(y*r->h/h);
+            for(int x=left<0?-left:0;x<w && left+x<W;x++) {
+                int u=x*r->w/w;
+                const unsigned char *c=row+4*((p->dashDir<0)^r->flip?r->w-1-u:u);
+                if(c[3]) screen[top+y][left+x]=air_color(screen[top+y][left+x],c,2);
+            }
+        }
+        break;
+    }
+}
 static void fighter_layer(Actor *p,int aura) {
+    dash_effect(p);
     technique_paint(p,1);
     if(p->book.current) {technique_paint(p,0);return;}
     if(staging(p)) return;

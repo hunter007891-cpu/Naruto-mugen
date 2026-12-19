@@ -6,7 +6,7 @@ from cancels import definition,field
 from form_rules import FORMS
 
 # Keep order in sync with fight.h
-ACTIONS=(10,11,12,40,41,42,43,44,47,100,500,501,20,0)
+ACTIONS=(10,11,12,40,41,42,43,44,47,100,500,501,20,110,7015,0)
 def loop_points(text):
     loops={}
     for block in re.split(r'(?im)^\s*\[\s*begin\s+action\s+',text)[1:]:
@@ -38,6 +38,7 @@ def build(folder,idx,giant):
     for k in ACTIONS:
         number=base+k
         if giant:number={20:3460,41:3465}.get(k,-1)
+        if k==7015 or (k==110 and number not in clips and not giant):number=k
         if not k and idx<134:number=-1
         if idx>=134 and number not in clips:number=k
         frames=clips.get(number,[])

@@ -1,0 +1,133 @@
+#pragma once
+// A template is data, never a hitbox on the caster. Each live helper keeps
+// its own action, direction, velocity, hitstop and hit history in the pool.
+static int template_index(const Technique *m,int state) {
+    for(int i=0;i<m->count;i++)
+        if(m->part[i].kind>=TEMPLATE && m->part[i].id==state) return i;
+    return -1;
+}
+static void helper_action(Book *b,struct FreeShot *f,int k) {
+    if(k<0) {f->move=0;return;}
+    Part *s=&b->list[f->move-1].part[k];
+    f->part=k;f->hit=f->count=f->age=f->stop=0;
+    f->vx=s->vx;f->vy=s->vy;
+    if(s->kind==SMOKE) {f->x+=f->dir*s->x*4;f->y+=s->y*4;}
+}
+static void spawn_one(Book *b,int k,int x,int y,int dir) {
+    if(k<0) return;
+    for(int i=0;i<LIVE_PARTS;i++) {
+        struct FreeShot *f=b->freeShot+i;
+        if(f->move) continue;
+        *f=(struct FreeShot){.move=b->current,.x=x,.y=y,.dir=dir};
+        helper_action(b,f,k);
+        return;
+    }
+}
+static void spawn_group(Actor *p) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    for(int j=0;j<m->count;j++) {
+        Part *s=m->part+j;
+        if(s->kind==ENTRY && s->start==b->tick) {
+            int x=p->x+p->dir*s->x*4,y=p->y+s->y*4;
+            spawn_one(b,j,x,y,p->dir);
+            spawn_one(b,template_index(m,15001),x,y,p->dir);
+        }
+        if(s->kind!=WAVE || b->tick<s->start || b->tick>=s->near ||
+           s->far<=0 || (b->tick-s->start)%s->far || j+2>=m->count ||
+           s[1].kind!=WAVE || s[2].kind!=WAVE) continue;
+        // CNS 3250 selects one of three AIR actions per side independently.
+        int center=(game.p[0].x+game.p[1].x)/2;
+        for(int d=-1;d<=1;d+=2) {
+            int alt=tech_roll(b,1000)<500?0:tech_roll(b,1000)<50?1:tech_roll(b,1000)<500?2:0;
+            int x=center-d*(600+p->motion.front),y=4*(5-tech_roll(b,200));
+            spawn_one(b,j+alt,x,y,d);
+            spawn_one(b,template_index(m,15001),x+d*40,y,d);
+        }
+        break;
+    }
+}
+static int helpers_live(Book *b,int move) {
+    for(int i=0;i<LIVE_PARTS;i++) {
+        struct FreeShot *f=b->freeShot+i;
+        if(f->move==move) {
+            int kind=b->list[move-1].part[f->part].kind;
+            if(kind>=TEMPLATE && kind!=SMOKE && kind!=WAVE) return 1;
+        }
+    }
+    return 0;
+}
+// The shared CNS uses independent Random tests in controller order.
+static int helper_choice(Book *b,Technique *m,Actor *q,int age,int gap,int walking) {
+    if(walking && gap<30) return 15000;
+    if(!walking && age>20 && gap>50 && tech_roll(b,1000)<700) return 15020;
+    if(!walking && age>10 &&
+       (((q->book.current || move_index(q->state)>=0) && gap<50 && tech_roll(b,1000)<100) ||
+        (gap<30 && tech_roll(b,1000)<100))) return 15105;
+    if(age>(walking?5:20) && q->y<0 && gap<70 && tech_roll(b,1000)<100) return 15040;
+    if(!walking && gap<=30) for(int i=0;i<m->count;i++) {
+        Part *a=m->part+i;
+        if(a->kind!=ASSIST) continue;
+        int r=tech_roll(b,1000);
+        if(r>=a->near && r<=a->far) return a->id;
+        if(i+1<m->count && a[1].id==a->id) i++;
+    }
+    return 0;
+}
+static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
+    Technique *m=b->list+f->move-1;
+    Actor *p=game.p+(&game.p[1].book==b),*q=game.p+(p==game.p);
+    if(f->stop) {f->stop--;return;}
+    int age=++f->age,id=s->id,next=0;
+    if(s->kind==SMOKE) {if(age>=s->duration) f->move=0;return;}
+    if(id==15000 || id==15020) {
+        if((q->x-f->x)*f->dir<-20) f->dir=-f->dir;
+        int gap=((q->x-f->x)*f->dir-p->motion.front-q->motion.front)/4;
+        next=helper_choice(b,m,q,age,gap,id==15020);
+        f->vx=id==15020?p->motion.forward:0;
+    } else if(s->kind==WAVE) {
+        if(age>=s->duration || f->y>=-60) next=15001;
+    } else if(id==15040 || id==15105) {
+        if(age>2 && f->y>=(id==15040?-20:-4)) next=15106;
+    } else if(age>=s->duration) next=15000;
+    if(next) {
+        int k=template_index(m,next);
+        if(k>=0 && k+1<m->count && m->part[k+1].id==next && tech_roll(b,1000)>=500) k++;
+        helper_action(b,f,k);
+        if(next==15000 || next==15106) f->y=0;
+        return;
+    }
+    for(int k=0;k<4;k++) if(s->velocity[k][0]==age) {
+        if(s->velocity[k][2]==2) f->vy=s->velocity[k][1];
+        else f->vx=s->velocity[k][1];
+    }
+    f->x=bound_position(f->x+f->dir*f->vx/1000,wall(-1),wall(1));
+    f->y+=f->vy/1000;
+    if(s->kind==WAVE || (id==15105 && age>=2)) f->vy+=p->motion.gravity;
+    if(id==15040 && age>10) f->vy+=2000;
+    if(s->kind==ASSIST && !f->vy) f->y=0;
+    if(s->kind==ASSIST && !f->y) f->vx=(int64_t)f->vx*p->motion.friction/1000;
+}
+
+// HitOverride -> 15001. Reuse the clone's own AIR Clsn2, without
+// displacing the owner's hurtboxes or consuming damage on the owner.
+static void helper_override(Actor *q,Rect attack) {
+    Book *b=&q->book;
+    for(int j=0;j<LIVE_PARTS;j++) {
+        struct FreeShot *f=b->freeShot+j;
+        if(!f->move) continue;
+        Technique *m=b->list+f->move-1;
+        Part *s=m->part+f->part;
+        if(s->kind!=TEMPLATE && s->kind!=ASSIST) continue;
+        int rects[256];ArtFrame frame;
+        if(!tech_geometry(b,s,helper_age(s,f->age),&frame,NULL,rects)) continue;
+        for(int k=0;k<frame.nh;k++) {
+            int *r=rects+4*k,sx=q->motion.sx,sy=q->motion.sy;
+            if(attack.r<f->x+(f->dir>0?r[0]:-r[2])*sx/1000 ||
+               attack.l>f->x+(f->dir>0?r[2]:-r[0])*sx/1000 ||
+               attack.b<f->y+r[1]*sy/1000 || attack.t>f->y+r[3]*sy/1000) continue;
+            helper_action(b,f,template_index(m,15001));
+            break;
+        }
+    }
+}

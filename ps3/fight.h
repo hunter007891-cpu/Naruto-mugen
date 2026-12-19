@@ -25,7 +25,7 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,REST,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
     Frame frames[32*POSES];
@@ -56,6 +56,7 @@ typedef struct {
     unsigned char samples[7][18000];
     Book book;
     PoseSet poses;
+    int dashFX,dashX,dashY,dashDir;
     int pose,poseTime,axis,takeoff,airDash,crouch,form;
 
 } Actor;

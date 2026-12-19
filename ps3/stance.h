@@ -43,9 +43,9 @@ static void locomotion(Actor *p,int state,int dx,int dir,int held,int airborne,i
     int prior=p->pose-1;
     int busy=prior>=0 && p->poseTime<p->poses.length[prior];
     if(state==JUMP) {
-        if(!airborne) {p->takeoff=dx*dir;p->airDash=0;p->tap=p->tapTime=0;}
+        if(!airborne && !p->dash) {p->takeoff=dx*dir;p->airDash=0;p->tap=p->tapTime=0;}
         int k=p->takeoff>0?LEAP_F:p->takeoff<0?LEAP_B:LEAP;
-        if(p->dash) k=RUN;
+        if(p->dash) k=p->airDash && p->poses.count[AIR_RUN]?AIR_RUN:RUN;
         else if(!airborne || (prior==TAKEOFF && busy)) k=TAKEOFF;
         else if(p->vy>-8000 && p->poses.count[FALL]) k=FALL;
         pose_set(p,k);

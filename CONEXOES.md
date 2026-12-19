@@ -1,4 +1,4 @@
-# Conexões e teste de defesa da 0.36
+# Conexões e teste de defesa da 0.37
 
 Cada linha representa uma abertura e uma técnica. Faça o comando logo no impacto, invertendo as direções se o adversário estiver à esquerda. Distâncias em unidades do port, primeiro com o adversário à direita, depois à esquerda. Cada valor é a primeira distância que funcionou entre 100 e 380, em passos de 40. O teste usou chakra cheio e um alvo de índice 100.
 
@@ -12,12 +12,14 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Naruto_Kid | X | ↓↘→ △ | bunshin rendan | 1400 | 1000 | Contínuo | 260 / 260 |
 | G6_Naruto_Kid | △ | ↓↘→ △ | bunshin rendan | 1400 | 1000 | Contínuo | 180 / 180 |
 | G6_Naruto_Kid | X | ↓↙← △ | kage bunshin assault | 1500 | 1000 | Contínuo | 100 / 100 |
+| G6_Naruto_Kid | □ | ↓↙← △ | kage bunshin assault | 1500 | 1000 | Contínuo | 100 / 100 |
+| G6_Naruto_Kid | △ | ↓↙← △ | kage bunshin assault | 1500 | 1000 | Contínuo | 100 / 100 |
 | G6_Naruto_Kid | X | ↓↘→ □+X | kuchiyose gamabunta | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Naruto_Kid | □ | ↓↘→ □+X | kuchiyose gamabunta | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Naruto_Kid | △ | ↓↘→ □+X | kuchiyose gamabunta | 3000 | 2000 | Contato | 100 / 100 |
-| G6_Naruto_Kid | X | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contato | 100 / 100 |
-| G6_Naruto_Kid | □ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contato | 100 / 100 |
-| G6_Naruto_Kid | △ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contato | 100 / 100 |
+| G6_Naruto_Kid | X | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 100 / 100 |
+| G6_Naruto_Kid | □ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 100 / 100 |
+| G6_Naruto_Kid | △ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Naruto | X | ↓↘→ △ | rasenrengan | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Naruto | X | ↓↘→ □+△ | naruto rendan | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Naruto | X | ↓↘→ X+△ | fuuton rasen shuriken | 3200 | 3000 | Contato | 100 / 100 |
@@ -322,10 +324,12 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Tenten | △ | ↓↘→ X+△ | kyodaina tekkyu | 3200 | 3000 | Contato | 100 / 100 |
 | G6_Neji | X | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Neji | □ | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
-| G6_Neji | X | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contato | 100 / 100 |
-| G6_Neji | □ | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contato | 100 / 100 |
+| G6_Neji | X | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contínuo | 100 / 100 |
+| G6_Neji | □ | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contínuo | 100 / 100 |
 | G6_Neji | X | ↓↘→ □+△ | juuken burst | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Neji | □ | ↓↘→ □+△ | juuken burst | 3100 | 2500 | Contínuo | 100 / 100 |
+| G6_Neji | X | ↓↘→ X+△ | hakke rokujuu yonshou | 3200 | 3000 | Contínuo | 100 / 100 |
+| G6_Neji | □ | ↓↘→ X+△ | hakke rokujuu yonshou | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Shikamaru | X | ↓↘→ △ | chakra trench knife | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Shikamaru | □ | ↓↘→ △ | chakra trench knife | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Shikamaru | △ | ↓↘→ △ | chakra trench knife | 1700 | 1000 | Contínuo | 100 / 100 |
@@ -370,8 +374,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Kiba | △ | ↓↘→ X+△ | ooi gagatenga | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Hinata | X | ↓↙← △ | fifteen soft palms | 529 | 1500 | Contínuo | 100 / 100 |
 | G6_Hinata | △ | ↓↙← △ | fifteen soft palms | 529 | 1500 | Contínuo | 100 / 100 |
-| G6_Hinata | X | ↓↘→ □+△ | hakke rokujuu yonshou | 541 | 2500 | Contato | 100 / 100 |
-| G6_Hinata | △ | ↓↘→ □+△ | hakke rokujuu yonshou | 541 | 2500 | Contato | 100 / 100 |
+| G6_Hinata | X | ↓↘→ □+△ | hakke rokujuu yonshou | 541 | 2500 | Contínuo | 100 / 100 |
+| G6_Hinata | △ | ↓↘→ □+△ | hakke rokujuu yonshou | 541 | 2500 | Contínuo | 100 / 100 |
 | G6_Hinata | X | ↓↘→ X+△ | shugohakke rokujuu yonshou | 550 | 3000 | Contínuo | 100 / 100 |
 | G6_Hinata | △ | ↓↘→ X+△ | shugohakke rokujuu yonshou | 550 | 3000 | Contínuo | 100 / 100 |
 | G6_Hinata | X | ↓↘→ □+X | twin lion fists | 576 | 2000 | Contato | 100 / 100 |
@@ -883,6 +887,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Yagura | △ | ↓↙← △ | angry roar | 1500 | 1500 | Contínuo | 100 / 100 |
 | Han | X | ↓↘→ X | sango rensho | 1000 | 1000 | Contato | 100 / 100 |
 | Han | △ | ↓↘→ X | sango rensho | 1000 | 1000 | Contato | 100 / 100 |
+| Han | X | ↓↘→ □ | suiton suiryudan no jutsu | 1200 | 1000 | Contato | 100 / 100 |
+| Han | △ | ↓↘→ □ | suiton suiryudan no jutsu | 1200 | 1000 | Contínuo | 100 / 100 |
 | Han | X | ↓↙← X | sangosho | 1300 | 1500 | Contato | 100 / 100 |
 | Han | △ | ↓↙← X | sangosho | 1300 | 1500 | Contato | 100 / 100 |
 | Han | X | ↓↙← △ | chakra cannon | 1400 | 2000 | Contato | 100 / 100 |
@@ -1014,6 +1020,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Boruto | X | ↓↘→ △ | ninja tool - kaze | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Boruto | □ | ↓↘→ △ | ninja tool - kaze | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Boruto | △ | ↓↘→ △ | ninja tool - kaze | 1400 | 1000 | Contínuo | 100 / 100 |
+| G6_Boruto | X | ↓↙← △ | bunshin assault | 1500 | 1000 | Contato | 100 / 100 |
+| G6_Boruto | □ | ↓↙← △ | bunshin assault | 1500 | 1000 | Contato | 100 / 100 |
+| G6_Boruto | △ | ↓↙← △ | bunshin assault | 1500 | 1000 | Contato | 100 / 100 |
 | G6_Boruto | X | ↓↘→ □+X | ninja tool - kaminari | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Boruto | □ | ↓↘→ □+X | ninja tool - kaminari | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Boruto | △ | ↓↘→ □+X | ninja tool - kaminari | 3000 | 2000 | Contínuo | 100 / 100 |

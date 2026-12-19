@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
-enum {TECH_BYTES=9000000, TECH_PARTS=128};
+enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
+enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE};
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
     int damage,chip,pause,stun,push,lift,active,period;
@@ -14,8 +15,8 @@ typedef struct {
 typedef struct {
     Technique list[23];
     struct FreeShot {
-        int move,part,age,x,y,dir,hit,count,vy;
-    } freeShot[16];
+        int move,part,age,x,y,dir,hit,count,vy,vx,stop;
+    } freeShot[LIVE_PARTS];
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
     int origin[TECH_PARTS][2];
@@ -35,15 +36,48 @@ int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 
 // Collision and drawing use exactly the same per-instance helper coordinates.
 static inline int tech_x(const Book *b,const Part *a,int j,int age) {
-    return b->origin[j][0]+(a->x+b->jitter[j][0])*4+(a->kind?age*a->vx/1000:0);
+    int v=a->vx;
+    int64_t dx=(int64_t)age*v;
+    if(a->kind && a->kind<TEMPLATE) for(int k=0;k<4;k++) {
+        const int *e=a->velocity[k];
+        if(!e[2] && e[0]>=0 && e[0]<age) {
+            int speed=(a->kind&8)?-e[1]:e[1];
+            dx+=(int64_t)(age-e[0])*(speed-v);
+            v=speed;
+        }
+    }
+    return b->origin[j][0]+(a->x+b->jitter[j][0])*4+(a->kind?(int)(dx/1000):0);
 }
 static inline int tech_y(const Book *b,const Part *a,int j,int age) {
-    return b->origin[j][1]+(a->y+b->jitter[j][1])*4+(a->kind?age*(a->vy+b->jitter[j][2]*4000)/1000:0);
+    int y=b->origin[j][1]+(a->y+b->jitter[j][1])*4;
+    if(!a->kind) return y;
+    int v=a->vy+b->jitter[j][2]*4000;
+    int64_t dy=(int64_t)age*v;
+    for(int k=0;k<4;k++) {
+        const int *e=a->velocity[k];
+        if(e[2]==2 && e[0]>=0 && e[0]<age) {
+            dy+=(int64_t)(age-e[0])*(e[1]-v);
+            v=e[1];
+        }
+    }
+    return y+(int)(dy/1000);
 }
 
 static inline int free_x(const struct FreeShot *f,const Part *a) {
+    if(a->kind>=TEMPLATE) return f->x;
     return f->x+f->dir*(f->age*a->vx/1000);
 }
-static inline int free_y(const struct FreeShot *f) {
+static inline int free_y(const struct FreeShot *f,const Part *a) {
+    if(a->kind>=TEMPLATE) return f->y;
     return f->y+f->age*f->vy/1000;
+}
+
+// The source holds the invisible action 9999 until ChangeAnim elem=2.
+static inline int wave_hidden(const Technique *m,int tick) {
+    if(m->id!=3200 || tick<40 || tick>=310) return 0;
+    for(int i=0;i<m->count;i++) if(m->part[i].kind==WAVE) return 1;
+    return 0;
+}
+static inline int helper_age(const Part *s,int t) {
+    return s->kind==TEMPLATE && s->duration>0?t%s->duration:t;
 }

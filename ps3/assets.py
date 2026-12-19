@@ -53,9 +53,11 @@ class SFF:
         table, count, self.pal, _, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
         self.index = {}
         self.keys = []
+        self.records = []
         for i in range(count):
             rec = struct.unpack_from('<HHHHhhHBBIIHH', self.b, table + 28*i)
             self.keys.append(rec[:2])
+            self.records.append(rec[2:])
             self.index[rec[:2]] = rec[2:]
 
     def sprite(self, key):
@@ -66,10 +68,14 @@ class SFF:
             im.info['transparency']=0
             return im.convert('RGBA'),x,y
         w,h,x,y,link,fmt,depth,off,size,pal,flags = self.index[key]
-        if size==0:
-            if self.keys[link]==key:
-                raise ValueError('recursive sprite link')
-            return self.sprite(self.keys[link])[0],x,y
+        # SFF v2 links address the table by index. Duplicate group/image
+        # numbers are legal and must not redirect the link back to itself.
+        visited=set()
+        while not size:
+            if link in visited or link>=len(self.records):
+                raise ValueError('invalid sprite link')
+            visited.add(link)
+            w,h,_,_,link,fmt,depth,off,size,pal,flags=self.records[link]
         off += self.shared if flags & 1 else self.data
         data = self.b[off+4:off+size]
         if fmt in (10,12):

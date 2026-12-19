@@ -20,6 +20,9 @@ int main(int argc,char **argv) {
                 ArtFrame a;int boxes[64];
                 assert(tech_frame(b,s,100000,&a,boxes));frames+=s->count;
             }
+            // Isolate each route. A launcher may finish before its landing.
+            p->y=p->vy=p->subY=0;
+            memset(b->freeShot,0,sizeof b->freeShot);
             p->power=m->cost-1;
             assert(start_tech(p,m->key,1)==-1);
             p->power=m->cost;

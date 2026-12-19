@@ -14,6 +14,7 @@ static Rect world(Actor *p,Rect b);
 static void action(Actor *p,int state);
 static void queue_button(Actor *,int);
 #include "stance.h"
+static int wall(int side);
 #include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
@@ -254,7 +255,7 @@ static int enter(Menu *m,int i,int slot) {
     if(!ok) return 0;
     p->introShake=entry[14];
     }
-    p->dash=p->charging=p->tap=p->tapTime=0;
+    p->dashFX=p->dash=p->charging=p->tap=p->tapTime=0;
     p->guards=p->guardTime=p->event=0;
     p->barrage=p->summon=p->inputTime=p->turn=0;
     p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
@@ -415,7 +416,15 @@ static void advance(Actor *p,int key,int held,int dir) {
     int wasCharging=p->charging;
     p->charging=0;
     if(p->tapTime && !--p->tapTime) p->tap=0;
-    if(p->dash) p->dash--;
+    if(p->dash) {
+        p->dash--;
+        if(p->dash==13) {
+            // Common state 60. VelSet and the bound-for-one-tick Explod
+            // begin together on tick 2, independently of key release.
+            p->dashFX=1;p->dashX=p->x;p->dashY=p->y+36;p->dashDir=p->dir;
+            p->vy=p->airDash?-8000:-16000;
+        }
+    }
     if(p->warpLock) p->warpLock--;
     if(p->flash) p->flash--;
     else if(p->trail>p->hp) p->trail-=5;
@@ -489,27 +498,31 @@ static void advance(Actor *p,int key,int held,int dir) {
         }
     }
     if(!p->y && !p->vy && (key&UP)) {p->vy=p->motion.jump;p->event=2;}
-    int dx=axis;
+    if(p->dash && airborne && !p->y && !p->vy) p->dash=0;
+    int dx=p->dash && !(held&(DOWN|BACK))?dir:axis;
     int low=!p->vy && !p->y && (held&DOWN) && !(held&BACK);
     int state=p->y||p->vy?JUMP:held&BACK?GUARD:low?IDLE:dx?WALK:IDLE;
-    if(state!=p->state) action(p,state);
+    if(state!=p->state) {
+        int age=p->poseTime;
+        action(p,state);
+        if(state==JUMP && p->dash && !p->airDash) {pose_set(p,RUN);p->poseTime=age;}
+    }
     p->crouch=low;
     if(state==WALK) p->dir=dx;
-    if(state==JUMP && !airborne) p->dash=p->airDash=p->tap=p->tapTime=0;
+    if(state==JUMP && !airborne && !p->dash) p->dash=p->airDash=p->tap=p->tapTime=0;
     if(state!=JUMP && state!=WALK) p->dash=0;
     if(low || (dx && dx!=dir) || (airborne && state!=JUMP)) p->tap=p->tapTime=0;
-    if(pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
+    if(!p->dash && pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
        && (p->poses.count[RUN] || p->artCount[8])) {
         if(p->tap==dx && p->tapTime) {
-            p->dash=10;p->tapTime=p->tap=0;
-            if(state==JUMP) p->airDash=1;
+            p->dash=15;p->airDash=state==JUMP;p->tapTime=p->tap=0;
         } else {p->tap=dx;p->tapTime=12;}
     }
     if(!dx || dx!=dir) p->dash=0;
     locomotion(p,state,dx,dir,held,airborne,wasCharging);
     if((state==WALK || state==JUMP) && dx) {
         int speed=state==WALK || dx==dir?p->motion.forward:p->motion.back;
-        if(p->dash) speed=24000;
+        if(p->dash) speed=p->dash>13?0:p->airDash?24000:20000;
         if(p->fighter==45 || p->fighter==65) speed=speed*3/4;
         p->subX+=dx*(!p->dash && speed>18000?18000:speed);
         p->x+=p->subX/1000;
@@ -607,6 +620,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             r=(Rect){p->helperX+(p->dir>0?-b.r:b.l)*24/10,20+b.t*24/10,
                      p->helperX+(p->dir>0?-b.l:b.r)*24/10,20+b.b*24/10};
         }
+        helper_override(q,r);
         for(int j=0;j<b->nh;j++) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
@@ -829,6 +843,7 @@ static int update(Menu *m,int *key,int *held) {
             b->pauseLeft--;
             if(!mover || mover->superTime-paused[i]>=mover->moveTime) continue;
         }
+        if(p[i].dashFX && ++p[i].dashFX>p[i].poses.length[DASH_FX]) p[i].dashFX=0;
         advance_shots(&p[i].book);
         fly(p+i);
         if(p[i].freeze) {
@@ -936,7 +951,7 @@ static void round_end(void) {
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
             a->shot=(Flight){0};
-            a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
+            a->dashFX=a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {
                 action(a,KO);
                 a->subY=a->y*1000;

@@ -114,10 +114,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         data.extend(im.tobytes());cache[ident]=rec
         return rec
     animations={}
-    def pictures(anim,scale,attack):
-        sig=anim,scale,attack
+    def pictures(anim,scale,attack,first=0):
+        sig=anim,scale,attack,first
         if sig in animations:return animations[sig]
-        frames=clips[anim]
+        frames=clips[anim][first:]
         if not frames or len(frames)>256:raise ValueError
         rows=[]
         for j,(key,x,y,t,flip,hit,hurt) in enumerate(frames):
@@ -125,7 +125,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             boxes=hit if attack else []
             if len(boxes)>16 or len(hurt)>64:raise ValueError
             rows.append(pack(off,w,h,round(x*scale)+(ax-round(w*ratio/1000) if flip else -ax),
-                         round(y*scale)-ay,ratio,int(flip)|flags.get((anim,j),0),min(600,t) if t>0 else 1,len(boxes),len(hurt))+
+                         round(y*scale)-ay,ratio,int(flip)|flags.get((anim,j+first),0),min(600,t) if t>0 else 1,len(boxes),len(hurt))+
                          b''.join(pack(*b) for b in boxes+hurt))
         pos=len(data);data.extend(b''.join(rows))
         animations[sig]=pos,len(rows)
@@ -140,7 +140,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             except Exception:return (0,0)
             cache[pair]=(len(data),len(wave)//2);data.extend(wave)
         return cache[pair]
-    def visit(n,start,kind,x,y,scale,depth,seen,rx=0,ry=0,prior=-1,parent=None,anchor=0):
+    def visit(n,start,kind,x,y,scale,depth,seen,rx=0,ry=0,prior=-1,parent=None,anchor=0,required=0):
         nonlocal reason
         if n in seen or depth>7 or len(tracks)>=MAX_PARTS or start>480 or n not in states:return
         if not n.isdigit() or int(n)>2147483647 or max(abs(x),abs(y))>10000:return
@@ -159,7 +159,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         if hit and not vals[0]:
             dmg,guard,delta=dynamic_damage(hit.get('damage',''))
             vals=dmg,guard,*vals[2:]
-        if vals[0]:
+        # A zero-damage opener can gate a subsequent state through MoveHit.
+        contact_only=hit and hit.get('damage')=='0' and any(
+            c.get('type')=='changestate' and c.get('triggerall')=='movehit'
+            and time(c.get('trigger1',''),clip) for c in ctrls)
+        if vals[0] or contact_only:
             push=impact(body)[0];lift=reaction(body,0)[2]
         else:push=lift=0
         gate=hit.get('trigger1','') if hit else ''
@@ -183,7 +187,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             if maximum:limit=int(maximum[1])
         near=far=0
         duration=sum(max(1,c[3]) for c in clip)
-        follow=0
+        follow=on_hit=0
         vx=speed(head.get('velset','').split(',')[0])
         vy=speed((head.get('velset','').split(',')+['0'])[1])
         varia=0
@@ -198,7 +202,14 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                     offset=pair(h.get('pos','0,0'))
                     x,y=parent[0]+offset[0],parent[1]+offset[1]
             if k=='posadd' and when==0 and kind:
-                x+=num(h.get('x'));y+=num(h.get('y'))
+                target=re.fullmatch(r'\(?p2dist\s+x\)?\s*([+-]\s*\d+)?',h.get('x',''))
+                if target:
+                    anchor|=36
+                    x=num((target[1] or '0').replace(' ',''))
+                else:x+=num(h.get('x'))
+                y+=num(h.get('y'))
+            if k=='velset' and kind and when and 'y' in h and len(events)<4 and not h.get('triggerall'):
+                if re.fullmatch(r'[+-]?[0-9.]+',h['y']):events.append((when,speed(h['y']),2))
             if k=='velset' and when==0:
                 if 'x' in h:vx=speed(h['x'])
                 if 'y' in h:
@@ -211,6 +222,14 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             if k=='playsnd' and when is not None and len(sounds)<12:
                 off,length=sound(h.get('value',''))
                 if length:sounds.append(pack(start+when,off,length))
+            if k=='changestate' and not kind:
+                gate_id=re.fullmatch(r'helper\((\d+)\),\s*movehit',h.get('trigger1',''))
+                if gate_id and num(h.get('value')) and not h.get('triggerall'):
+                    on_hit=int(gate_id[1]);follow=num(h['value']);break
+            if required and k=='velset' and when and 'y' in h and len(events)<=2:
+                cond=re.fullmatch(r'prevstateno\s*!=\s*(\d+)',h.get('triggerall',''))
+                if cond and cond[1] not in seen:
+                    events.extend([(when,speed(h.get('x')),0),(when,speed(h['y']),2)])
             if k in ('changestate','destroyself'):
                 t=when if when is not None else time(h.get('trigger2',''),clip)
                 if t is None and kind:t=fall_time(h,y,vy)
@@ -237,7 +256,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 if c.get('type')=='helper':
                     duration=max(duration,(time(c.get('trigger1',''),clip) or 0)+1)
         duration=max(1,min(480,duration))
-        try: off,count=pictures(anim,scale,vals[0]>0)
+        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
             reason='quadro_ou_sprite_indisponivel'
             return
@@ -249,15 +268,15 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             mode ^= 8
         if mode&8:vx=-vx
         if kind and any(c.get('type')=='destroyself' and re.fullmatch(r'movecontact(?:\s*=\s*1)?',c.get('trigger1','')) for c in ctrls):mode|=16
-        tracks.append(pack(near,far,limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
-                           int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,int(bool(vals[0] and any(c[5] for c in clip)))))
+        tracks.append(pack(near,far,-required if required else limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
+                           int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,2 if contact_only else int(bool(vals[0] and any(c[5] for c in clip)))))
         seen=seen|{n}
         if follow and follow!=int(n) and follow!=3401:
             nx=x+int(duration*vx/4000) if kind else x
             ny=y+int(duration*vy/4000) if kind else y
             if bound and parent:
                 ny+=slide_y(parent[2],start+duration-parent[3])
-            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor)
+            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,on_hit)
         for h in ctrls:
             if h.get('type')!='helper':continue
             origin=h.get('postype','p1')
@@ -289,7 +308,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 pos,cnt=pictures(a,sc,False)
             except (ValueError,IndexError,KeyError,OSError,StopIteration):continue
             length=sum(max(1,c[3]) for c in clips[a])
-            art.append(pack(0,0,0,a,2,start+when,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
+            art.append(pack(0,0,0,a,2|anchor,start+when,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
     commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
     if active_form:
@@ -308,6 +327,18 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         tracks=[];sounds=[];art=[]
         save=len(data);old=cache.copy();previous=animations.copy()
         visit(str(n),0,0,0,0,1,0,set())
+        if tracks and key<=9:
+            from helper_bank import helpers
+            try: templates=helpers(states,n,clips,pictures,controls,pack,time,pair,speed)
+            except (KeyError,IndexError,ValueError,OSError,StopIteration):templates=[]
+            if templates and len(tracks)+len(templates)<=MAX_PARTS:
+                tracks.extend(templates)
+                if any(struct.unpack_from('>i',t,16)[0]==65 for t in templates):
+                    for c in controls(states['15002']):
+                        if c.get('type')!='playsnd' or c.get('trigger1')!='time = 0':continue
+                        off,length=sound(c.get('value',''))
+                        at=next(struct.unpack_from('>i',t,20)[0] for t in templates if struct.unpack_from('>i',t,16)[0]==65)
+                        if length and len(sounds)<12:sounds.append(pack(at,off,length))
         combat=key in (10,11) or any(t[-1] for t in tracks)
         if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
         if not tracks or not combat or len(data)>9000000:

@@ -1,4 +1,4 @@
-# Sequências de dois botões da 0.36
+# Sequências de dois botões da 0.37
 
 Cada célula lista o segundo botão que acertou depois do primeiro. Entre parênteses aparece a primeira distância testada que funcionou em cada sentido, direita e esquerda. O alvo ficou parado. Uma célula vazia indica ausência de confirmação no teste. As sequências têm duas entradas separadas.
 
@@ -113,7 +113,7 @@ Cada célula lista o segundo botão que acertou depois do primeiro. Entre parên
 | G6_Shisui | X (100/100), □ (100/100), △ (100/100) | X (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | Zetsu_Rumble | □ (100/100), △ (100/100) | △ (100/100) |  |
 | G6_Kaguya | X (100/100), △ (100/100) | X (100/100), △ (100/100) | X (100/100) |
-| G6_Boruto | X (100/100), □ (100/100) | X (100/100) | □ (100/100) |
+| G6_Boruto | X (100/100), □ (100/100) | X (100/100), △ (100/100) | □ (100/100) |
 | Boruto time skip | X (100/100), □ (100/100), △ (100/100) |  | X (100/100), □ (100/100), △ (100/100) |
 | kawaki | X (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |  |
 | G6_Sarada | X (100/100) | X (100/100) | X (100/100) |
