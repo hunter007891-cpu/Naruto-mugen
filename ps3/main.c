@@ -44,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.38 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.39 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -145,6 +145,12 @@ int main(void) {
             // Preserve simultaneous face buttons through the user's remapping.
             for(int i=0;i<2;i++) for(int j=0;j<4;j++)
                 if(pads[i]&(OK<<m.cfg.map[i][j])) held[i]|=OK<<j;
+            for(int i=0;i<2;i++) {
+                if(pads[i]&(OK<<m.cfg.map[i][4])) held[i]|=PREV;
+                if(pads[i]&(OK<<m.cfg.map[i][5])) held[i]|=NEXT;
+                if(pads[i]&(OK<<m.cfg.map[i][6])) held[i]|=FAST_RIGHT;
+                if(pads[i]&R3) held[i]|=R3;
+            }
             uint64_t now=sysGetSystemTime();
             effect=timed_fight(&m,k1,k2,held,lastTime?(unsigned)(now-lastTime):16667);
             lastTime=now;refresh=2;

@@ -4,7 +4,7 @@
 #include "paths.h"
 #include <stdlib.h>
 #include <dirent.h>
-#include "def.h"
+#include "UniversalCharLoader.h"
 Catalog catalog;
 static int by_key(const void *a,const void *b) {
     const Mod *x=a,*y=b;
@@ -56,44 +56,7 @@ static void scan_group(int stage) {
     closedir(dir);
     qsort(list,*n,sizeof *list,by_key);
 }
-// Scan loose PC folders in USRDIR/chars and USRDIR/stages, including batch folders.
-static void scan_raw(const char *path,int stage,int depth) {
-    DIR *d=opendir(path);
-    if(!d) return;
-    struct dirent *e;
-    while((e=readdir(d))) {
-        const char *s=e->d_name;
-        if(!plain_segment(s)) continue;
-        Mod item={0};
-        int len=snprintf(item.def,sizeof item.def,"%s/%s",path,s);
-        if(len<0 || len>=(int)sizeof item.def) continue;
-        if(depth<4 && regular_path(item.def,1)) {scan_raw(item.def,stage,depth+1);continue;}
-        const char *ext=strrchr(s,'.');
-        if(!ext || strcasecmp(ext,".def") || !regular_path(item.def,0)) continue;
-        Def info;
-        if(!read_def(item.def,&info,stage)) {catalog.rejected++;continue;}
-        strcpy(item.name,info.name);
-        int *count=stage?&catalog.maps:&catalog.fighters;
-        Mod *list=stage?catalog.stages:catalog.chars;
-        int limit=stage?MAP_LIMIT-BASE_MAPS:MOD_LIMIT;
-        if(*count<limit) list[(*count)++]=item;
-        else {
-            int last=0;
-            for(int j=1;j<limit;j++) if(by_key(list+j,list+last)>0) last=j;
-            if(by_key(&item,list+last)<0) list[last]=item;
-            if(stage) catalog.overflow++; else catalog.rejected++;
-        }
-    }
-    closedir(d);
-}
-void scan_catalog(void) {
-    memset(&catalog,0,sizeof catalog);
-    scan_group(0);scan_group(1);
-    scan_raw(ROOT "chars",0,0);
-    scan_raw(ROOT "stages",1,0);
-    qsort(catalog.chars,catalog.fighters,sizeof(Mod),by_key);
-    qsort(catalog.stages,catalog.maps,sizeof(Mod),by_key);
-}
+#include "AutoCharDiscovery.h"
 int pages(void) {return 1+(catalog.fighters+BASE_ROSTER-1)/BASE_ROSTER;}
 int page_size(int page) {
     if(page<0 || page>=pages()) return 0;
@@ -201,6 +164,7 @@ static int has_rules(int mode) {
            mode==TRAINING || mode==WATCH;
 }
 static void start_mode(Menu *m) {
+    scan_catalog();
     m->side=m->row=0;
     for(int s=0;s<2;s++) {
         m->page[s]=m->filled[s]=0; m->count[s]=2;

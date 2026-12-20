@@ -7,12 +7,10 @@ static void raw_word(U8 **out,unsigned v) {
     p[0]=v>>24;p[1]=v>>16;p[2]=v>>8;p[3]=v;
     *out+=4;
 }
-static int raw_technique(Actor *p,FILE *air,int index) {
+static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state) {
     Book *b=&p->book;
-    int key=index+1,cost=raw.cost[index];
-    RawState *state=raw_state(raw.special[index]);
-    if(!state || !state->id || state->air || !state->damage || cost<1 || cost>9000 ||
-       b->count>=9 || p->recipe[0]==key || p->recipe[1]==key) return 0;
+    if(!state || !state->id || state->air || !state->damage || cost<0 || cost>9000 ||
+       b->count>=24 || p->recipe[0]==key || p->recipe[1]==key) return 0;
     Frame frames[64];
     int n=air_action(air,state->anim,p,frames,64);
     int size=0,active=0,length=0;
@@ -50,6 +48,23 @@ static int raw_technique(Actor *p,FILE *air,int index) {
     for(int j=0;j<4;j++) m->part[0].velocity[j][0]=-1;
     b->size=pixel;
     return 1;
+}
+static int raw_technique(Actor *p,FILE *air,int index) {
+    return raw.cost[index]>0 && direct_technique(p,air,index+1,raw.cost[index],raw_state(raw.special[index]));
+}
+static void link_commands(Actor *p,FILE *air) {
+    Book *b=&p->book;
+    for(int i=0;i<p->cmd.used;i++) {
+        MugenRule *r=p->cmd.rules+i;
+        RawState *s=raw_state(r->target);
+        if(!s || r->cost<0 || r->cost>9000) continue;
+        r->slot=raw_slot(p,s->id);
+        if(r->slot>=0) continue;
+        int j=0;
+        while(j<b->count && b->list[j].id!=s->id) j++;
+        if(j==b->count && !direct_technique(p,air,34+j,s->gain<0?-s->gain:0,s)) continue;
+        r->tech=1;r->slot=j;
+    }
 }
 static void raw_tech_audio(Book *b,FILE *snd) {
     int16_t samples[8000];

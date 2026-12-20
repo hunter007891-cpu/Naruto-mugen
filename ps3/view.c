@@ -642,7 +642,26 @@ static void paint_effect(const SparkFrame *r,const Pixel *pixels,int dir,int x0,
         }
     }
 }
+// Cue frames have already been range-checked. PPU and the cue stream are BE.
+static void draw_bursts(const CueBank *c) {
+    for(int i=0;i<BURSTS;i++) {
+        const Burst *s=c->burst+i;
+        if(!s->cue) continue;
+        int age=s->age;
+        const uint32_t *src=c->data+s->cue->offset/4;
+        for(int k=0;k<s->cue->length;k++,src+=7) {
+            if(age>=(int)src[5]) {age-=src[5];continue;}
+            SparkFrame r={src[0]/4,src[1],src[2],(int)src[3],(int)src[4],src[5],src[6]};
+            int ratio=s->cue->flags/4;
+            int x=project(s->x+(s->dir<0?-r.x-4*r.w:r.x)*ratio/1000);
+            int y=ground+(s->y+r.y*ratio/1000)*zoom/1000;
+            paint_effect(&r,c->data,s->dir,x,y,4*zoom*ratio/1000);
+            break;
+        }
+    }
+}
 static void draw_spark(const Actor *a) {
+    draw_bursts(&a->book.cues);
     if(!a->fxAge || a->fighter>=FIRST_MOD) return;
     Spark *s=&sparks[a->fighter==134?90:a->fighter][a->fxMove];
     int age=a->fxAge-1,j=0;
@@ -805,17 +824,19 @@ static void additive_rows(const unsigned char *pixels,int pitch,int height,int t
 static void technique_paint(Actor *p,int detached) {
     const Book *b=&p->book;
     const Technique *m=detached?NULL:b->list+b->current-1;
-    int body=0;
-    if(!detached) for(int j=0;j<m->count;j++) {
-        const Part *a=m->part+j;
-        if(!a->kind && a->start<=b->tick) body=j;
-    }
+    int age=0,body=detached?0:body_age(m,b->tick,&age);
     for(int j=0;j<(detached?LIVE_PARTS:m->count);j++) {
         const struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
         if(!free && (a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
         int t=free?helper_age(a,free->age):b->tick-a->start;
+        if(!free && !a->kind) t=age;
+        if(!free && b->drag[j] && b->counts[j]) {
+            // A hit by a clone pauses that clone, not the other two.
+            t-=b->skipped;
+            if(t>=b->hits[j]) t-=clamp(t-b->hits[j]+1,0,a->pause);
+        }
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,a->kind>=SHURIKEN?t%4:t,&f,NULL)) continue;
@@ -943,10 +964,13 @@ static void cast_layer(Actor *p) {
     if(s->active) track(p,14,s->age,s->x/1000,s->y/1000,s->dir,1);
     if(s->burst) track(p,15,s->burst-1,s->bx,s->by,s->dir,0);
 }
-static void pause_panel(void) {
+#include "guide_render.h"
+static void pause_panel(const Menu *m) {
+    if(game.guide) {show_guide(m);return;}
     paper("PAUSA");
-    choice("Continuar",257,!game.pauseRow);
-    choice("Sair",351,game.pauseRow);
+    choice("Continuar",235,!game.pauseRow);
+    choice("Lista de Golpes",325,game.pauseRow==1);
+    choice("Sair",415,game.pauseRow==2);
 }
 void release_battle(void) {
     gridPage=cached=-1;
@@ -1071,7 +1095,7 @@ static void battle(const Menu *m) {
     draw_front(game.ticks,zoom,center,ground,game.floor);
     ground-=shake;
     hud();
-    if(game.paused) pause_panel();
+    if(game.paused) pause_panel(m);
 }
 void render(Pixel *dst,const Menu *m,unsigned tick,const int *pads,int sound_ok) {
     screen=(Pixel (*)[W])dst;

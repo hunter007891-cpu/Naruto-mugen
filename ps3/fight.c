@@ -1,4 +1,5 @@
 #include "fight.h"
+#include "move_guide.h"
 #include <stddef.h>
 #include "paths.h"
 #include "controller.h"
@@ -200,12 +201,31 @@ static void adjust_size(Actor *p) {
         p->motion.height=p->motion.height*4/5;
     }
 }
+static void read_titles(Actor *p,int id) {
+    memset(p->titles,0,sizeof p->titles);
+    FILE *f=fopen(ROOT "guide.bin","rb");
+    if(!f) return;
+    U8 data[24*56];
+    if((unsigned)id<139 && get_at(f,id*sizeof data,data,sizeof data)) {
+        for(int j=0;j<p->book.count;j++) for(int i=0;i<24;i++) {
+            const U8 *v=data+56*i;
+            if(network32(v)==(unsigned)p->book.list[j].id && network32(v+4)==(unsigned)p->book.list[j].key)
+                memcpy(p->titles[j],v+8,47);
+        }
+    }
+    fclose(f);
+}
 static int enter(Menu *m,int i,int slot) {
     Actor *p=game.p+i;
     memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
     p->shot=(Flight){0};
     int selected=m->picks[i][slot],base=selected==134?90:selected;
     const char *src=source_def(0,selected);
+    memset(&p->cmd,0,sizeof p->cmd);
+    if(src) {
+        int cached=cached_profile(src);
+        if(cached>=0) {base=selected=cached;src=NULL;}
+    }
     p->form=p->axis=p->takeoff=p->airDash=0;
     memset(&p->poses,0,offsetof(PoseSet,frames));
     p->introSamples=p->recipe[0]=p->recipe[1]=0;
@@ -216,6 +236,8 @@ static int enter(Menu *m,int i,int slot) {
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
         if(!valid || !load_poses(p,selected)) return 0;
+        load_cues(&p->book,selected);
+        read_titles(p,selected);
         FILE *links=fopen(ROOT "cancel.bin","rb");
         if(links) {
             if(!get_at(links,selected*640,p->book.gates,640)) memset(p->book.gates,0,640);
@@ -259,7 +281,7 @@ static int enter(Menu *m,int i,int slot) {
     p->dashFX=p->dash=p->charging=p->tap=p->tapTime=0;
     p->guards=p->guardTime=p->event=0;
     p->barrage=p->summon=p->inputTime=p->turn=0;
-    p->warpLock=0;p->fighter=m->picks[i][slot];p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
+    p->warpLock=0;p->fighter=selected;p->freeze=p->fxAge=p->tactic=p->hold=p->cooldown=0;
     p->slot=slot;p->x=640+game.stage.start[i];p->dir=i?-1:1;
     p->shift=p->steps=p->stun=p->combo=p->comboTicks=p->cue=p->power=0;p->trail=p->hp=game.life;p->subX=p->subY=p->y=p->vy=p->flash=0;
     adjust_size(p);
@@ -399,7 +421,7 @@ static int strike(Actor *p,int k) {
     p->power-=cost;
     if(!cost) p->power+=p->gain[k];
     if(p->power>9000) p->power=9000;
-    p->cue=1+3*k;
+    p->cue=normal_sound(&p->book,p->motion.attack[k],0)?0:1+3*k;
     if((k==4 || k==5) && p->eventLength[k+1]) p->event=k+2;
     int src=move_index(p->state);
     p->book.prior=src<0?0:p->motion.attack[src];
@@ -409,6 +431,7 @@ static int strike(Actor *p,int k) {
     return 1;
 }
 #include "branches.h"
+#include "MugenStateVM.h"
 static void advance(Actor *p,int key,int held,int dir) {
     int airborne=!!(p->vy || p->y);
     int axis=!!(held&RIGHT)-!!(held&LEFT),pressed=axis && !p->axis;
@@ -461,7 +484,10 @@ static void advance(Actor *p,int key,int held,int dir) {
         if(p->bufferTime && !--p->bufferTime) p->buffered=0;
     }
     p->elapsed++;
-    if(current>=0) choreography(p,current);
+    if(current>=0) {
+        normal_sound(&p->book,p->motion.attack[current],p->elapsed);
+        choreography(p,current);
+    }
     if(++p->age>=p->frames[p->index].time) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
@@ -632,7 +658,8 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
-                p->cue=3*k+(q->state==GUARD?3:2);
+                p->cue=normal_sound(&p->book,p->motion.attack[k],q->state==GUARD?CUE_GUARD:CUE_HIT)
+                    ?0:3*k+(q->state==GUARD?3:2);
                 if(p->fighter==81 && k==5 && q->state!=GUARD && p->elapsed>45)
                     p->cue=3*7+2; // late Kimimaro hit, paired with hud.py
                 p->blocked=q->state==GUARD;
@@ -811,12 +838,16 @@ static int update(Menu *m,int *key,int *held) {
         game.delay--;
         return -1;
     }
+    for(int i=0;i<2;i++)
+        if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode))))
+            cmd_sample(game.p+i,held[i]|key[i],game.p[i].x<game.p[1-i].x?1:-1);
     // Snapshot before either player advances. Equal priority pauses tick together.
     int paused[2]={game.p[0].book.pauseLeft,game.p[1].book.pauseLeft};
     int super=paused[0] || paused[1];
     if(!super) for(int i=0;i<2;i++) if(game.p[i].comboTicks) game.p[i].comboTicks--;
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
+        cue_tick(&a->book.cues);
         if(a->fxAge && ++a->fxAge>120) a->fxAge=0;
     }
     if(game.shake) game.shake--;
@@ -860,6 +891,7 @@ static int update(Menu *m,int *key,int *held) {
             continue;
         }
         Book *book=&p[i].book;
+        if(cmd_dispatch(p+i,i?-dir:dir)) continue;
         int pending=book->pending;
         book->pending=0;
         if(pending && start_tech(p+i,pending,i?-dir:dir)>0) continue;
@@ -999,14 +1031,22 @@ int timed_fight(Menu *m,int k1,int k2,int *held,unsigned micros) {
     if(!game.over && ((k1|k2)&START)) {
         game.paused=!game.paused;
         game.pauseOwner=!!(k2&START);
-        game.pauseRow=0;
+        game.pauseRow=game.guide=game.guidePage=0;game.guideSide=game.pauseOwner;
         game.pending[0]=game.pending[1]=0;
         return -1;
     }
     if(game.paused) {
         int key=game.pauseOwner?k2:k1;
+        if(game.guide) {
+            int n=guide_pages(game.p+game.guideSide);
+            if(key&BACK) game.guide=0;
+            else if(key&(LEFT|RIGHT)) {game.guideSide^=1;game.guidePage=0;}
+            else if(key&(UP|DOWN)) game.guidePage=(game.guidePage+n+((key&DOWN)?1:-1))%n;
+            return -1;
+        }
         if(key&BACK) game.paused=0;
-        else if(key&(UP|DOWN)) game.pauseRow^=1;
+        else if(key&(UP|DOWN)) game.pauseRow=(game.pauseRow+((key&DOWN)?1:2))%3;
+        else if((key&OK) && game.pauseRow==1) game.guide=1;
         else if(key&OK) {
             game.paused=0;
             if(game.pauseRow) {m->screen=HOME;return 2;}

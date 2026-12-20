@@ -9,10 +9,11 @@
 #include "paths.h"
 // All references are local to the DEF directory. Never execute input text.
 typedef struct {
-    char name[64],sprite[160],air[160],cmd[160],sound[160],states[24][160];
+    char name[64],sprite[160],air[160],cmd[160],sound[160],common[160],pal[160],states[24][160];
     int count;
 } Def;
 static char *clean(char *line) {
+    if(!strncmp(line,"\xef\xbb\xbf",3)) line+=3;
     line[strcspn(line,";\r\n")]=0;
     while(isspace((unsigned char)*line)) line++;
     int n=strlen(line);
@@ -48,6 +49,7 @@ static int resolve_def(char out[384],const char *def,const char *ref) {
         char part[160];
         size_t len=strcspn(ref,"/\\");
         memcpy(part,ref,len);part[len]=0;
+        if(!strcmp(part,".") && ref[len]) {ref+=len+1;continue;}
         if(!plain_segment(part) || n+len+2>384) return 0;
         ref+=len;
         int dir=!!*ref;
@@ -99,9 +101,11 @@ static int read_def(const char *path,Def *out,int stage) {
         else if(!strcasecmp(k,"anim")) strcpy(out->air,v);
         else if(!strcasecmp(k,"cmd")) strcpy(out->cmd,v);
         else if(!strcasecmp(k,"sound")) strcpy(out->sound,v);
+        else if(!strcasecmp(k,"pal1")) strcpy(out->pal,v);
+        else if(!strcasecmp(k,"stcommon")) strcpy(out->common,v);
         else if(!strcasecmp(k,"cns") || (!strncasecmp(k,"st",2) && (!k[2] || isdigit((unsigned char)k[2])))) {
             int j=0;while(j<out->count && strcasecmp(v,out->states[j])) j++;
-            if(j==out->count && j<24) strcpy(out->states[out->count++],v);
+            if(j==out->count) {if(j==24) {fclose(f);return 0;} strcpy(out->states[out->count++],v);}
         }
     }
     fclose(f);

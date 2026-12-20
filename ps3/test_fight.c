@@ -41,6 +41,13 @@ int main(void) {
     step_fight(&m,0,DOWN,held);
     assert(game.pauseRow==1 && game.time==t);
     step_fight(&m,0,OK,held);
+    assert(game.paused && game.guide && game.guideSide==1);
+    step_fight(&m,0,LEFT,held);
+    assert(game.guideSide==0 && game.time==t);
+    step_fight(&m,0,BACK,held);
+    assert(!game.guide && game.paused);
+    step_fight(&m,0,DOWN,held);
+    step_fight(&m,0,OK,held);
     assert(m.screen==HOME);
     m.screen=FIGHT;
     game.paused=game.hitstop=game.fraction=game.ticks=0;

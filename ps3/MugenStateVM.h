@@ -1,0 +1,126 @@
+#pragma once
+// Bounded, read-only evaluator. Invalid syntax and unknown triggers fail closed.
+typedef struct {const char *s;Actor *p;int state,ok;} Eval;
+static int vm_expr(Eval *e,int level);
+static int vm_atom(Eval *e,int depth) {
+    if(depth>18 || !e->ok) {e->ok=0;return 0;}
+    Actor *p=e->p;
+    char op=*e->s;
+    if(op=='!' || op=='-' || op=='+') {
+        e->s++;int a=vm_atom(e,depth+1);
+        return op=='!'?!a:op=='-'?-a:a;
+    }
+    if(op=='(') {
+        e->s++;int a=vm_expr(e,depth+1);
+        if(*e->s!=')') e->ok=0;else e->s++;
+        return a;
+    }
+    if(isdigit((unsigned char)op)) {
+        char *end;long n=strtol(e->s,&end,10);e->s=end;
+        if(n>10000000) e->ok=0;
+        return e->ok?(int)n:0;
+    }
+    const char *word=e->s;
+    while(isalnum((unsigned char)*e->s) || *e->s=='_') e->s++;
+    size_t len=e->s-word;
+#define VM_IS(x) (len==sizeof(x)-1 && !memcmp(word,x,len))
+    if(VM_IS("command")) {
+        int neg=*e->s=='!';
+        if(neg) e->s++;
+        if(strncmp(e->s,"=\"",2)) {e->ok=0;return 0;}
+        word=e->s+2;const char *end=strchr(word,'"');
+        if(!end) {e->ok=0;return 0;}
+        e->s=end+1;
+        int known=0;
+        for(int i=0;i<p->cmd.count;i++) {
+            MugenCommand *c=p->cmd.commands+i;
+            if(strlen(c->name)!=(size_t)(end-word) || strncmp(c->name,word,end-word)) continue;
+            known=1;
+            if(c->active) return !neg;
+        }
+        if(!known) e->ok=0;
+        return neg;
+    }
+    if(VM_IS("var") && *e->s=='(') {
+        e->s++;
+        int i=vm_expr(e,depth+1);
+        if((unsigned)i>=60 || *e->s!=')') {e->ok=0;return 0;}
+        e->s++;return p->cmd.vars[i];
+    }
+    if(VM_IS("power")) return p->power;
+    if(VM_IS("life")) return p->hp;
+    if(VM_IS("lifemax")) return game.life;
+    if(VM_IS("time")) return p->book.current?p->book.tick:p->elapsed;
+    if(VM_IS("stateno")) return e->state;
+    if(VM_IS("ctrl")) return !p->book.current && p->state<=JUMP;
+    if(VM_IS("roundstate")) return game.over?3:2;
+    if(VM_IS("ailevel")) return 0;
+    if(VM_IS("movecontact")) return p->book.contactType>0;
+    if(VM_IS("movehit")) return p->book.contactType==2;
+    if(VM_IS("moveguarded")) return p->book.contactType==3;
+    if(VM_IS("statetype")) return p->y||p->vy?'a':p->crouch?'c':'s';
+    if(VM_IS("movetype")) return p->state==HURT?'h':p->book.current || move_index(p->state)>=0?'a':'i';
+    if(len==1 && strchr("sacihl",*word)) return *word;
+#undef VM_IS
+    e->ok=0;return 0;
+}
+static int vm_apply(Eval *e,int min,int depth) {
+    int a=vm_atom(e,depth);
+    while(e->ok) {
+        static const char *ops[]={"||","&&","&","!=","<=",">=","=","<",">","+","-","*","/","%"};
+        static const int rank[]={1,2,2,3,3,3,3,3,3,4,4,5,5,5};
+        int i=0;
+        while(i<14 && strncmp(ops[i],e->s,strlen(ops[i]))) i++;
+        if(i==14 || rank[i]<min) break;
+        e->s+=strlen(ops[i]);
+        int b=vm_apply(e,rank[i]+1,depth+1);
+        if(!e->ok || (!b && i>=12)) {e->ok=0;return 0;}
+        int64_t n=0;
+        switch(i) {
+            case 0:n=a||b;break;case 1:case 2:n=a&&b;break;
+            case 3:n=a!=b;break;case 4:n=a<=b;break;case 5:n=a>=b;break;
+            case 6:n=a==b;break;case 7:n=a<b;break;case 8:n=a>b;break;
+            case 9:n=(int64_t)a+b;break;case 10:n=(int64_t)a-b;break;
+            case 11:n=(int64_t)a*b;break;case 12:n=a/b;break;case 13:n=a%b;break;
+        }
+        if(n>10000000 || n< -10000000) {e->ok=0;return 0;}
+        a=n;
+    }
+    return a;
+}
+static int vm_expr(Eval *e,int level) {return vm_apply(e,1,level);}
+static int vm_test(Actor *p,int state,const char *expr) {
+    Eval e={expr,p,state,1};
+    int result=vm_expr(&e,0);
+    return result && e.ok && !*e.s;
+}
+static void cmd_sample(Actor *p,int held,int dir) {
+    if(!p->cmd.count) return;
+    int now=(held&3)|((held&(dir>0?LEFT:RIGHT))?4:0)|((held&(dir>0?RIGHT:LEFT))?8:0);
+    const int keys[]={OK,RANDOM,HELP,PREV,NEXT,FAST_RIGHT,R3};
+    for(int j=0;j<7;j++) if(held&keys[j]) now|=16<<j;
+    cmd_update(&p->cmd,now);
+}
+// Preserve file order within each negative state. One command transition per tick.
+static int cmd_dispatch(Actor *p,int dir) {
+    CommandSet *set=&p->cmd;
+    if(!set->used || p->state==HURT || p->state==KO) return 0;
+    int k=move_index(p->state);
+    int state=p->book.current?tech_current(&p->book)->id:k>=0?p->motion.attack[k]:p->y?50:p->crouch?11:p->state==WALK?20:0;
+    for(int phase=-3;phase<=0;phase++) for(int i=0;i<set->used;i++) {
+        MugenRule *r=set->rules+i;
+        if(r->source!=(phase?phase:state) || r->slot<0 || !set->commands[r->command].active ||
+           !vm_test(p,state,r->conditions) || p->power<r->cost) continue;
+        if(r->tech) {
+            if(start_tech(p,p->book.list[r->slot].key,dir)<=0) continue;
+        } else {
+            int old=p->book.current;
+            p->book.current=0;
+            if(!strike(p,r->slot)) {p->book.current=old;continue;}
+            p->dir=dir;
+        }
+        set->commands[r->command].active=0;
+        return 1;
+    }
+    return 0;
+}

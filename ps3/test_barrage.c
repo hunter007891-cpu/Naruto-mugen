@@ -26,9 +26,10 @@ int main(void) {
         }
         int damage=10000-q->hp;
         if(mask==15) complete[d>0]++;
-        printf("side %d gap %d mask %d damage %d\n",d,gap,mask,damage);
+        printf("side %d gap %d mask %d damage %d combo %d\n",d,gap,mask,damage,p->combo);
         assert(!b->current && !p->y && !q->y);
-        if(gap>=140 && gap<=280) assert(mask==15 && damage==300);
+        if(gap<=280) assert(mask==15 && damage==300);
+        if(gap>=140 && gap<=280) assert(p->combo==5);
         if(gap>=300) assert(!mask && !damage);
     }
     assert(complete[0]==complete[1]);

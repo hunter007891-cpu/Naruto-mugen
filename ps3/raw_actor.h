@@ -1,5 +1,7 @@
 #pragma once
 #include "sff.h"
+#include "UniversalCharLoader.h"
+#include "profile_cache.h"
 // Per-load workspace. No state numbers, sprites or sounds are shared in battle.
 typedef struct {int group,number;} SoundId;
 typedef struct {
@@ -8,7 +10,8 @@ typedef struct {
     int next[3],onGuard[3],start[3];
 } RawState;
 static struct {
-    char names[9][64];
+    char names[9][64],unsupported[64][32];
+    int kinds;
     RawState states[1536];
     int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
     Frame decoded[SFF_MAX];
@@ -37,9 +40,10 @@ static void raw_sound(SoundId *s,const char *v) {
     if(*v=='s') sscanf(v+1,"%5d,%5d",&s->group,&s->number);
 }
 typedef struct {
-    char kind[32],value[96],trig[3][320],name[64],sequence[64];
+    char kind[32],value[96],trig[5][320],name[64],sequence[64];
     int vel;
 } Block;
+#include "MugenCombatAnalyzer.h"
 static void parse_block(Block *b,RawState *st,int cmd) {
     if(!strcmp(b->kind,"command") && *b->name) {
         char sequence[64]={0};
@@ -106,16 +110,18 @@ static void script_file(FILE *f,Actor *p,int cmd) {
     char line[1024];
     RawState *s=NULL;
     Block b={0};
-    int head=0;
-    while(fgets(line,sizeof line,f)) {
+    int head=0,source=cmd?-1:-99;
+    for(int lines=0;lines<100000 && fgets(line,sizeof line,f);lines++) {
         char *k=clean(line);compact_line(k);
         if(*k=='[') {
+            if(source>=-3) graph_edge(&p->cmd,&b,source);
             parse_block(&b,s,cmd);
             memset(&b,0,sizeof b);head=0;
             if(!strcmp(k,"[command]")) strcpy(b.kind,"command");
             if(!strncmp(k,"[statedef",9)) {
                 s=NULL;
                 int n;
+                source=sscanf(k+9,"%6d",&n)==1?n:-99;
                 if(!cmd && sscanf(k+9,"%6d",&n)==1 && n>=0 && !raw_state(n) && raw.n<1536) {
                     s=raw.states+raw.n++;s->id=n;s->anim=-1;s->stun=12;
                     for(int j=0;j<3;j++) s->sound[j].group=-1;
@@ -149,13 +155,21 @@ static void script_file(FILE *f,Actor *p,int cmd) {
             if(!strcmp(k,"type")) s->air=!strcmp(v,"a");
             continue;
         }
-        if(!strcmp(k,"type")) snprintf(b.kind,sizeof b.kind,"%.31s",v);
+        if(!strcmp(k,"type")) {
+            snprintf(b.kind,sizeof b.kind,"%.31s",v);
+            if(!head && source>=-3 && strcmp(v,"hitdef") && strcmp(v,"velset") &&
+               strcmp(v,"playsnd") && strcmp(v,"changestate") && strcmp(v,"selfstate")) {
+                int j=0;
+                while(j<raw.kinds && strcmp(b.kind,raw.unsupported[j])) j++;
+                if(j==raw.kinds && j<64) strcpy(raw.unsupported[raw.kinds++],b.kind);
+            }
+        }
         if(!strcmp(k,"value")) snprintf(b.value,sizeof b.value,"%.95s",v);
         if(!strcmp(k,"name")) snprintf(b.name,sizeof b.name,"%.63s",v);
         if(!strcmp(k,"command")) snprintf(b.sequence,sizeof b.sequence,"%.63s",v);
         if(!strcmp(k,"x")) b.vel=fixed_num(v,4000,0);
         if(!strncmp(k,"trigger",7)) {
-            int g=!strcmp(k+7,"all")?0:raw_int(k+7,1,2,-1);
+            int g=!strcmp(k+7,"all")?0:raw_int(k+7,1,4,-1);
             if(g>=0) {
                 size_t n=strlen(b.trig[g]);
                 if(n+strlen(v)+2<sizeof b.trig[g]) {b.trig[g][n]='&';strcpy(b.trig[g]+n+1,v);}
@@ -173,6 +187,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         if(!strcmp(k,"hitsound")) raw_sound(s->sound+1,v);
         if(!strcmp(k,"guardsound")) raw_sound(s->sound+2,v);
     }
+    if(source>=-3) graph_edge(&p->cmd,&b,source);
     parse_block(&b,s,cmd);
 }
 static int raw_pixels(Frame *r,int g,int i,Actor *p) {
@@ -307,6 +322,7 @@ int raw_face(int id,int side,unsigned *dst,int w,int h) {
     const char *path=source_def(0,id);
     Def def;char file[384];
     if(!path || !read_def(path,&def,0) || !resolve_def(file,path,def.sprite) || !sff_open(file)) return 0;
+    load_act(path,&def);
     int ok=portrait_from_sff(side,dst,w,h,0);
     sff_close();return ok;
 }
@@ -437,7 +453,7 @@ static int raw_animations(Actor *p,FILE *air) {
 #include "raw_tech.h"
 static int raw_load(Actor *p,const char *path,int side) {
     Def d;char file[384];
-    if(!read_def(path,&d,0)) return 0;
+    if(!universal_def(path,&d,NULL)) return 0;
     memset(p,0,sizeof *p);memset(&raw,0,sizeof raw);raw.used=1;
     p->motion.sx=p->motion.sy=4000;p->motion.forward=p->motion.back=12000;
     p->motion.jump=-36000;p->motion.gravity=1760;p->motion.friction=850;
@@ -447,15 +463,35 @@ static int raw_load(Actor *p,const char *path,int side) {
         if(!resolve_def(file,path,j?d.states[j-1]:d.cmd)) return 0;
         FILE *f=fopen(file,"rb");
         if(!f) return 0;
+        if(!j) command_file(f,&p->cmd);
         script_file(f,p,!j);fclose(f);
     }
+    if(common_path(file,path,d.common)) {
+        FILE *shared=fopen(file,"rb");
+        if(shared) {script_file(shared,p,0);fclose(shared);}
+    }
     if(!resolve_def(file,path,d.sprite) || !sff_open(file)) return 0;
+    load_act(path,&d);
     portrait_from_sff(side,p->portrait,240,138,1);
     FILE *air=resolve_def(file,path,d.air)?fopen(file,"rb"):NULL;
     int ok=air && raw_animations(p,air);
     if(ok) for(int j=0;j<9;j++) raw_technique(p,air,j);
+    if(ok) link_commands(p,air);
     if(air) fclose(air);
     sff_close();
+    // Overwrite only our own per-player diagnostic, never a file inside chars/.
+    FILE *report=fopen(side?ROOT "player2.log":ROOT "player1.log","wb");
+    if(report) {
+        fprintf(report,"%s\t%s\tstates=%d\tcmd=%d\tedges=%d\tskipped=%d\n",
+                ok?"PARCIAL":"INCOMPATIVEL",path,raw.n,p->cmd.count,p->cmd.used,p->cmd.skipped);
+        for(int i=0;i<raw.kinds;i++) fprintf(report,"SEM_CONTROLADOR\t%s\n",raw.unsupported[i]);
+        for(int i=0;i<p->cmd.used;i++) {
+            const MugenRule *r=p->cmd.rules+i;
+            fprintf(report,"%s\t%d -> %d\t%s\t%s\n",r->slot<0?"SEM_DESTINO":"CANDIDATO",
+                    r->source,r->target,p->cmd.commands[r->command].text,r->conditions);
+        }
+        fclose(report);
+    }
     if(!ok) return 0;
     FILE *snd=resolve_def(file,path,d.sound)?fopen(file,"rb"):NULL;
     if(snd) {

@@ -142,7 +142,8 @@ void sound_update(const Menu *m,int effect) {
             if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
                 Actor *a=game.p+side;
                 Technique *tech=tech_current(&a->book);
-                if(tech) for(int j=0;j<tech->sounds;j++) {
+                if(a->book.cues.count) value+=cue_mix(&a->book.cues)*v[EFFECT];
+                else if(tech) for(int j=0;j<tech->sounds;j++) {
                     int *cursor=a->book.cursor+j;
                     if(*cursor/3<tech->sound[j][2]) {
                         int pos=tech->sound[j][1]+2*((*cursor)++/3);

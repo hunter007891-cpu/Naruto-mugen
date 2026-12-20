@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "cues.h"
 enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
@@ -10,7 +11,7 @@ typedef struct {
 typedef struct {
     int id,key,cost,count,sounds,superTime,moveTime,invulnerable,darken,dim,fadeStart,fadeStep;
     Part part[TECH_PARTS];
-    int sound[12][3],duration;
+    int sound[12][3],duration,hold,until,period,from,threshold;
 } Technique;
 typedef struct {
     Technique list[24];
@@ -23,14 +24,27 @@ typedef struct {
     int ready[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
+    int skipped;
     int pending,contactState,contactType,pauseLeft,velocity;
     unsigned seed;
     int jitter[TECH_PARTS][3];
+    CueBank cues;
     unsigned char bytes[TECH_BYTES];
 } Book;
 typedef struct {int off,w,h,x,y,ratio,flip,time,n,nh,element;} ArtFrame;
 static inline Technique *tech_current(Book *b) {
     return b->current?b->list+b->current-1:0;
+}
+// ChangeAnim loops only the body. Helpers and their hitboxes keep their own time.
+static inline int body_age(const Technique *m,int tick,int *age) {
+    int index=0;
+    for(int i=0;i<m->count;i++) if(!m->part[i].kind && m->part[i].start<=tick) index=i;
+    if(m->hold && tick<m->until && tick>=m->part[m->hold-1].start) {
+        index=m->hold-1;
+        *age=tick-m->part[index].start;
+        if(*age-*age%m->period>m->threshold) *age=m->from+*age%m->period;
+    } else *age=tick-m->part[index].start;
+    return index;
 }
 int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 

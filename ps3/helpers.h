@@ -11,6 +11,7 @@ static void helper_action(Book *b,struct FreeShot *f,int k) {
     Part *s=&b->list[f->move-1].part[k];
     f->part=k;f->hit=f->count=f->age=f->stop=0;
     f->vx=s->vx;f->vy=s->vy;
+    fire_cues(b,s->id,0,0,0,0,NULL);
     if(s->kind==SMOKE) {f->x+=f->dir*s->x*4;f->y+=s->y*4;}
 }
 static void spawn_one(Book *b,int k,int x,int y,int dir) {
@@ -101,6 +102,7 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     Actor *p=game.p+(&game.p[1].book==b),*q=game.p+(p==game.p);
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
+    fire_cues(b,s->id,age,0,0,0,NULL);
     if(s->kind==SHURIKEN || s->kind==RICOCHET) {
         if(s->kind==SHURIKEN) {
             if(f->count>=s->limit || age>=s->duration ||

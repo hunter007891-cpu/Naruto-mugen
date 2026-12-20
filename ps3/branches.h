@@ -8,6 +8,7 @@ static int switch_bank(Actor *p,int form) {
     unsigned seed=b->seed;
     memset(b,0,offsetof(Book,bytes));b->seed=seed;
     int ok=get_at(links,id*640,b->gates,640) && load_book(b,bank,id) && load_poses(p,id);
+    if(ok) {load_cues(b,id);read_titles(p,id);}
     if(bank) fclose(bank);
     if(links) fclose(links);
     if(!ok) {

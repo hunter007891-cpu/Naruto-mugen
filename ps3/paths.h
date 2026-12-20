@@ -1,3 +1,3 @@
 #ifndef ROOT
-#define ROOT "/dev_hdd0/game/NMBC00038/USRDIR/"
+#define ROOT "/dev_hdd0/game/NMBC00039/USRDIR/"
 #endif

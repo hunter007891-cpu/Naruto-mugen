@@ -54,11 +54,26 @@ static int sff_index(FILE *f) {
     }
     return 1;
 }
+static unsigned char act[768];
+static int has_act;
 static int sff_open(const char *file) {
     sff_close();
+    has_act=0;
     sprites.file=fopen(file,"rb");
     if(sff_index(sprites.file)) return 1;
     sff_close();return 0;
+}
+static void load_act(const char *path,const Def *d) {
+    char file[384];
+    if(sprites.version!=1 || !resolve_def(file,path,d->pal)) return;
+    FILE *f=fopen(file,"rb");
+    if(!f) return;
+    unsigned char rgb[768];
+    if(fread(rgb,1,768,f)==768) {
+        for(int i=0;i<256;i++) memcpy(act+3*i,rgb+3*(255-i),3);
+        has_act=1;
+    }
+    fclose(f);
 }
 static int sprite_id(unsigned g,unsigned i) {
     for(unsigned j=0;j<sprites.count;j++)
@@ -145,7 +160,8 @@ static int decode_sprite(int index,int *w,int *h) {
             memset(plane+n,value,len);n+=len;
         }
         for(int j=0;j<*h;j++) memmove(plane+j*(*w),plane+j*pitch,*w);
-        if(!get_at(sprites.file,s.pal,colors,768)) return 0;
+        if(has_act && sprites.count && s.pal==sprites.rec[0].pal) memcpy(colors,act,768);
+        else if(!get_at(sprites.file,s.pal,colors,768)) return 0;
     } else {
         *w=s.w;*h=s.h;
         if(s.w<1 || s.h<1 || s.w>8192 || s.h>4096 || s.w*s.h>10*1048576) return 0;

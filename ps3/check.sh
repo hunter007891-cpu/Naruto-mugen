@@ -21,3 +21,7 @@ gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_movement.c -lz -o "$
 "$tmp/movement"
 gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_flight.c -lz -o "$tmp/flight"
 "$tmp/flight"
+gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_import.c -lz -o "$tmp/import"
+"$tmp/import"
+gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -DROOT="\"$tmp/\"" ps3/menu.c ps3/test_discovery.c -o "$tmp/discovery"
+"$tmp/discovery"

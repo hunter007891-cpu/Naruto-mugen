@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 #include "tech.h"
+#include "mugen_cmd.h"
 #include "casts.h"
 #include "menu.h"
 static const int barrage_hit[4]={22,45,70,96};
@@ -56,6 +57,8 @@ typedef struct {
     unsigned eventLength[7],introShake;
     unsigned char samples[7][18000];
     Book book;
+    CommandSet cmd;
+    char titles[24][48];
     PoseSet poses;
     int dashFX,dashX,dashY,dashDir;
     int pose,poseTime,axis,takeoff,airDash,crouch,form;
@@ -66,7 +69,7 @@ typedef struct {
     char music[384];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int wins[2],finished,ticks,pending[2],fraction;
-    int pauseOwner,pauseRow,result,introLength;
+    int pauseOwner,pauseRow,guide,guidePage,guideSide,result,introLength;
     int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
 } Fight;
 extern Fight game;

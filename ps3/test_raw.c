@@ -10,7 +10,7 @@ int main(int argc,char **argv) {
             ok++;
             for(int k=0;k<p->book.count;k++) {
                 Technique *m=p->book.list+k;ArtFrame f;
-                assert(m->key>0 && m->key<=9 && m->cost>0);
+                assert(((m->key>0 && m->key<=9) || (m->key>=34 && m->key<58)) && m->cost>=0);
                 assert(tech_frame(&p->book,m->part,m->duration-1,&f,NULL));
                 fprintf(stderr,"extra %d command %d state %d\n",j,m->key,m->id);
             }
