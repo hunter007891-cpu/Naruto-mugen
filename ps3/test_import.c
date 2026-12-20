@@ -19,13 +19,33 @@ int main(void) {
     sequence("D,DF,F,D,DF,F,z",(int[]){2,10,8,2,10,8,520},7,1);
     sequence("D,DB,B,b",(int[]){2,6,4,36},4,1);
     assert(!cmd_compile(p->cmd.commands,"~99999F,b",15,1));
+    sequence("~D,DF,F,a+b",(int[]){2,10,8|16|32},3,1);
+    sequence("F,F",(int[]){8,8},2,0);
+    sequence("F,F",(int[]){8,0,8},3,1);
+    sequence("a,a",(int[]){16,16},2,0);
+    sequence("/$D,b",(int[]){10|32},1,1);
+    sequence("~D,DF,F,a",(int[]){2,10,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16},24,0);
     FILE *f=tmpfile();
+    assert(f);
+    fputs("[Remap]\na=b\nb=x\n[Command]\nname=\"remap\"\ncommand=B,a+b\nbuffer.time=1\n",f);
+    memset(&p->cmd,0,sizeof p->cmd);
+    command_file(f,&p->cmd);fclose(f);
+    assert(!strcmp(p->cmd.commands[0].text,"B,b+x"));
+    cmd_tick(&p->cmd,4,1);
+    cmd_tick(&p->cmd,4|32|128,1);
+    for(int t=0;t<8;t++) cmd_tick(&p->cmd,0,1);
+    assert(!p->cmd.commands[0].active);
+    cmd_update(&p->cmd,0);
+    assert(p->cmd.commands[0].active);
+    cmd_update(&p->cmd,0);
+    assert(!p->cmd.commands[0].active);
+    f=tmpfile();
     assert(f);
     fputs("[Defaults]\ncommand.time=12\ncommand.buffer.time=2\n"
           "[Command]\nname=\"test\"\ncommand=~D, DF, F, a+b\n"
           "[StateDef -1]\n[State -1, activation]\ntype=ChangeState\nvalue=2020\n"
           "triggerall=command=\"test\"\ntriggerall=power>=500\n"
-          "trigger1=ctrl && statetype != A\ntrigger2=movehit\n",f);
+          "trigger1=ctrl || movehit\ntrigger1=statetype != A\ntrigger2=movehit\n",f);
     memset(&p->cmd,0,sizeof p->cmd);
     command_file(f,&p->cmd);script_file(f,p,1);fclose(f);
     assert(p->cmd.used==2 && p->cmd.commands[0].time==12);
@@ -41,11 +61,18 @@ int main(void) {
         MugenRule *rule=p->cmd.rules;
         assert(rule->target==2020 && rule->cost==500 && !vm_test(p,0,rule->conditions));
         p->power=500;
+        p->y=-10;assert(!vm_test(p,0,rule->conditions));p->y=0;
         assert(vm_test(p,0,rule->conditions));
         p->book.count=1;
         p->book.list[0]=(Technique){.key=34,.id=2020,.cost=500,.duration=10,.count=1};
         rule->slot=0;rule->tech=1;
         assert(cmd_dispatch(p,dir)==1 && p->book.current==1 && !p->power);
     }
+    p->book.list[0].part[0]=(Part){.kind=ASSIST,.id=700};
+    p->book.freeShot[0]=(struct FreeShot){.move=1};
+    assert(vm_test(p,0,"numhelper=1&&numhelper(700)=1&&numhelper(701)=0"));
+    assert(vm_test(p+1,0,"numhelper(700)=0"));
+    p->book.freeShot[0].move=0;
+    assert(vm_test(p,0,"numhelper=0"));
     puts("CMD timing, charge, release, simultaneous buttons, mirrored inputs and trigger groups OK");
 }

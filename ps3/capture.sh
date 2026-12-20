@@ -7,7 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=39
-if [[ ${3:-} == sasuke ]]; then tag=sasuke39; fi
+if [[ ${3:-} == iwabe ]]; then tag=iwabe39; fi
 until win=$(xdotool search --onlyvisible --name 'NMBC00039' 2>/dev/null | head -1) && [[ -n "$win" ]]; do sleep .06; done
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size "${2:-1280x720}" -i "$DISPLAY" \
@@ -30,14 +30,14 @@ keys() {
     done
 }
 pause() { sleep 1.05; }
-# Training, unlimited meter. Mirror match or Sasuke Kid vs Naruto Kid.
-sleep "${WAIT_BOOT:-17}"
+# Training, unlimited meter. Mirror match or Iwabe vs Naruto Kid.
+sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
 keys Down Right; pause; keys x; sleep 2
-if [[ $tag == sasuke39 ]]; then keys Down Right Right;fi
+if [[ $tag == iwabe39 ]]; then keys e Right Right; sleep 2; fi
 keys x; pause
 keys Up Left Left; pause; keys x; pause; keys x
-sleep 12
+sleep 8
 motion() {
     echo "$(( $(date +%s%3N) - start )) Down Down+Right Right $*" >> steps${tag}.txt
     xdotool keydown Down; sleep .05; xdotool keydown Right; sleep .035
@@ -55,12 +55,15 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == sasuke39 ]]; then
-    motion z; sleep 3.7
-    motion z x; sleep 5
-    motion x; sleep 4
-    keys z z z; sleep 2
-    motion x v; sleep 6
+if [[ $tag == iwabe39 ]]; then
+    # Iwabe.cmd, states 1500, 3000, 3100 and 1400.
+    hold Right .48
+    for attack in x z v; do
+        xdotool keydown Down; sleep .09; keys "$attack"; xdotool keyup Down
+        sleep 3
+    done
+    reverse z; sleep 3
+    hold Right .7; keys x x x; sleep 1.5;keys z z z; sleep 2
 else
     # Same order as the reference. Allow the sound tails to finish.
     motion z x; sleep 4.1

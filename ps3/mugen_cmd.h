@@ -4,12 +4,12 @@
 #include <ctype.h>
 #include <stdlib.h>
 // Logical D-pad: U,D,B,F, then a b c x y z s. B and b are distinct.
-enum { CMD_LIMIT=192, CMD_STEPS=20, MUGEN_RULES=128 };
+enum { CMD_LIMIT=192, CMD_STEPS=20, MUGEN_RULES=384 };
 typedef struct {uint16_t press,hold,release,charge;unsigned char wide,strict;} InputStep;
 typedef struct {
     char name[64],text[96];
     InputStep steps[CMD_STEPS];
-    int count,time,buffer,next,age,active;
+    int count,time,buffer,next,age,active,latched;
 } MugenCommand;
 typedef struct {
     int source,target,command,slot,cost,tech;
@@ -76,10 +76,15 @@ static inline int cmd_match(const InputStep *s,int now,int prev,const int *held)
        (!(s->press&15) || s->wide || (prev&15)==dir)) return 0;
     return 1;
 }
-static inline void cmd_update(CommandSet *b,int now) {
+// Motion timing still runs during impact. Save completions for the first
+// actionable tick, without adding time to the CMD's normal buffer.
+static inline void cmd_tick(CommandSet *b,int now,int stopped) {
     for(int i=0;i<b->count;i++) {
         MugenCommand *c=b->commands+i;
-        if(c->active) c->active--;
+        if(!stopped) {
+            if(c->active) c->active--;
+            if(c->latched) {c->active=c->buffer;c->latched=0;}
+        }
         if(c->next && ++c->age>c->time) c->next=0;
         InputStep *s=&c->steps[c->next];
         if(!cmd_match(s,now,b->prev,b->held)) {
@@ -88,10 +93,17 @@ static inline void cmd_update(CommandSet *b,int now) {
         }
         if(!c->next) c->age=0;
         c->next++;
-        // Releasing D into DF may satisfy both parts of ~D,DF,F.
-        if(c->next<c->count && s->release && cmd_match(s+1,now,b->prev,b->held)) c->next++;
-        if(c->next==c->count) {c->active=c->buffer;c->next=0;}
+        // A direction and a different button can arrive in one pad sample.
+        // Never let the same edge satisfy repeated taps such as F,F or a,a.
+        if(c->next<c->count && (s->release || (!(s->press&~15) &&
+            !((s[1].hold|s[1].press|s[1].release)&15))) &&
+            cmd_match(s+1,now,b->prev,b->held)) c->next++;
+        if(c->next==c->count) {
+            if(stopped) c->latched=1; else c->active=c->buffer;
+            c->next=0;
+        }
     }
     for(int i=0;i<11;i++) b->held[i]=(now>>i&1)?(b->held[i]>=600?600:b->held[i]+1):0;
     b->prev=now;
 }
+static inline void cmd_update(CommandSet *b,int now) {cmd_tick(b,now,0);}

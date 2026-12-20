@@ -199,7 +199,7 @@ static int cancel_allowed(const Actor *p,int key) {
 }
 static void freeze_input(Actor *p,int edge,int held,int facing) {
     Book *b=&p->book;
-    int key=recipe(b,edge,held,facing);
+    int key=p->cmd.used?0:recipe(b,edge,held,facing);
     if(key && cancel_allowed(p,key)) {
         for(int i=0;i<b->count;i++) if(b->list[i].key==key) {
             b->pending=key;

@@ -47,6 +47,26 @@ static int vm_atom(Eval *e,int depth) {
         if((unsigned)i>=60 || *e->s!=')') {e->ok=0;return 0;}
         e->s++;return p->cmd.vars[i];
     }
+    if(VM_IS("numhelper")) {
+        int id=-1,count=0;
+        if(*e->s=='(') {
+            e->s++;
+            id=vm_expr(e,depth+1);
+            if(*e->s!=')' || id<0) {e->ok=0;return 0;}
+            e->s++;
+        }
+        // Only live instances owned by this actor. Smoke is an effect.
+        Book *book=&p->book;
+        for(int j=0;j<LIVE_PARTS;j++) {
+            const struct FreeShot *f=book->freeShot+j;
+            if(f->move<1 || f->move>book->count) continue;
+            const Technique *m=book->list+f->move-1;
+            if(f->part<0 || f->part>=m->count) continue;
+            const Part *a=m->part+f->part;
+            if(a->kind!=SMOKE && (id<0 || a->id==id)) count++;
+        }
+        return count;
+    }
     if(VM_IS("power")) return p->power;
     if(VM_IS("life")) return p->hp;
     if(VM_IS("lifemax")) return game.life;
@@ -99,7 +119,7 @@ static void cmd_sample(Actor *p,int held,int dir) {
     int now=(held&3)|((held&(dir>0?LEFT:RIGHT))?4:0)|((held&(dir>0?RIGHT:LEFT))?8:0);
     const int keys[]={OK,RANDOM,HELP,PREV,NEXT,FAST_RIGHT,R3};
     for(int j=0;j<7;j++) if(held&keys[j]) now|=16<<j;
-    cmd_update(&p->cmd,now);
+    cmd_tick(&p->cmd,now,game.hitstop>0 || p->freeze>0);
 }
 // Preserve file order within each negative state. One command transition per tick.
 static int cmd_dispatch(Actor *p,int dir) {
@@ -110,7 +130,7 @@ static int cmd_dispatch(Actor *p,int dir) {
     for(int phase=-3;phase<=0;phase++) for(int i=0;i<set->used;i++) {
         MugenRule *r=set->rules+i;
         if(r->source!=(phase?phase:state) || r->slot<0 || !set->commands[r->command].active ||
-           !vm_test(p,state,r->conditions) || p->power<r->cost) continue;
+           !vm_test(p,state,r->conditions)) continue;
         if(r->tech) {
             if(start_tech(p,p->book.list[r->slot].key,dir)<=0) continue;
         } else {
@@ -119,7 +139,11 @@ static int cmd_dispatch(Actor *p,int dir) {
             if(!strike(p,r->slot)) {p->book.current=old;continue;}
             p->dir=dir;
         }
-        set->commands[r->command].active=0;
+        // Two definitions may have the same name but different input sequences.
+        // Consume the alternatives together so the next tick cannot repeat one press.
+        for(int j=0;j<set->count;j++)
+            if(!strcmp(set->commands[j].name,set->commands[r->command].name))
+                set->commands[j].active=0;
         return 1;
     }
     return 0;

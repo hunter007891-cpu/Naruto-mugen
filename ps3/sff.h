@@ -15,7 +15,7 @@ enum { SFF_MAX=8192, IMAGE_MAX=1048576 };
 typedef struct {unsigned g,i,off,len,pal,fmt,link;int x,y,w,h;} SpriteRec;
 static struct {
     FILE *file;
-    unsigned count,version,palette,countPal,data;
+    unsigned count,version,palette,countPal,data,alpha;
     SpriteRec rec[SFF_MAX];
 } sprites;
 static U8 packed[5*1048576],plane[10*1048576];
@@ -31,6 +31,8 @@ static int sff_index(FILE *f) {
     if(!get_at(f,0,h,sizeof h) || memcmp(h,"ElecbyteSpr\0",12)) return 0;
     int v=sprites.version=h[15];
     if(v!=1 && v!=2) return 0;
+    // SFF 2.01 stores per-entry alpha. Earlier palettes use a reserved byte.
+    sprites.alpha=v==2 && (h[14] || h[13]);
     unsigned table=le32(h+(v==1?24:36)),palette=0;
     sprites.count=le32(h+(v==1?20:40));
     if(!sprites.count || sprites.count>SFF_MAX) return 0;
@@ -192,14 +194,23 @@ static int decode_sprite(int index,int *w,int *h) {
             if(!size || size>1024 || !get_at(sprites.file,(uint64_t)sprites.data+le32(r+8),colors,size)) return 0;
         }
     }
+    int alpha=0;
+    if(step==1 && sprites.alpha) {
+        // Some exporters leave the entire reserved channel zeroed.
+        for(int j=0;j<256;j++) if(colors[4*j+3]) {alpha=1;break;}
+    }
     if(*w * *h>IMAGE_MAX) {
         if(step!=1 || sprites.version!=2) return 0;
-        for(int j=1;j<256;j++) bigColors[j]=network32(colors+4*j)|255;
+        for(int j=0;j<256;j++) {
+            uint32_t c=network32(colors+4*j);
+            bigColors[j]=alpha?((c&255)?c:0):(j?c|255:0);
+        }
         bigIndexed=1;return 1;
     }
     for(int j=0;j<*w * *h;j++) {
         U8 *p=step==1?colors+plane[j]*(sprites.version==1?3:4):plane+step*j;
-        rgba[j]=step==1 && !plane[j]?0:((unsigned)p[0]<<24|p[1]<<16|p[2]<<8|(step==4?p[3]:255));
+        unsigned opacity=step==4 || alpha?p[3]:step==1 && !plane[j]?0:255;
+        rgba[j]=opacity?((unsigned)p[0]<<24|p[1]<<16|p[2]<<8|opacity):0;
     }
     return 1;
 }

@@ -23,5 +23,8 @@ gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_flight.c -lz -o "$tm
 "$tmp/flight"
 gcc -std=c11 -Wall -fsanitize=undefined ps3/menu.c ps3/test_import.c -lz -o "$tmp/import"
 "$tmp/import"
+tmp=$(mktemp -d)
 gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -DROOT="\"$tmp/\"" ps3/menu.c ps3/test_discovery.c -o "$tmp/discovery"
 "$tmp/discovery"
+gcc -std=c11 -Wall -Wno-unused-function -fsanitize=undefined ps3/test_palette.c -lz -o "$tmp/palette"
+"$tmp/palette"

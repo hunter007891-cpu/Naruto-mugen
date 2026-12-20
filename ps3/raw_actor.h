@@ -172,8 +172,12 @@ static void script_file(FILE *f,Actor *p,int cmd) {
             int g=!strcmp(k+7,"all")?0:raw_int(k+7,1,4,-1);
             if(g>=0) {
                 size_t n=strlen(b.trig[g]);
-                if(n+strlen(v)+2<sizeof b.trig[g]) {b.trig[g][n]='&';strcpy(b.trig[g]+n+1,v);}
-                else strcpy(b.trig[g],"random");
+                // Each trigger line is a separate AND clause, even if it contains OR.
+                if(n+strlen(v)+4<=sizeof b.trig[g]) {
+                    char *out=b.trig[g]+n;
+                    *out++='&';*out++='(';memcpy(out,v,strlen(v));out+=strlen(v);
+                    *out++=')';*out=0;
+                } else {strcpy(b.trig[g],"&unknown");p->cmd.skipped++;}
             }
         }
         if(!s || strcmp(b.kind,"hitdef")) continue;
@@ -350,7 +354,7 @@ static int import_attack(Actor *p,FILE *air,int k,int id) {
 }
 static int raw_animations(Actor *p,FILE *air) {
     int poses[8]={0,20,41,130,-1,-1,5000,5110};
-    if(!raw_state(raw.start[0][0]) && raw.giant[0]==3430)
+    if((!raw.start[0][0] || !raw_state(raw.start[0][0])) && raw.giant[0]==3430)
         memcpy(raw.start[0],raw.giant,sizeof raw.giant);
     if(raw.start[0][0]==3430) {
         int giant[8]={3450,3460,3465,3470,-1,-1,3450,3465};

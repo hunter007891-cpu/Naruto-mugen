@@ -1,8 +1,29 @@
-# 0.38 | Carregamento, luta e testes
+# 0.39.2 | Carregamento, luta e testes
+
+## Importação e combate da 0.39.2
+
+`menu.c` chama `AutoCharDiscovery.h` no início e na entrada do modo. Os 134 primeiros perfis ficam na primeira página. `mods/chars` e depois `chars` ocupam as páginas seguintes, com até 4.096 extras e no máximo quatro níveis de subpastas. A célula aleatória fica fora das 134 vagas. Os mapas têm um catálogo separado com 29 na base e teto de 48.
+
+`UniversalCharLoader.h` usa `def.h` para resolver arquivos locais sem nomes fixos, com separadores do Windows, diferenças de caixa, BOM UTF-8 e uma alternativa limitada para nomes em Latin-1. Rejeita caminhos absolutos e travessia por '..'. O leitor tenta o stcommon na pasta e em USRDIR/data. O scanner lê metadados e confere o cabeçalho SFF. O carregamento completo ainda pode falhar. O catálogo continua disponível para outra escolha.
+
+`profile_cache.h` verifica o DEF e os tamanhos e CRC32 dos arquivos relevantes ao entrar numa luta. Uma correspondência única permite reutilizar a conversão instalada. CRC32 é uma otimização de cache. Use apenas pacotes confiáveis. Na falta de correspondência, `raw_actor.h`, `raw_tech.h` e `sff.h` interpretam os originais no console. Cada lado tem memória de combate, entradas de controle, sons, retratos, índice de estados e texturas próprios. A área de trabalho temporária é reutilizada entre as duas cargas. A luta usa simulação a 60 ciclos por segundo com até quatro ciclos de recuperação por atualização.
+
+| Módulo | Escopo efetivo |
+|---|---|
+| mugen_cmd.h | Até 192 definições, 20 passos cada, carga, soltura, simultâneos, direção relativa, tempos e buffer. A janela de entrada continua durante o impacto. O comando completo fica guardado para o primeiro ciclo disponível. |
+| MugenCombatAnalyzer.h | Lê Remap e Defaults, preserva maiúsculas dos direcionais, indexa até 384 transições com comando, grupos triggerall e trigger1 a trigger4. O grafo inclui candidatos sem destino executável. |
+| MugenStateVM.h | Subconjunto inteiro com lógica, comparações, aritmética, var, vida, poder, controle, contato, contagem de auxiliares ativos pelo ID da parte e estado. Verifica -3, -2, -1 e estado corrente. Sintaxe desconhecida reprova a condição. |
+| raw_actor.h | Até 24 arquivos de estados locais, mais o compartilhado, 1.536 estados, 13 posições de ataque e até 24 técnicas diretas. A leitura de HitDef, velocidade e som é parcial. |
+| move_guide.h e guide_render.h | Start pausa. Lista de Golpes começa pelo lado que pausou. Mostra o custo ou requisito quando disponível, comando ou atalho do port e trechos de condições. Rotas previstas são hipóteses. Uma condição longa pode ficar abreviada e grupos diferentes podem repetir o nome. |
+| cues.h e cue_runtime.h | Sons da base preparados por combat_cues.py. O misturador mantém o fim das falas após a animação e dispara efeitos de contato separadamente. O leitor direto tem limites próprios para clipes. |
+
+Os botões padrão para a, b, c, x, y e z são X, quadrado, triângulo, L1, R1 e L2. O símbolo s está em R3. Start físico pausa, círculo defende e R2 carrega. A tela de configuração permite remapear os oito botões principais. O símbolo s continua fixo. Não há configuração livre de Start.
+
+Os arquivos importados permanecem intactos. `USRDIR/import.log` lista as últimas pastas e dependências. `player1.log` e `player2.log` descrevem a última leitura direta do lado respectivo, incluindo SEM_CONTROLADOR, SEM_DESTINO e CANDIDATO. A presença de um candidato indica uma ligação estática. Os testes de contato e defesa comparam sequências executadas no núcleo C. Nenhum desses sinais comprova equivalência com o PC.
 
 ## Pastas diretas no PS3
 
-Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00038/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
+Com o jogo fechado, copie os originais completos para /dev_hdd0/game/NMBC00039/USRDIR/. Use chars/Nome/Nome.def com os arquivos referenciados, stages/Arena.def com o SFF e sound/ para músicas. Reinicie. Os ZIPs da versão trazem os recursos convertidos. Para adicionar personagens por pasta use os arquivos originais completos.
 
 menu.c varre até quatro subdiretórios, ordena primeiro os extras preparados e depois os DEF por caminho. def.h resolve as referências locais. raw_actor.h e sff.h decodificam um subconjunto de CMD, CNS, AIR, SND e SFF na entrada da luta. raw_stage.h compõe o mapa selecionado. MP3 usa dr_mp3. A validação em máquina local não garante que todo arquivo caiba no console.
 
@@ -14,7 +35,7 @@ O jogo instalado inclui 134 lutadores na primeira página, dois na segunda e 29 
 
 1. Organize os acréscimos em `extras/chars/Nome/Nome.def` com os arquivos do personagem na mesma pasta ou subpastas. Coloque mapas em `extras/stages`, com o SFF ao lado do DEF. Coloque músicas referenciadas por sound/ em `extras/sound`. Se disponível, inclua `extras/data/common.snd`.
 2. Na pasta do código execute `python3 -B ps3/mods.py extras release/USRDIR`. Uma chamada aceita vários personagens, inclusive lotes de 27. Verifique os erros impressos. O programa continua com os demais arquivos após uma falha.
-3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00038/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
+3. Com o jogo fechado, mescle o conteúdo da pasta gerada `release/USRDIR/mods` com a pasta mods em `/dev_hdd0/game/NMBC00039/USRDIR/` no PS3 ou o caminho equivalente no RPCS3. Preserve os dois níveis `mods/chars` e `mods/stages`. Reinicie. Use L1 e R1 na seleção. Os cenários continuam em lista separada. O PKG base não precisa mudar.
 4. Use caminhos relativos distintos entre lotes. O identificador é derivado do caminho do DEF. Uma segunda execução pula destinos existentes. Para atualizar, gere numa saída nova e substitua só a pasta convertida correspondente após guardar a anterior.
 
 ## Ponte e limites
@@ -38,7 +59,7 @@ Os arquivos estão em [ps3 no GitHub](https://github.com/hunter007891-cpu/Naruto
 
 | Etapa | Código | Contrato |
 |---|---|---|
-| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00038/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
+| Instalação | paths.h, build.sh | ROOT aponta para /dev_hdd0/game/NMBC00039/USRDIR/. PARAM.SFO, ICON0.PNG e EBOOT.BIN são empacotados pelo PSL1GHT. |
 | Catálogo | catalog.h, menu.c | scan_catalog no início. pages, page_size e fighter_at validam a seleção. map_count tem contagem independente. |
 | Entrada | main.c, menu.c | ioPad lê os dois controles. move_menu recebe toques. timed_fight recebe toques, botões mantidos e microssegundos. |
 | Regras | controllers.py, controller.h, contact_rules.py | Compilação no PC de condições reconhecidas. Execução por ator e por tick sem interpretar texto no combate. |

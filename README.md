@@ -1,6 +1,12 @@
-# Mugen Battle Clímax 0.38 para PS3
+# Mugen Battle Clímax 0.39.2 para PS3
 
-[PKG](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-38/BattleClimax-0.38.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-38) · [Vídeo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Combate.mp4) · [Shuriken Henge](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Shuriken.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Fonte-0.38.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Recursos-0.38.zip)
+**Atualização para NMBC00039** · [Patch 0.39.2, versão 01.02 no XMB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.2.pkg)
+
+Ative o HEN e feche o jogo. Se já tem a base 0.39, instale apenas o patch cumulativo pelo Package Manager. A 0.39.1 foi substituída. Quem tem 0.38 ou anterior precisa instalar a base 0.39 primeiro. O patch isolado não contém o jogo. Guarde uma cópia dos seus arquivos personalizados.
+
+[PKG base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Vídeo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Combate.mp4) · [Iwabe por pasta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Iwabe.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip)
+
+Para acrescentar um lutador, copie a pasta completa para `/dev_hdd0/game/NMBC00039/USRDIR/chars/`. Abra a seleção e use R1 para a próxima página. No treino ou na luta, pressione Start, escolha Lista de Golpes e confirme com X. Use cima/baixo para folhear, esquerda/direita para trocar de jogador e círculo para voltar. Os comandos seguem o mapeamento escolhido. A importação aceita um subconjunto do MUGEN.
 
 Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar páginas. No treino, selecione Sasuke War com chakra infinito. Com o adversário à direita, faça ↓↘→ e pressione X e Triângulo juntos para a flecha do Susanoo. Custa 3000. Para carregar, segure R2.
 
@@ -22,6 +28,6 @@ Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar p
 | Hagoromo | ↓ + X, □, △ ou ○ para Mangekyo, Rinnegan, Senpo ou Jinchuuriki. Custo de 3.000. Use ↓ + ○ na forma ativa para voltar |
 | Boruto time skip | ↓ + ○ para Jogan, com custo adaptado de 500. Repita para voltar. Na forma ativa, ↓↙← + □ executa Cortes de Raiton |
 
-Foram importadas 651 técnicas nos 134 perfis iniciais e 22 nas cinco formas novas. Consulte as pendências no relatório. NMBC00038 permite manter a 0.37 instalada.
+Foram importadas 651 técnicas nos 134 perfis iniciais e 22 nas cinco formas novas. Consulte as pendências no relatório. NMBC00039 permite manter a 0.38 instalada.
 
-[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Fonte-0.38.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-38/Recursos-0.38.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
+[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)

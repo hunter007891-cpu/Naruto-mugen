@@ -507,9 +507,9 @@ static void advance(Actor *p,int key,int held,int dir) {
         if(k>=0 && strike(p,k)) return;
     }
     if(p->y<0 && (key&(OK|RANDOM|HELP))) {
-        // Fuu has distinct aerial starters on B and C.
-        int k=!p->count[AIR1]?(key&RANDOM?11:key&HELP?12:10):10;
-        if(strike(p,k)) return;
+        // Prefer the declared B/C aerial even when A also exists.
+        int k=key&RANDOM?11:key&HELP?12:10;
+        if(strike(p,k) || (k!=10 && !p->count[EXTRA1+k-2] && strike(p,10))) return;
     }
     if(!p->y && !p->vy) {
         if(p->cast.state && !p->shot.active && p->power>=p->cast.cost &&
@@ -897,7 +897,7 @@ static int update(Menu *m,int *key,int *held) {
         if(pending && start_tech(p+i,pending,i?-dir:dir)>0) continue;
         if(book->current) {
             if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode)))) {
-                int next=recipe(book,key[i],held[i],i?-dir:dir);
+                int next=p[i].cmd.used?0:recipe(book,key[i],held[i],i?-dir:dir);
                 if(next && start_tech(p+i,next,i?-dir:dir)>0) continue;
             }
             if(m->mode!=WATCH && (!i || !cpu_opponent(m->mode))) queue_button(p+i,key[i]);
@@ -928,7 +928,9 @@ static int update(Menu *m,int *key,int *held) {
         }
         if((h&DOWN) && !(h&(RIGHT|LEFT)) && form_input(p+i,k)) continue;
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
-        int combo=recipe(&p[i].book,k,h,d);
+        // An imported CMD owns its matched states. An old shortcut must not
+        // bypass its power, state, variable or contact conditions.
+        int combo=p[i].cmd.used?0:recipe(&p[i].book,k,h,d);
         if(combo) {
             int done=start_tech(p+i,combo,d);
             if(done>0) continue;
@@ -939,7 +941,7 @@ static int update(Menu *m,int *key,int *held) {
                 }
             }
         }
-        advance(p+i,command(p+i,k,h,d),h,d);
+        advance(p+i,p[i].cmd.used?k:command(p+i,k,h,d),h,d);
     }
     keep_in_frame(p);
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);

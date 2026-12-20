@@ -3,11 +3,30 @@
 static void command_file(FILE *f,CommandSet *set) {
     char line[1024],name[64]={0},text[96]={0};
     int section=0,tm=15,buf=1,defaultTime=15,defaultBuffer=1;
+    // Apply the character's remap before mapping logical buttons to the pad.
+    // Keep directions uppercase. Never remap B (back) as b (attack).
+    const char *buttons="abcxyzs";
+    char remap[]="abcxyzs";
+    rewind(f);
+    for(int n=0;n<100000 && fgets(line,sizeof line,f);n++) {
+        char *k=clean(line);
+        if(*k=='[') {section=!strcasecmp(k,"[remap]");continue;}
+        if(!section) continue;
+        char *v=assignment(k);
+        if(!v || strlen(k)!=1 || strlen(v)!=1) continue;
+        const char *from=strchr(buttons,*k);
+        if(from && strchr(buttons,*v)) remap[from-buttons]=*v;
+    }
+    section=0;
     rewind(f);
     for(int n=0;n<100000;n++) {
         char *k=fgets(line,sizeof line,f)?clean(line):NULL;
         if(!k || *k=='[') {
             if(section==1 && *name && *text) {
+                for(char *t=text;*t;t++) {
+                    const char *from=strchr(buttons,*t);
+                    if(from) *t=remap[from-buttons];
+                }
                 if(set->count<CMD_LIMIT && cmd_compile(set->commands+set->count,text,tm,buf))
                     strcpy(set->commands[set->count++].name,name);
                 else set->skipped++;
@@ -56,7 +75,10 @@ static void graph_edge(CommandSet *set,Block *b,int source) {
             *r=(MugenRule){.source=source,.command=i,.target=to,.slot=-1};
             strcpy(r->conditions,expr);
             const char *power=strstr(expr,"power>=");
-            if(power) r->cost=(int)strtol(power+7,NULL,10);
+            if(power) {
+                long floor=strtol(power+7,NULL,10);
+                if(floor>=0 && floor<=9000) r->cost=(int)floor;
+            }
         }
     }
 }
