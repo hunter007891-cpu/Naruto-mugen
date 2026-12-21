@@ -1,3 +1,13 @@
+# 0.39.7 | Capturas, saltos e sons
+
+O processo de compilação incremental em ps3/extend_patch.py mantém os registros dos perfis sem mudanças. Para as pastas recalculadas, verifica as técnicas anteriores e compara o número de ocorrências de cada evento. Se os efeitos não couberem, tenta reduzir a resolução interna de textura sem mudar as coordenadas de colisão. A compilação falha se continuar faltando um evento anterior. O PS3 abre os bancos pela tabela de offsets em big-endian. O pacote permanece compatível com NMBC00039.
+
+- ps3/capture_states.py analisa o estado inicial, os estados de P1 e P2 vinculados por HitDef, a duração do fundo, os Explod e as condições de saída. A cena exige fundo de duração definida e sinalizadores de música e HUD. A interpretação é parcial. Um estado sem as condições reconhecidas fica fora dessa rota.
+- ps3/techniques.py compila o tempo de espera pelo helper, o quadro AIR mantido, a velocidade de lançamento, o limite de altura e a transição da aterrissagem. O motor lê a posição real durante a simulação. O limite defensivo da fase aérea é 120 ticks.
+- ps3/tech.h e ps3/branch_runtime.h controlam o vínculo, o dano atrasado, o custo e o retorno. A identificação da cena requer vínculo ativo e fundo dentro da janela. ps3/view.c salva câmera, centro e chão, desenha fundo, vítima e efeitos e restaura os valores. O fundo cobre a tela conservando a proporção, com possível corte nas bordas. ps3/sound.c baixa a música a zero durante a cena e mantém os efeitos ativos.
+- ps3/raw_actor.h trata as pastas adicionais no console. PlaySnd admite grupos literais alternativos e TimeMod com limite explícito, até 96 eventos por controlador e horizonte de 480 ticks. A validação ocorre antes de inserir os eventos. Condições complexas fora desse subconjunto podem ficar sem reprodução. Os novos estados pré-compilados não equivalem a suporte universal a essas cenas em qualquer pasta.
+- ps3/check_motion.sh em modo captures testa os comandos pela entrada de jogo. ps3/check_inputs.py confere contra a varredura de estados, exige o elenco inteiro e calcula divergências por sentido. ps3/audit_pending.py relaciona os casos restantes com o trecho de trigger1 e o destino encontrado. O resumo de um trigger isolado não prova uma transição.
+
 # 0.39.6 | Duração de efeitos e consumo de chakra
 
 O compilador separa a duração do desenho AIR da permanência do Explod da captura. Quando existe RemoveExplod temporizado do mesmo ID, o efeito passivo pode repetir o ciclo até o instante declarado. O campo near da parte visual guarda o período. A função art_tick só aplica o ciclo ao desenho. Colisões e tempos de execução continuam no relógio da técnica.
