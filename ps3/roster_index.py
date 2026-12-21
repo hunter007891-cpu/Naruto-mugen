@@ -27,7 +27,11 @@ with (out/'profiles.bin').open('wb') as dest:
         refs+=list(dict.fromkeys(v.strip().strip('"') for v in re.findall(r'(?m)^\s*(?:cns|st\d*)\s*=([^\n]+)',d) if v.strip()))
         refs+=[field(d,k).strip('"') for k in ('stcommon','pal1')]
         crc=0
-        for j,path in enumerate([src]+[files.get(r) for r in refs]):
+        paths=[files.get(r) for r in refs]
+        # As in common_path(), a local state file takes priority over data/.
+        if not paths[-2] and refs[-2].replace(chr(92),'/') in ('common1.cns','data/common1.cns'):
+            paths[-2]=root/'data/common1.cns'
+        for j,path in enumerate([src]+paths):
             if not path:
                 crc=zlib.crc32(bytes(4),crc)
                 continue

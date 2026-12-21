@@ -900,14 +900,15 @@ static void technique_pass(Actor *p,int detached,int pass) {
 // where the dash started, including when an attack cancels the dash.
 static void dash_effect(Actor *p,int back) {
     const struct Retreat *b=&p->back;
-    int t=(back?b->fxAge:p->dashFX)-1;
+    int k=back?back-1:0;
+    int t=(back?b->fxAge[k]:p->dashFX)-1;
     if(t<0) return;
-    int slot=back?BACK_FX:DASH_FX;
-    int dir=back?b->fxDir:p->dashDir;
-    int x0=back?b->fxX:p->dashX,y0=back?b->fxY:p->dashY;
+    int slot=back?BACK_FX+k:DASH_FX;
+    int dir=back?b->fxDir[k]:p->dashDir;
+    int x0=back?b->fxX[k]:p->dashX,y0=back?b->fxY[k]:p->dashY;
     if(back && b->bind<0 && b->tick) {
-        x0=p->x+b->dir*b->fx[b->fxSlot].x*4;
-        y0=p->y+b->fx[b->fxSlot].y*4;
+        x0=p->x+b->dir*(b->air?b->fx[k].airX:b->fx[k].x)*4;
+        y0=p->y+b->fx[k].y*4;
     }
     Frame *r=p->poses.frames+p->poses.first[slot];
     for(int j=0;j<p->poses.count[slot];j++,r++) {
@@ -933,7 +934,7 @@ static void dash_effect(Actor *p,int back) {
     }
 }
 static void fighter_layer(Actor *p,int aura) {
-    dash_effect(p,0);dash_effect(p,1);
+    dash_effect(p,0);dash_effect(p,1);dash_effect(p,2);
     technique_pass(p,1,0);
     if(p->book.current) {technique_pass(p,0,0);return;}
     if(staging(p)) return;

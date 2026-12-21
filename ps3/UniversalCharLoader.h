@@ -6,7 +6,9 @@ static inline int common_path(char out[384],const char *def,const char *ref) {
     if(!*ref) return 0;
     if(resolve_def(out,def,ref)) return 1;
     if(!strncasecmp(ref,"data/",5) || !strncasecmp(ref,"data\\",5)) ref+=5;
-    return resolve_def(out,ROOT "data/shared.def",ref);
+    if(resolve_def(out,ROOT "data/shared.def",ref)) return 1;
+    // Leave a user's data/common1.cns untouched when installing the update.
+    return !strcasecmp(ref,"common1.cns") && resolve_def(out,ROOT "pc399/shared.def",ref);
 }
 static inline int universal_def(const char *path,Def *d,FILE *log) {
     char file[384];

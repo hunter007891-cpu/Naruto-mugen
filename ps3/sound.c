@@ -147,7 +147,7 @@ void sound_update(const Menu *m,int effect) {
                 Technique *tech=tech_current(&a->book);
                 if(a->back.voice) {
                     int j=(a->back.voice-1)/3;
-                    if(j<a->back.samples) {value+=a->back.pcm[j]*v[EFFECT];a->back.voice++;}
+                    if(j<a->back.samples) {value+=a->back.pcm[j]*v[EFFECT]*a->back.voices;a->back.voice++;}
                     else a->back.voice=0;
                 }
                 if(a->book.cues.count) value+=cue_mix(&a->book.cues)*v[EFFECT];

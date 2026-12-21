@@ -26,7 +26,7 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
     Frame frames[32*POSES];
@@ -62,8 +62,9 @@ typedef struct {
     PoseSet poses;
     struct Retreat {
         int mode,window,first,second,groundX,burstX,soundAt,samples,face,bind,sx,sy;
-        struct {int at,x,y;} fx[2];
-        int tick,air,dir,vx,voice,remaining,lastDir,fxAge,fxX,fxY,fxDir,fxSlot;
+        struct {int at,x,y,airX;} fx[2];
+        int groundOnly,voices;
+        int tick,air,dir,vx,voice,remaining,lastDir,fxAge[2],fxX[2],fxY[2],fxDir[2];
         int16_t pcm[32000];
     } back;
     int dashFX,dashX,dashY,dashDir;

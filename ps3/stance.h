@@ -53,16 +53,16 @@ static int load_poses(Actor *a,int id) {
             if(!pose_chunk(s,plane,len,0,STEP_BACK,&bytes,&frames)) return 0;
             continue;
         }
-        if(len<72 || network32(entry+8)!=crc) return 0;
-        _Static_assert(offsetof(struct Retreat,tick)==72,"movement metadata");
-        for(int j=0;j<18;j++) {
+        if(len<88 || network32(entry+8)!=crc) return 0;
+        _Static_assert(offsetof(struct Retreat,tick)==88,"movement metadata");
+        for(int j=0;j<22;j++) {
             unsigned word=network32(plane+j*4);
             memcpy((U8 *)r+4*j,&word,4);
         }
-        if(r->mode<1 || r->mode>2 || r->window<1 || r->window>60 ||
-           (unsigned)r->samples>32000 || 72+2u*r->samples>len) return 0;
-        for(int j=0;j<r->samples;j++) r->pcm[j]=(int16_t)(plane[72+j*2]*256+plane[73+j*2]);
-        unsigned skip=72+2*r->samples;
+        if(r->mode<1 || r->mode>4 || (unsigned)r->voices>2 || (unsigned)r->groundOnly>1 || r->window<1 || r->window>60 ||
+           (unsigned)r->samples>32000 || 88+2u*r->samples>len) return 0;
+        for(int j=0;j<r->samples;j++) r->pcm[j]=(int16_t)(plane[88+j*2]*256+plane[89+j*2]);
+        unsigned skip=88+2*r->samples;
         if(!pose_chunk(s,plane+skip,len-skip,STEP_BACK,POSES,&bytes,&frames)) return 0;
     }
     return 1;

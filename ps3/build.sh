@@ -5,7 +5,7 @@ source "$repo/tools/env.sh"
 cd /workspace/scratch
 mkdir -p v39/{source,include,release/USRDIR} assets
 if [[ ${1:-} != --reuse ]]; then
-  unrar-nonfree x -o+ -inul game.bin '*/data/win.mp3' '*/data/MENU.mp3' '*/data/select.mp3' '*/data/system.snd' '*/chars/*.sff' '*/data/systemHD.*' '*/data/selectHD.def' '*/data/MugenClimax/Main_Menu.sff' assets/
+  unrar-nonfree x -o+ -inul game.bin '*/data/common1.cns' '*/chars/*.act' '*/chars/*.scom1' '*/data/win.mp3' '*/data/MENU.mp3' '*/data/select.mp3' '*/data/system.snd' '*/chars/*.sff' '*/data/systemHD.*' '*/data/selectHD.def' '*/data/MugenClimax/Main_Menu.sff' assets/
   root="assets/Naruto MUGEN Battle Climax (DirectX)"
   gcc -DROSTER_CLI "$repo/src/roster.c" -o roster
   unrar-nonfree x -o+ -inul game.bin '*/data/MugenClimax/*' '*/data/common.snd' '*/chars/*.snd' '*/chars/*.def' '*/chars/*.cmd' '*/chars/*.cns' '*/chars/*.air' '*/chars/*.reb1' '*/stages/*.def' '*/stages/*.sff' '*/sound/*.mp3' assets/

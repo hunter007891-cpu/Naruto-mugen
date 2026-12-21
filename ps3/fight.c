@@ -180,7 +180,7 @@ static void action(Actor *p,int state) {
     if(state!=HURT) p->fallLock=p->fallDamage=0;
     p->back.tick=0;
     if(state!=WALK && state!=IDLE) p->back.remaining=0;
-    if(state==HURT || state==KO) p->back.fxAge=0;
+    if(state==HURT || state==KO) p->back.fxAge[0]=p->back.fxAge[1]=0;
     p->pose=p->poseTime=p->crouch=0;
     p->book.helperType=p->book.helperHit=0;
     if(state!=WALK && state!=JUMP) p->dash=0;
@@ -911,7 +911,10 @@ static int update(Menu *m,int *key,int *held) {
             b->pauseLeft--;
             if(!mover || mover->superTime-paused[i]>=mover->moveTime) continue;
         }
-        if(p[i].back.fxAge && ++p[i].back.fxAge>p[i].poses.length[BACK_FX]) p[i].back.fxAge=0;
+        for(int k=0;k<2;k++) {
+            int *age=&p[i].back.fxAge[k];
+            if(*age && ++*age>p[i].poses.length[BACK_FX+k]) *age=0;
+        }
         if(p[i].dashFX && ++p[i].dashFX>p[i].poses.length[DASH_FX]) p[i].dashFX=0;
         advance_shots(&p[i].book);
         fly(p+i);
@@ -1049,7 +1052,7 @@ static void round_end(void) {
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
             a->shot=(Flight){0};
-            a->back.tick=a->back.remaining=a->back.fxAge=0;
+            a->back.tick=a->back.remaining=a->back.fxAge[0]=a->back.fxAge[1]=0;
             a->dashFX=a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {
                 action(a,KO);

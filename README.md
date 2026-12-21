@@ -1,14 +1,18 @@
-# Mugen Battle Clímax 0.39.8 para PS3
+# Mugen Battle Clímax 0.39.9 para PS3
 
-**Atualização para NMBC00039** · [Patch 0.39.8, versão 01.08 no XMB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg)
+[Comparação com a 0.39.8](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao399.mp4) · [Treino completo com Obito](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Obito399.mp4) · [Resultado por pasta](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/compare399.tsv) · [Relatório](RELATORIO.md)
 
-Ative o HEN e feche o jogo. Se já tem a base 0.39, instale apenas o patch cumulativo pelo Package Manager. Ele inclui as correções das versões 0.39.1 a 0.39.7. Quem tem 0.38 ou anterior precisa instalar a base 0.39 primeiro. O patch isolado não contém o jogo. Guarde uma cópia dos seus arquivos personalizados.
+**[Patch 0.39.9 • 5,88 MB • XMB 01.09](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg)**. Requer a 0.39.8 instalada. Ative o HEN, feche o jogo e faça uma cópia das suas personalizações. Se a instalação ainda estiver na 0.39 até 0.39.7, instale antes a [0.39.8 cumulativa](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg). Para começar do zero instale a [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg), a 0.39.8 e depois a 0.39.9. Confira o ID NMBC00039.
 
-[PKG base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Gedo Mazo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recuo398.mp4) · [Puente Kannabi](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ponte398.mp4) · [Itachi 0.39.7](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Itachi397.mp4) · [Sasuke Indra](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/IndraKid397.mp4) · [Chidori Negro](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Chidori397.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.8.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip)
+O teste das pastas originais do RAR passou de 10 para 134 correspondências exatas com o índice. O recuo passou de 91 para 106 perfis. Para conferir com Obito no treino, deixe o oponente à direita. Toque ← ← soltando entre os toques para recuar. Faça ↓↙← + X para Katon Bakufu Ranbu com pelo menos 1.500 de chakra. A captura usa uma cópia da pasta G6_Obito em chars/ selecionada na página 2. A instalação normal não duplica personagens.
+
+[Recursos de compilação 0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.9.zip) · [Instruções](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
+
+[PKG base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Gedo Mazo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recuo398.mp4) · [Puente Kannabi](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ponte398.mp4) · [Itachi 0.39.7](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Itachi397.mp4) · [Sasuke Indra](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/IndraKid397.mp4) · [Chidori Negro](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Chidori397.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.9.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip)
 
 **0.39.8 • versão de teste.** No treino com Naruto Kid ou Sasuke Kid CS2, toque duas vezes para trás em até 10 ticks, soltando a direção entre os toques. O recuo foi validado em simulação para 91 dos 134 perfis. A revisão confere a identidade dos bancos, muda a origem dos disparos e inclui Gedo Mazo e Puente Kannabi com música. Ainda há diferenças de efeitos, golpes e desempenho frente ao PC. Veja o [relatório da versão](RELATORIO.md).
 
-Para recompilar, use o fonte, os recursos 0.39 e os dois complementos [0.39.7](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.7.zip) e [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.8.zip). O PS3 só precisa da base e do PKG cumulativo.
+Recursos das versões anteriores para testes — [0.39.7](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.7.zip) e [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.8.zip). Use a ordem de instalação descrita no início desta página.
 
 **0.39.7** • Dez técnicas em nove perfis. No treino com Itachi, aproxime-se e pressione ↓ + □ para o Tsukuyomi. Com Sasuke Indra à esquerda, faça ↓↘→ + X e compare soltar X com segurá-lo por mais de um segundo. Com Sasuke Kid CS2, use ↓ + □ para o Chidori Negro. Veja os custos, testes e limites no [relatório](RELATORIO.md).
 
@@ -23,6 +27,7 @@ Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar p
 | Ação | Controle padrão |
 |---|---|
 | Caminhar | Segure uma direção |
+| Recuar | Dois toques para trás em até 10 ticks nos perfis compatíveis |
 | Dash | Toque duas vezes para a frente. Solte a direção entre os toques. Também funciona uma vez no ar quando há animação compatível |
 | Agachar | Segure ↓. Os comandos ↓ + botão são lidos antes da movimentação |
 | Salto neutro, para frente ou para trás | ↑, ↗ ou ↖ com o adversário à direita |
@@ -48,4 +53,4 @@ Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar p
 
 Foram importadas 752 entradas de técnicas nos 134 perfis iniciais e 22 nas cinco formas novas. Consulte as pendências no relatório. NMBC00039 permite manter a 0.38 instalada.
 
-[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.8.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
+[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.9.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
