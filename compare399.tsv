@@ -1,0 +1,135 @@
+slot	folder	cache398	cache399	back398	back399	state_or_reason
+0	G6_Naruto_Kid	0	1	1	1	70
+1	G6_Naruto_Kid_1_Tail	0	1	1	1	2070
+2	G6_Naruto	0	1	1	1	70
+3	naruto_1_cola	0	1	0	1	70
+4	G6_Naruto_4_Tails	0	1	1	1	70
+5	G6_Naruto_Sennin	0	1	1	1	2070
+6	G6_Naruto_KCM2	0	1	1	1	70
+7	G6_Naruto_Bijuu	0	1	1	1	2070
+8	G6_Naruto_Rikudou	0	1	1	1	2070
+9	G6_Naruto_The_Last	0	1	1	1	70
+10	Naruto Nanadaime	0	1	0	1	70
+11	G6_Sasuke_Kid	0	1	1	1	70
+12	G6_Sasuke_Kid_CS2	0	1	1	1	2070
+13	G6_Sasuke_Hebi	0	1	1	1	70
+14	G6_Sasuke_Hebi_CS2	0	1	1	1	2070
+15	G6_Sasuke_Hebi_BC	0	1	1	1	70
+16	G6_Sasuke_Akatsuki	0	1	1	1	2070
+17	G6_Sasuke_Taka	0	1	1	1	2070
+18	G6_Sasuke_War	0	1	1	1	2070
+19	Sasuke Indra	1	1	1	1	70
+20	G6_Sasuke_The_Last	0	1	0	1	2070
+21	Sasuke_BTM	1	1	0	0	conditional state
+22	G6_Sakura	0	1	1	1	70
+23	G6_Sakura_War	0	1	1	1	70
+24	G6_Sai	0	1	1	1	70
+25	G6_Kakashi_Kid	0	1	1	1	70
+26	G6_Kakashi_Sharingan	0	1	1	1	70
+27	kakashi	1	1	1	1	70
+28	G6_Yamato	0	1	1	1	70
+29	G6_Might_Guy	0	1	1	1	70
+30	G6_Might_Guy_8_Gates	0	1	1	1	70
+31	G6_Asuma	0	1	1	1	70
+32	Kurenai	0	1	0	0	velocity
+33	G6_Rock Lee	0	1	1	1	70
+34	Tenten	0	1	1	1	70
+35	G6_Neji	0	1	1	1	70
+36	G6_Shikamaru	0	1	1	1	70
+37	G6_Ino	0	1	1	1	70
+38	Choji	0	1	0	0	controller 70
+39	G6_Kiba	0	1	1	1	70
+40	G6_Hinata	0	1	1	1	70
+41	G6_Shino	0	1	1	1	70
+42	G6_Gaara	0	1	1	1	70
+43	G6_Temari	0	1	1	1	70
+44	G6_Kankuro	0	1	1	1	70
+45	G6_Orochimaru	0	1	1	1	70
+46	G6_Tsunade	0	1	1	1	70
+47	G6_Jiraiya	0	1	1	1	70
+48	G6_Jiraiya_Sennin	0	1	1	1	70
+49	Hashirama	0	1	1	1	70
+50	G6_Hashirama_Sennin	0	1	1	1	70
+51	G6_Tobirama	0	1	1	1	70
+52	Hiruzen	0	1	1	1	70
+53	Minato	0	1	0	1	70
+54	G6_Minato_Jonin	0	1	1	1	70
+55	G6_Minato_KCM	0	1	1	1	70
+56	Obito_Kid	0	1	1	1	70
+57	C-Rin	0	1	1	1	70
+58	G6_Onoki	0	1	0	0	velocity
+59	G6_Mizukage_Mei	0	1	1	1	70
+60	G6_Raikage_Ay	0	1	0	1	70
+61	Darui	0	1	1	1	70
+62	G6_Kabuto	0	1	1	1	70
+63	Kabuto	1	1	1	1	70
+64	G6_Kabuto_Sennin	0	1	1	1	2070
+65	J'War Orochimaru	0	1	0	0	controller 105
+66	G6_Juugo	0	1	1	1	70
+67	G6_Karin	0	1	1	1	70
+68	G6_Suigetsu	0	1	1	1	70
+69	G6_Itachi	0	1	0	0	(15006, 1)
+70	G6_Kisame	0	1	1	1	70
+71	G6_Deidara	0	1	1	1	70
+72	G6_Hiruko	0	1	1	1	70
+73	G6_Sasori	0	1	1	1	70
+74	G6_Hidan	0	1	1	1	70
+75	G6_Kakuzu	0	1	1	1	70
+76	G6_Pain	0	1	1	1	2070
+77	G6_Konan	0	1	0	0	(15006, 1)
+78	G6_Mifune	0	1	1	1	2070
+79	G6_Hanzo	0	1	1	1	2070
+80	G6_Chiyo_Baa	0	1	1	1	70
+81	Kimimaro	0	1	1	1	70
+82	G6_Zabuza	0	1	1	1	70
+83	G6_Haku	0	1	1	1	70
+84	G6_Deidara_Edo	0	1	1	1	70
+85	Nagato	0	1	1	1	70
+86	G6_Itachi_Edo	0	1	0	0	(15006, 1)
+87	G6_Danzo	0	1	1	1	70
+88	Obito_Zetsu	1	1	0	1	2070
+89	G6_MaskedMan	0	1	0	1	2070
+90	G6_Tobi	0	1	1	1	70
+91	G6_Tobi_War	0	1	0	1	2070
+92	G6_Obito	0	1	0	1	2070
+93	G6_Obito_Rikudou	0	1	0	1	2070
+94	Yugito	0	1	1	1	70
+95	Yagura	0	1	1	1	70
+96	Han	0	1	1	1	70
+97	G6_Utakata	0	1	1	1	70
+98	Fuu	0	1	1	1	70
+99	G6_Killer_Bee	0	1	1	1	70
+100	G6_Madara	0	1	1	1	2070
+101	Madara	0	1	1	1	70
+102	SK'Madara Rikudou	0	1	0	0	controller 105
+103	Mecha_Naruto	1	1	0	0	controller 70
+104	G6_Kushina	0	1	1	1	70
+105	G6_Yahiko	0	1	1	1	70
+106	G6_Shisui	0	1	0	1	2070
+107	Zetsu_Rumble	0	1	1	1	70
+108	G6_Kaguya	0	1	0	1	2070
+109	G6_Boruto	0	1	1	1	70
+110	Boruto time skip	0	1	0	0	controller 13070
+111	kawaki	0	1	0	0	(4, 1)
+112	G6_Sarada	0	1	1	1	70
+113	G6_Mitsuki	0	1	1	1	70
+114	SK'Konohamaru Sensei Re-work	0	1	0	0	controller 105
+115	Chocho	0	1	0	1	70
+116	inojin	0	1	1	1	70
+117	Hagoromo_Otsutsuki	1	1	0	0	conditional state
+118	hamura_Otsutsuki	1	1	0	0	conditional state
+119	Ashura_Otsutsuki	1	1	0	1	13070
+120	Indra	1	1	0	1	2070
+121	Ba'Ootsutsuki-Momoshiki'J-NSSNT	0	1	0	0	controller 105
+122	G6_Shukaku	0	1	0	0	CMD gate
+123	G6_Matatabi	0	1	0	0	state 70
+124	G6_Isobu	0	1	0	0	state 70
+125	G6_Son_Goku	0	1	0	0	state 70
+126	G6_Kokuo	0	1	0	0	state 70
+127	G6_Saiken	0	1	0	0	CMD gate
+128	G6_Chomei	0	1	0	0	CMD gate
+129	G6_Gyuki	0	1	0	0	CMD gate
+130	G6_Kurama	0	1	0	0	state 70
+131	G6_Datara	0	1	0	0	CMD gate
+132	Kurama_Chakra_Mode	0	1	0	0	CMD gate
+133	G6_Gedo_Mazou	0	1	0	0	state 70

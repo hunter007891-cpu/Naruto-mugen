@@ -1,140 +1,77 @@
-# Mugen Battle Clímax • PS3 • 0.39.8
+# PS3 • 0.39.9 • Importação do RAR e recuos
 
-**Resultado da validação — versão de teste.** O PKG compila e inicia no RPCS3. Os testes não sustentam equivalência integral com o PC. Há lacunas de movimentos, efeitos, áudio condicional e desempenho. Não recomendo apresentar esta versão como a edição definitiva.
+[Comparação no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao399.mp4) · [Partida completa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Obito399.mp4) · [Tabela por personagem](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/compare399.tsv) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.9.zip)
 
-[Patch cumulativo](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) · [Base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Fonte e medições](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.8.zip) · [Compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md) · [Versão anterior](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/RELATORIO397.md)
+## O que mudou em jogo
 
-## Instalação
+Na gravação comparativa, **0.39.8 à esquerda e 0.39.9 à direita**, a pasta original G6_Obito foi selecionada na página 2, posição 137, contra Sasuke Kid no treino. Aos 2,34 segundos dá para ver o recuo com o efeito giratório de Kamui na nova versão. Aos 13,56 segundos o Katon Bakufu Ranbu registra cinco acertos. Na tomada antiga os dois comandos não produziram esses resultados. A mudança do efeito de recuo não habilita o super Kamui do estado 3000.
 
-1. Confira o ID **NMBC00039**. Feche o jogo e guarde uma cópia das personalizações, especialmente de arquivos com os nomes abaixo.
-2. Ative o HEN. Instale a base 0.39 pelo Package Manager se ela ainda não estiver instalada. Quem usa 0.38 ou anterior precisa da nova base.
-3. Instale apenas o patch 0.39.8 sobre a base. Ele inclui as revisões 0.39.1 a 0.39.7. Confira a versão **01.08** no XMB. O patch sozinho não tem os dados da base.
+- [Imagem do recuo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recuo399.png)
+- [Imagem do Katon](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Katon399.png)
+- [Seleção de Obito](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Selecao399.png)
 
-O patch tem 280.027.648 bytes e SHA-256 `949bfe1803fd53cba8d395e5386e657cfe56987e7060383fdb218a3568cc5f05`. A lista SHA256SUMS na pasta de downloads permite conferir os arquivos.
+O arquivo do MediaFire 5psxrhosy3iz5ks tem 3.741.186.952 bytes. A API informou o SHA-256 c3a96105857516abb3436f18d24ae2c4f15e8a63d92842034d14bfbf4110dd17. Recalculei o hash do RAR local e conferi a igualdade. O teste de integridade do RAR passou. O inventário de 2.617 entradas conferiu com evidencias/inventario.json. Reextraí e comparei 1.463 arquivos de chars, incluindo 226 ACT. O arquivo de origem é idêntico ao da versão anterior.
 
-## Elenco e controle de identidade
+A extração antiga para gerar os bancos omitia os ACT e o common1.cns compartilhado. Quando a pasta completa aparecia no console, o índice não batia e o jogo usava o leitor direto, com suporte menor a comandos. Agora o índice incorpora essas dependências e o motor reutiliza o banco existente do lutador se o conjunto conferir. Não houve troca dos bancos de ataques da base. Para quem só joga na primeira página, a diferença principal são os 15 recuos adicionais.
 
-✔️ As 134 pastas iniciais conferem com a ordem de selectHD.def. Há 134 registros distintos para o corpo do personagem. A geração de bank_ids.h a partir da instalação produziu uma tabela idêntica à compilada. profile398.tsv contém a relação por pasta, incluindo os cinco registros de formas adicionais. Cada jogador usa o próprio estado de luta.
+## Testes reproduzíveis
 
-✔️ A simulação abriu os bancos dos 134 perfis, passou pelas cinco formas previstas e rejeitou formas de outros donos. Em um diretório temporário, redirecionei a posição 0 para um registro de outro lutador, um arquivo por vez. Os seis testes recusaram as substituições em poses, recuo, técnicas, efeitos, lista e cancelamentos. Os arquivos instalados ficaram intactos. Consulte identity398.log, verified398.log e routes398.log.
+| Verificação no computador com os recursos do port | 0.39.8 | 0.39.9 |
+|---|---:|---:|
+| Pastas originais com correspondência exata no índice | 10/134 | 134/134 |
+| Perfis com recuo reconhecido | 91 | 106 |
+| Ensaios de recuo em duas direções, no chão e no ar | 364 | 424 |
 
-🟡 Os CRCs comparam com os bancos de referência. Um desenho incorreto que já estava no banco pode passar nessa comparação. Não há validação visual de todos os retratos, cores, vozes e quadros. O carregador de pastas abriu 136 de 137 DEF de lutador testados. A variante G6_Naruto_Rikudou_unotag.def aponta para Naruto.cmd em uma subpasta ausente na extração. O DEF principal abriu. Carregar o arquivo não prova execução de todo o CNS.
+Os 364 registros comparáveis foram preservados. Os 60 novos ensaios cobrem naruto_1_cola, Naruto Nanadaime, Sasuke The Last, Minato, Raikage Ay, Obito Zetsu, Masked Man, Tobi War, Obito, Obito Rikudou, Shisui, Kaguya, Chocho, Ashura e Indra. O teste verifica a distância nos dois lados, o início da movimentação, efeitos, evento de áudio quando presente, a janela de 10 contra 11 ticks e a interrupção por dano. Há 35 perfis com áudio de recuo extraído. O compilador inclui os dois eventos quando o script dispara duas cópias idênticas do mesmo som.
 
-## Movimentação e combate
+Em cópia de teste, alterar apenas 1.act invalidou o perfil de naruto_1_cola. As seis trocas intencionais de bancos foram recusadas. As tabelas de 8.844 sequências de comandos e 1.608 entradas de projéteis permaneceram idênticas às anteriores. Consulte compare399.tsv, cache398.tsv, cache399.tsv, retreat399.tsv, back399.tsv, unit399.log e verified399.log no ZIP. A tabela usa índices internos de 0 a 133. O valor -1 em cache398.tsv indica que o leitor não reutilizou o perfil.
 
-✔️ Para recuar, toque duas vezes para trás e solte entre os toques. Com o adversário à direita, use ← ←. A janela lida nos 91 perfis reconhecidos é de 10 ticks. Foram 73 perfis com velocidade no tempo 2 e 18 com impulso por elemento AIR. Em 30 casos foi extraído PlaySnd literal. O sistema usa o efeito da pasta, mantém o tempo dos quadros sem sprite e respeita as caixas de vulnerabilidade do recuo. Não foi criada uma invulnerabilidade comum.
+## Instalação no PS3 HEN
 
-Foram 364 ensaios de recuo em solo e no ar, nos dois sentidos. Os testes conferiram tempo, direção, distância espelhada, efeito, evento sonoro, interrupção por dano e o limite de 10 contra 11 ticks. back398.tsv registra os resultados. Os 43 casos sem adaptação estão identificados por pasta e motivo em retreat398.tsv. Há comandos, controladores, velocidades e sons condicionais fora do subconjunto aceito, além de dependências ausentes. Nenhum deles recebeu recuo emprestado.
+**Este é um patch incremental para NMBC00039 com 0.39.8 instalada.** Feche o jogo e guarde suas personalizações. Ative o HEN e use o Package Manager. Se o XMB já mostra 01.08, instale apenas o terceiro arquivo.
 
-✔️ A posição de disparos em voo passa a usar o ponto de criação no desenho e na colisão. Mudanças de velocidade continuam após o fim do estado do dono. O teste isolado confere origem, orientação, interrupção, expiração e ausência de disparo. Os limites finitos de entidades permanecem.
+1. [Base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg)
+2. [Atualização cumulativa 0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg)
+3. [Atualização incremental 0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg)
 
-| Simulação no computador com dados do port | Resultado |
-|---|---|
-| 748 rotas em 134 perfis | 91.024 quadros descritos. 518 rotas tocaram um alvo de teste a 240 unidades |
-| Kurama Hunt e Rain of Explosive Kunais | 1.608 entradas em 1.608 tentativas. Houve dano em 292 e 344 das 804 tentativas respectivas |
-| Dez técnicas com 11 sequências de controle | 8.844 entradas em 8.844 tentativas, 6.722 com dano e nenhum par assimétrico nos 4.422 pares |
-| Quatro comandos adicionais | 3.216 testes com resultados idênticos aos da revisão anterior |
-| Ataque normal seguido de especial | De 1.944 pares, 1.530 iniciaram, 1.320 conectaram nos dois lados e 850 mantiveram a sequência contra tentativa de guarda |
-| Ataques normais | 641 pares registrados em 120 perfis. Naruto Kid passou por 400 → 410 → helper 415 → 420 dos dois lados |
-| Eventos da revisão anterior | 484 ensaios reproduziram a tabela anterior. A conferência não detectou perda de eventos de som e efeito do conjunto comparado |
+Confirme 01.09 no XMB. O novo PKG tem 5.880.384 bytes e SHA-256 8a2505393fd898e8cc8f9ead2afeb4991b2ebda0501bb3079f6ca00aadd841b0. Inclui ICON0.PNG, PARAM.SFO, USRDIR/EBOOT.BIN, USRDIR/profiles.bin, USRDIR/retreat.bin e USRDIR/pc399/common1.cns. Não inclui uma segunda cópia do elenco nem substitui chars/ ou data/common1.cns.
 
-🟡 A mudança de origem alterou o ensaio com estado forçado e alvo sintético a 240 unidades. Kurama Hunt passou de um contato para zero e Rain of Explosive Kunais de 16 para 15. O total de rotas com contato caiu de 519 para 518. O teste pela entrada normal a 200, 400 e 600 unidades reproduziu a tabela anterior nos dois sentidos contra os 134 defensores. A diferença a 240 exige medição no PC. Veja paths397.log, paths398.log, original398.tsv e projectiles398.tsv. A tabela original398.tsv é a referência do port anterior, não uma execução no Windows.
+## Validação e limites
 
-❌ Não foram comprovados todos os combos, transições por botão, tempos de início, quadros ativos, recuperação, hitstun e cancelamentos do PC. Permanecem 391 candidatos em pending397.tsv, incluindo auxiliares e variantes. São 325 sem validação conjunta de HitDef e Clsn1, 41 com quadro ou sprite indisponível, 18 sem animação e sete sem estado. A atualização preserva as tabelas de ataques da 0.39.7. Não adiciona cadeias inventadas nem impõe repetição ou cancelamento global.
+O PSL1GHT gerou ELF, SELF e PKG sem erros nem avisos de compilador no registro rebuild399.log. A BSS do ELF passou de 165.069.440 para 165.087.168 bytes. Não medi o pico de RAM e VRAM no PS3. O RPCS3 0.0.44-20769, firmware 4.93, confirmou a instalação da 01.09 sobre 01.08. O instalador sem interface abortou com código 134 no encerramento. A conta dos 442 bytes apontados no aviso confere com metadados e alinhamento. A conferência encontrou cinco arquivos idênticos por hash, EBOOT com formato e tamanho válidos e dois diretórios. A gravação foi feita executando o EBOOT instalado.
 
-[Sequências de botões](BOTOES.md) · [Conexões](CONEXOES.md) · [Especiais](ESPECIAIS.md)
+Usei perfis separados para a comparação. O controle de referência usou o EBOOT de empacotamento da 0.39.8 com seus bancos anteriores. Os registros app399.log identificam 01.08 e 01.09. Os 35 passos de entrada coincidiram em ordem. A comparação alinha a primeira caminhada e usa áudio da 0.39.9. As tomadas têm pequenas diferenças de tempo e FPS, portanto não validam igualdade por quadro. A gravação completa tem 1280×720, vídeo a 30 FPS e áudio AAC. Entre 30 e 52 segundos, 21 amostras do título da janela registraram média de 50,03 FPS, mínimo de 35,18 e máximo de 60,34. O controle foi emulado por teclado. Não testei este patch em PS3 físico.
 
-## Cenários, sprites e câmera
+Restam 28 perfis sem recuo validado. O arquivo retreat399.tsv indica os motivos, incluindo estados condicionais, controladores não suportados e sprites ausentes como 15006,1 nos dois Itachi e em Konan. A seleção tem algumas células extras sem miniatura visível. O Obito ainda alterna aparência durante o idle. Não confirmei a fidelidade visual dessa alternância ao PC. A leitura do ACT para identificar o conteúdo não restaura automaticamente as paletas de todos os sprites pré-processados. Continuam os 391 candidatos a estados e variantes não resolvidos da 0.39.8. Não há certificação de 60 FPS, compatibilidade universal ou paridade integral com o PC.
 
-✔️ O catálogo padrão tem 29 mapas da base e dois cenários adicionais do PC com os respectivos SFF, DEF e MP3. Gedo Mazo teve 16 contribuições na composição e Puente Kannabi teve sete. Cada um preservou uma camada frontal animada independente. Os arquivos de música foram localizados e abertos. Os dois cenários usam o leitor de mapas adicionais e contam no teto de 48. Se já houver muitos mapas personalizados, os que excederem o teto poderão ficar de fora.
+[Relatório anterior](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/RELATORIO398.md) · [Instruções do PSL1GHT](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
 
-✔️ Foram removidos o alargamento artificial da arena e o fator extra em Ninja World Tournament. A câmera limita o centro, o zoom e a linha de amostragem do fundo. Os testes cobriram 10.440 posições em 29 mapas, 26 camadas independentes em dez deles e mais 720 posições nos dois mapas adicionais. A varredura de arquivos abriu 31 DEF de cenário. Veja camera398.log, extra398.log e direct398.log.
-
-🟡 O leitor de cenário trata mistura aditiva e subtrativa nos formatos reconhecidos e exclui faixas exteriores vazias. Isso corrige o retângulo escuro observado no carregamento de Gedo Mazo sem apagar preto de roupas e contornos. Os testes unitários cobrem também transparência parcial e índice de máscara do SFF 2.01. O Chidori Negro continua com pixels ampliados e pode ocupar grande parte da tela. Não houve restauração de resolução de todo o acervo nem verificação de todas as paletas. O DEF Hidden Leaf Village Reconstruction citado na seleção não foi localizado. Não se comprovou que todos os menus, faixas, efeitos, camadas e personagens do PC estejam presentes e idênticos.
-
-## Compilação e memória
-
-✔️ A compilação de atualização com PSL1GHT produziu ELF, SELF e PKG sem erro ou aviso do compilador no registro rebuild398.log. O teste dos módulos em unit398.log passou. Comparei os seis arquivos C do jogo e todos os cabeçalhos do repositório com os arquivos usados no pacote. As instruções e versões das dependências estão em ps3/README.md, tools/setup.sh e ps3/build.sh.
-
-A seção BSS do ELF PPU ocupa 165.069.440 bytes, dos quais 82.028.296 correspondem à estrutura global de luta. O tamanho de Actor no compilador do computador foi 41.013.872 bytes. Esses tamanhos não medem o pico total em execução. Não se deve somar os dois atores novamente à estrutura de luta nem contabilizar os 256 MiB de memória gráfica como RAM da CPU. O recuo reutiliza a área de poses e mantém PCM e metadados por jogador. A leitura e descompressão são feitas no carregamento do perfil. Não há leitura de banco por quadro para reproduzir o recuo. Não medi o pico de XDR ou VRAM no console nem estabilidade em sessões prolongadas.
-
-## Instalação e gravação real no emulador
-
-O teste usou RPCS3 0.0.44-20769, firmware 4.93, OpenGL e teclado mapeado como controle. A instalação foi sobre uma base 0.39 com atualizações anteriores e uma compilação de teste, sem reinstalação limpa. O RPCS3 gravou sucesso para NMBC00039 versão 01.08. O processo de instalação sem interface terminou com código 134 ao destruir o objeto de emulação. A mensagem de 1.184 bytes se explica pela tabela, nomes e alinhamento do pacote. A checagem encontrou todas as 18 entradas, incluindo quatro diretórios. Treze arquivos conferiram por SHA-256. EBOOT.BIN foi conferido pelo cabeçalho e tamanho após empacotamento e executado em dois processos novos. Consulte installation398, install398.log e verified398.log.
-
-Os vídeos mostram abertura, menu, seleção, carregamento, luta de treino, lista de golpes e retorno ao menu. O FFmpeg capturou a tela virtual e o áudio do emulador a 1280×720 e 30 quadros por segundo. A legenda mostra as amostras do título da janela, aproximadamente uma por segundo. Os dados abaixo são médias aritméticas de 19 amostras entre 30 e 49 segundos de cada tomada, com o fim excluído. A primeira tomada coincidiu com compactação e envio de arquivos. As medições incluem o custo da captura e não servem como comparação controlada de mapas.
-
-| Vídeo do RPCS3 | Duração | Média | Mínimo | Máximo |
-|---|---:|---:|---:|---:|
-| [Naruto Kid e Sasuke Kid em Gedo Mazo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recuo398.mp4) | 64,40 s | 40,41 FPS | 30,95 | 53,63 |
-| [Sasuke Kid CS2 e Sasuke Kid em Puente Kannabi](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ponte398.mp4) | 63,83 s | 54,11 FPS | 9,74 | 60,18 |
-
-❌ Não houve 60 FPS constantes. Esta revisão não foi testada em PS3 físico com DualShock 3 nem comparada quadro a quadro com uma sessão de referência sincronizada do PC. O funcionamento das versões anteriores no Super Slim não certifica a 0.39.8.
-
-## Manifesto do PKG
-
-O patch preserva o ID e a arte de XMB. Inclui o executável, os metadados, os quatro bancos cumulativos de combate, o banco de recuo e seis arquivos de cenário e música. Não substitui pastas de personagens.
-
-```text
-ICON0.PNG
-PARAM.SFO
-USRDIR/EBOOT.BIN
-USRDIR/cancel.bin
-USRDIR/cues393.bin
-USRDIR/guide.bin
-USRDIR/retreat.bin
-USRDIR/sound/Gedou mazou.mp3
-USRDIR/sound/Puente Kannabi.mp3
-USRDIR/stages/PC398/Gedo_Mazo.sff
-USRDIR/stages/PC398/Gedo_Mazo_1.1.def
-USRDIR/stages/PC398/Puente Kannabi.def
-USRDIR/stages/PC398/Puente Kannabi.sff
-USRDIR/tech393.bin
-```
-
-## Arquivos do repositório alterados desde 7e9e1da
+## Arquivos alterados desde fe6ff5f
 
 ```text
 ARQUITETURA.md
-BOTOES.md
-CONEXOES.md
-ESPECIAIS.md
 README.md
 RELATORIO.md
-ps3/AutoCharDiscovery.h
 ps3/README.md
+ps3/UniversalCharLoader.h
 ps3/bank_ids.h
 ps3/bank_ids.py
-ps3/branches.h
 ps3/build.sh
-ps3/camera.h
 ps3/capture.sh
-ps3/check_identity.sh
-ps3/check_motion.sh
+ps3/check_comparison.py
 ps3/check_patch.sh
-ps3/check_retreat.sh
-ps3/cue_runtime.h
+ps3/check_sources.sh
+ps3/compare_video.sh
 ps3/fight.c
 ps3/fight.h
-ps3/index_pc.py
-ps3/main.c
 ps3/patch.sh
-ps3/profile_cache.h
-ps3/raw_actor.h
-ps3/raw_stage.h
-ps3/report_buttons.py
-ps3/report_guard.py
 ps3/retreat.h
 ps3/retreat.py
+ps3/roster_index.py
 ps3/sound.c
 ps3/stance.h
-ps3/tech.h
-ps3/tech_runtime.h
-ps3/test_extra.c
-ps3/test_flight.c
-ps3/test_identity.c
-ps3/test_motion.c
 ps3/test_retreat.c
+ps3/test_sources.c
 ps3/video.sh
 ps3/view.c
 ```
