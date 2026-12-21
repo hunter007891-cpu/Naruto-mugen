@@ -1,4 +1,4 @@
-# Sequências de dois botões da 0.39.2
+# Sequências de dois botões da 0.39.3
 
 Cada célula lista o segundo botão que acertou depois do primeiro. Entre parênteses aparece a primeira distância testada que funcionou em cada sentido, direita e esquerda. O alvo ficou parado. Uma célula vazia indica ausência de confirmação no teste. As sequências têm duas entradas separadas.
 

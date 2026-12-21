@@ -1,32 +1,63 @@
-# Mugen Battle Clímax para PS3 • Patch cumulativo 0.39.2
+# Mugen Battle Clímax para PS3 • Patch cumulativo 0.39.3
 
-**Destino exclusivo da atualização** — base 0.39, ID NMBC00039, APP_VER 01.02. [Patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.2.pkg) · [Base](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads e capturas](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Código e compilação](https://github.com/hunter007891-cpu/Naruto-mugen/tree/revisao-cns/ps3)
+**Destino exclusivo da atualização** — base 0.39, ID NMBC00039, APP_VER 01.03. [Patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.3.pkg) · [Base](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads e capturas](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Código e compilação](https://github.com/hunter007891-cpu/Naruto-mugen/tree/revisao-cns/ps3)
 
 ## Instalação e segurança dos dados
 
 1. Confira o ID. Guarde uma cópia de personagens e configurações personalizados e feche o jogo.
-2. Ative o HEN. No Package Manager, instale a base 0.39 somente se ela ainda não estiver instalada. A 0.38 tem outro ID. Aplique em seguida o patch 0.39.2 de 421.520 bytes. Dispense a revisão intermediária 0.39.1.
+2. Ative o HEN. No Package Manager, instale a base 0.39 somente se ela ainda não estiver instalada. A 0.38 tem outro ID. Aplique em seguida o patch 0.39.3 de 119.378.624 bytes. Pode pular as revisões 0.39.1 e 0.39.2.
 3. Para adicionar um lutador, copie a pasta original completa para `/dev_hdd0/game/NMBC00039/USRDIR/chars/`. Reinicie. A seleção mantém 134 na primeira página. R1 e L1 trocam páginas. Há dois extras preparados antes das pastas avulsas.
 4. Em treino ou luta, abra Start e escolha Lista de Golpes. Cima e baixo folheiam. Esquerda e direita trocam P1 e P2. Círculo volta. Confira import.log e player1.log ou player2.log em USRDIR para diagnosticar uma pasta.
 
-O patch contém EBOOT.BIN, PARAM.SFO e o mesmo ICON0.PNG exigido pelo fluxo de empacotamento PSL1GHT. Não distribui personagens, cenários, música ou configurações no instalador incremental. O pacote integral da base continua necessário para os bancos preparados. A instalação foi verificada no RPCS3 sobre uma instalação 01.00 com Iwabe já copiado. Dos 1.016 arquivos pré-existentes, 1.014 conservaram o SHA-256, incluindo o ícone e os originais do Iwabe. As únicas alterações foram PARAM.SFO e USRDIR/EBOOT.BIN.
+## Patch cumulativo
 
-O instalador informou 194 bytes de diferença. check_install.py confirmou a contabilidade dos quatro registros, incluindo a pasta, 420.910 bytes de conteúdo e 194 de metadados e alinhamento. O instalador headless desta máquina por vezes encerra com sinal após registrar sucesso. Os arquivos instalados foram conferidos e o EBOOT instalado foi iniciado separadamente. Os testes não provam execução no Super Slim.
+✔️ Instalado no RPCS3 sobre a 0.39.2 com Iwabe em chars. Dos 1.016 arquivos anteriores, 1.012 mantiveram o SHA-256. Mudaram EBOOT.BIN, PARAM.SFO, guide.bin e cancel.bin. O instalador inclui o mesmo ICON0.PNG e acrescenta tech393.bin e cues393.bin. Os dois bancos incrementais contêm os 32 perfis alterados, com endereços internos próprios. O aviso de 437 bytes do RPCS3 corresponde aos metadados e alinhamento calculados por check_install.py. Houve oito entradas contando a pasta e 119.377.771 bytes de conteúdo. Seis arquivos foram comparados por SHA-256 com a árvore de empacotamento. O executável finalizado foi conferido por cabeçalho, tamanho e execução.
 
-## O que mudou
+✔️ Entraram **34 técnicas e uma ramificação de combo** dos arquivos originais em 32 perfis. Foram preservadas todas as chaves de estado e comando anteriormente aceitas. Cada entrada recebeu 22 testes de distância por lado contra Madara, totalizando 1.540 simulações. Todas produziram dano ou reação em pelo menos uma distância de cada lado. Esse teste inicia a técnica diretamente no motor. O reconhecimento de botões tem testes separados.
 
-| Diagnóstico | Alteração |
+| Teste | Resultado no motor |
 |---|---|
-| Comando expirava enquanto os personagens estavam congelados pelo impacto | O leitor guarda a conclusão durante o impacto até o primeiro ciclo jogável. Mantém a janela de formação do movimento. |
-| Direção final e dois botões no mesmo quadro podiam falhar | O leitor aceita bordas diferentes na mesma amostra. F,F e a,a continuam exigindo dois toques. |
-| Remap do personagem ignorado | O módulo lê o mapeamento do CMD antes da configuração do DualShock. Diferencia B, direção para trás, de b, botão de ataque. |
-| Regras com OR podiam contornar outra linha obrigatória | Cada linha de trigger ganha parênteses. A VM testa o conjunto antes da transição. Alternativas de mesmo nome são consumidas juntas. O caminho direto com grafo evita os atalhos antigos de especiais. |
-| Três arquivos CMD de referência atingiam 128 transições | O limite subiu para 384 por jogador. Foram lidas 174 para Daimon, 253 para Athena e 218 para Takuma. |
-| Escolha de ataque no ar favorecia A | B e C usam o respectivo estado aéreo disponível. O guia consulta as regras de entrada em vez de deduzir o botão pela posição interna. |
-| Seis DEF de bijuus falhavam após carregar estados comuns | Um ataque ausente não consulta mais o estado compartilhado 0 como se fosse um ataque inicial. Os seis arquivos abriram no teste direto. |
-| Iwabe tinha fundo azul | O leitor SFF 2.01 usa o alfa original, inclusive no índice 246 da paleta 710. Preserva o tratamento de paletas antigas com byte reservado. [Antes](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/IwabeAntes.png) e [depois](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/IwabeDepois.png). |
+| Naruto Kid, Barrage contra Sasuke Kid | Cinco acertos, três clones detectados e 300 de dano nas 342 combinações de lado e distância de 110 a 280. Nenhum acerto de 300 a 320. A contagem anterior falhava de perto. |
+| Naruto Kid 1 Tail, Kyubi Catch | Quatro posições de TargetBind e 170 de dano. A continuação depende de acertar. |
+| Sasuke Kid, Genjutsu Sharingan | Zero de dano, 100 ciclos de pausa do alvo e 15 de reação. |
+| Naruto Kid, Sexy Jutsu | Imobilização de 45 ciclos sem dano. |
+| Naruto, Kuchiyose Gamakichi | O feixe usa a caixa invisível do AIR junto do efeito visível. A janela de ataque termina com a mudança de MoveType. Pico observado de 126 de dano. |
+| Asuma, Neji e Hamura | Arte do filho deslocada pelo BindToParent, preservando a caixa do pai. Contato dos dois lados. |
 
-O código de referência da base é f2ed9a0. As mudanças anteriores da 0.39 já incluíam o banco de sons, pausas separadas dos clones e a retirada do contato inicial sem dano da contagem do Barrage. O patch conserva esse banco e as tabelas preparadas de golpes. Não se editou nenhum CMD, CNS, AIR ou SFF do jogador.
+O relógio dos clones acompanha separadamente pausa, imagem, colisão e áudio. O alcance e o dano do Barrage foram mantidos. A comparação dos eventos por perfil conservou os registros anteriores e acrescentou 693 ocorrências, incluindo 249 sonoras, 394 de tremor, 28 de animação e 22 de numhits=0. O mesmo som pode aparecer em vários eventos.
+
+O leitor de pastas ganhou agendamento de PlaySnd por tempo e elemento AIR, reutilização de amostras SND, ativação literal por instante ou elemento do HitDef de especiais diretos e pausas distintas para atacante e vítima. O teto do banco de eventos cresceu 600.000 bytes por jogador. Os bancos são lidos na entrada da luta. O código C e os cabeçalhos foram conferidos contra os usados na compilação PPU.
+
+## Execução e desempenho
+
+RPCS3 0.0.44-20769 com OpenGL e PulseAudio. Captura H.264 a 1280×720, 30 quadros por segundo e áudio AAC. A legenda mostra os FPS do emulador, amostrados no título da janela aproximadamente a cada segundo. Os comandos usaram o teclado mapeado ao controle emulado. Houve quedas abaixo da meta de 60 FPS.
+
+| Gravação | Trecho medido | FPS médio | Mínimo a máximo |
+|---|---|---:|---:|
+| [Naruto Kid contra Sasuke Kid](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Combate393.mp4) | 29 a 59 s, 30 amostras | 58,09 | 51,60 a 60,29 |
+| [Iwabe por pasta contra Naruto Kid](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Iwabe393.mp4) | 33 a 53 s, 20 amostras | 59,19 | 51,76 a 60,53 |
+
+Ambas mostram seleção, carregamento, luta, pausa, lista e retorno ao menu. Iwabe aparece na página 2 após os dois extras. O log aponta 136 estados, 85 comandos, 56 arestas e 40 itens ignorados pelo analisador. A correlação com Iwabe.snd encontrou o trecho S9,33 a 33,764 s, com coeficiente 0,800. As amostras e os diagnósticos ficam no ZIP do fonte.
+
+## Cobertura e pendências
+
+✔️ Os testes Python e C com UBSan passaram, incluindo páginas 134 e 135, lote de 27, página 3, rejeição do mapa 49, caminhos, paleta, carga, soltura, botões simultâneos, hitstop, guarda e cancelamentos. Nos 134 perfis, o teste percorreu 681 rotas diretas e 83.683 quadros. Houve dano em 505 rotas a 240 unidades. A lista preparada totaliza 685 entradas de especiais na base, incluindo variantes, e 22 nas cinco formas.
+
+✔️ Foram observados 640 pares de botões com contato em 120 perfis. Entre 1.746 pares de abertura e especial testados nos dois sentidos, 1.381 iniciaram a técnica, 1.251 atingiram o alvo passivo e 821 mantiveram reação contínua quando o alvo tentou defender, em 106 perfis. Veja [BOTOES.md](BOTOES.md), [CONEXOES.md](CONEXOES.md) e [ESPECIAIS.md](ESPECIAIS.md). O resultado pode variar contra outros adversários.
+
+🟡 Os candidatos pendentes caíram de 493 para **458**. Há 389 sem combinação validada de HitDef e Clsn1, 43 com quadro ou sprite indisponível, 18 sem animação resolvida, sete sem estado e um com sequência rejeitada no perfil atualizado. A contagem inclui efeitos e condições. Ficaram fora a Fuuma Shuriken do Naruto Rikudou e a Hiraishin Dance do Minato KCM que não acertaram, a continuação incompleta do Hiraishin no Jutsu e o Amaterasu do Sasuke Indra que causou só um ponto antes de perder a transição. Não foram criados golpes genéricos para esses casos.
+
+🟡 Abertura de 136 de 137 DEF de personagens e 31 DEF de mapas em Linux. A variante G6_Naruto_Rikudou_unotag.def referencia dependências ausentes. O perfil regular é separado. Abertura de arquivos não comprova fidelidade de todos os movimentos. A lista ainda pode encurtar condições e repetir alternativas.
+
+❌ Faltam equivalência quadro a quadro com o PC, cobertura integral de IA, expressões, helpers, transformações, estados personalizados, sons condicionais e cenas, além de teste da versão 01.03 em PS3 físico com DualShock 3. A confirmação do Super Slim se refere a versões anteriores.
+
+## Verificação no console
+
+1. No treino com chakra infinito, use Naruto Kid contra Sasuke Kid de perto e pressione ↓ + □. Confira cinco acertos e a recuperação dos dois.
+2. Com Naruto Kid 1 Tail use ↓↘→ + △ com o alvo à direita. Repita longe e verifique que ele não é puxado no erro. Com Sasuke Kid, teste ↓↙← + △ sem dano.
+3. Abra a página 2 com R1 e teste um DEF próprio. Confira a lista em Start, o áudio e a volta ao menu. Troque de cenário e repita dos dois lados.
+
+As instruções de compilação e os caminhos de carga estão em [ps3/README.md](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md) e [ARQUITETURA.md](ARQUITETURA.md).
 
 ## Android e referências do PC
 
@@ -34,27 +65,4 @@ O arquivo GameDreamFactory.2026-11-02.patch.zip passou no teste de integridade d
 
 O ZIP é incremental. Não inclui o conjunto de sprites e sons desses lutadores, common1.cns, docs/code.zip, docs/help.zip nem o APK. A transferência de GameDreamFactory.2026-10-13.apk excedeu o limite de 32 MiB da ferramenta. A implementação interna do Android continua sem verificação. Consultei a organização de entradas e compilação do [IKEMEN GO](https://github.com/ikemen-engine/Ikemen-GO/tree/master/src) como referência arquitetural. O patch usa C nativo.
 
-As gravações fornecidas mostram ataques e encontros, sem expor todas as condições CNS. O vídeo longo do Drive foi amostrado. As duas gravações curtas foram usadas para observar o Naruto Kid. Para o Barrage, a correlação do áudio do primeiro vídeo com Naruto.snd encontrou S0,27 a S0,31 aos 19,34, 19,62, 20,04, 20,41 e 20,83 segundos. Na gravação do RPCS3 a mesma ordem aparece aos 41,10, 41,49, 41,90, 42,24 e 42,69 segundos. A última amostra tem 1,08 segundo. A diferença entre os intervalos impede declarar igualdade quadro a quadro.
-
-## Testes e limites
-
-✔️ PSL1GHT, compilador PPU, zlib, stb, dr_mp3, Python, FFmpeg e RPCS3 0.0.44-20769 com firmware 4.93 e OpenGL. As duas gravações são H.264 1280×720 a 30 fps com áudio AAC. O texto de FPS usa amostras do título da janela do RPCS3 aproximadamente uma vez por segundo.
-
-| Vídeo do patch | Faixa de combate medida | Média | Mínimo e máximo |
-|---|---|---:|---:|
-| [Naruto Kid](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Combate.mp4) | 29 a 59 s, 30 amostras | 59,63 | 55,48 e 60,44 |
-| [Iwabe importado](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Iwabe.mp4) | 32 a 53 s, 21 amostras | 59,22 | 54,29 e 60,54 |
-
-✔️ Na segunda gravação, Iwabe ocupa o slot 137, após os dois extras. A leitura direta identificou 136 estados, 85 comandos e 56 transições, das quais 24 tinham destino associado. A pasta declara 1.act ausente. Foi usada a paleta interna SFF. A gravação demonstra seleção, combate, lista e saída. Não certifica os 85 comandos.
-
-✔️ Em Linux, testes em C com UBSan e testes Python cobriram troca de páginas, rejeição de SFF inválido, controle de pastas, carga e soltura, meia-lua, duplo toque, duas direções de ataque, remapeamento, ativação com 500 de energia e rejeição com 499, guarda, pausas e efeitos. O leitor abriu 136 de 137 DEF locais e associou 385 técnicas adicionais em 93 arquivos além dos atalhos tradicionais. A variante Naruto_Rikudou_unotag aponta para dependências ausentes. O DEF regular abriu.
-
-✔️ A simulação dos 134 perfis percorreu 647 rotas diretas e 81.487 quadros. Houve contato em 493 rotas a distância fixa de 240 unidades. Foram observados 640 pares de botões com contato em 120 perfis. De 1.302 tentativas de abertura seguida de especial, 1.163 acertaram o alvo passivo nos dois sentidos e 805 mantiveram a reação contra defesa em 105 perfis. Veja [BOTOES.md](BOTOES.md), [CONEXOES.md](CONEXOES.md) e [ESPECIAIS.md](ESPECIAIS.md). Esses valores dependem do alvo e da distância.
-
-✔️ No teste espelhado do Naruto Kid a 220 unidades, o Rasengan marcou 15 acertos e 136 de dano, Gamabunta um acerto e 260 de dano, e o Barrage cinco acertos e 300 de dano. Os três mantiveram áudio após a animação. A base carrega 19.605 eventos sonoros nos 139 perfis e formas. Eventos não equivalem a arquivos sonoros distintos.
-
-🟡 O Barrage contra Sasuke Kid ainda registra quatro acertos entre 110 e 130 unidades em vez de cinco, embora gere 300 de dano. Entre 140 e 280 unidades o teste marcou cinco nas duas orientações. O menu pode repetir comandos com condições alternativas e encurtar gatilhos extensos. O símbolo s fica em R3. O botão Start físico pausa.
-
-🟡 O banco preparado contém 651 especiais da base e 22 de cinco formas. Restam 493 candidatos, incluindo 45 ramificações normais. O diagnóstico registrou 415 sem combinação reconhecida de HitDef e Clsn1, 46 sem quadro ou sprite, 25 sem animação acessível e sete sem estado. São hipóteses de importação. Algumas representam efeitos, não golpes. O patch não preencheu essas lacunas com ataques genéricos.
-
-❌ A VM ainda não executa integralmente todos os controladores, redirecionamentos, IA, estados personalizados, transformações, helpers, projéteis e cenas. O contador NumHelper usa os auxiliares ativos rastreados pelo port e seus IDs de parte. Há casos em que o ID do helper e seu estado divergem. O diagnóstico de expressões é parcial. Faltam validação em PS3 físico com DualShock 3 real e comparação quadro a quadro com o PC para todo o elenco.
+As gravações fornecidas mostram ataques e encontros, sem expor todas as condições CNS. O vídeo longo do Drive foi amostrado. As duas gravações curtas foram usadas para observar o Naruto Kid. Para o Barrage, a correlação do áudio do primeiro vídeo com Naruto.snd encontrou S0,27 a S0,31 aos 19,34, 19,62, 20,04, 20,41 e 20,83 segundos. Na gravação 0.39.3 do RPCS3 os picos de correlação ficaram em 39,214, 39,550, 39,982, 40,312 e 40,766 s. A ordem coincide. Os intervalos diferem. Para repetir com SciPy instalado, use python3 ps3/check_clip.py Combate393.mp4 Naruto.snd 37 44.
