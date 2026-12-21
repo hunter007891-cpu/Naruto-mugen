@@ -1,4 +1,4 @@
-# Sequências de dois botões da 0.39.3
+# Sequências de dois botões da 0.39.4
 
 Cada célula lista o segundo botão que acertou depois do primeiro. Entre parênteses aparece a primeira distância testada que funcionou em cada sentido, direita e esquerda. O alvo ficou parado. Uma célula vazia indica ausência de confirmação no teste. As sequências têm duas entradas separadas.
 
@@ -59,7 +59,7 @@ Cada célula lista o segundo botão que acertou depois do primeiro. Entre parên
 | Hiruzen | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | Minato | X (100/100) | X (100/100), □ (100/100), △ (100/100) |  |
 | G6_Minato_Jonin | X (100/100) |  |  |
-| G6_Minato_KCM | X (100/100), □ (100/100), △ (100/100) |  | △ (100/100) |
+| G6_Minato_KCM | X (100/100), □ (100/100), △ (100/100) |  | X (100/100), △ (100/100) |
 | Obito_Kid | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) | X (100/100), □ (100/100), △ (100/100) |
 | C-Rin | X (100/100), □ (100/100) | X (100/100), □ (100/100) |  |
 | G6_Onoki | X (100/100), □ (100/100) | □ (100/100), △ (100/100) | X (100/100), □ (100/100) |
