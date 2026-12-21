@@ -1,4 +1,4 @@
-# Conexões e teste de defesa da 0.39.4
+# Conexões e teste de defesa da 0.39.5
 
 Cada linha representa uma abertura e uma técnica. Faça o comando logo no impacto, invertendo as direções se o adversário estiver à esquerda. Distâncias em unidades do port, primeiro com o adversário à direita, depois à esquerda. Cada valor é a primeira distância que funcionou entre 100 e 380, em passos de 40. O teste usou chakra cheio e um alvo de índice 100.
 
@@ -393,6 +393,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Tenten | X | ↓↘→ X | sogu ranka koshin | 1000 | 1000 | Contínuo | 100 / 100 |
 | Tenten | □ | ↓↘→ X | sogu ranka koshin | 1000 | 1000 | Contínuo | 100 / 100 |
 | Tenten | △ | ↓↘→ X | sogu ranka koshin | 1000 | 1000 | Contínuo | 100 / 100 |
+| Tenten | X | ↓↙← □ | chain trap | 1300 | 1000 | Contato | 100 / 100 |
+| Tenten | □ | ↓↙← □ | chain trap | 1300 | 1000 | Contato | 100 / 100 |
+| Tenten | △ | ↓↙← □ | chain trap | 1300 | 1000 | Contato | 100 / 100 |
 | Tenten | X | ↓↙← △ | bakuryugeki | 1500 | 1500 | Contínuo | 100 / 100 |
 | Tenten | □ | ↓↙← △ | bakuryugeki | 1500 | 1500 | Contínuo | 100 / 100 |
 | Tenten | △ | ↓↙← △ | bakuryugeki | 1500 | 1500 | Contínuo | 100 / 100 |
@@ -496,8 +499,12 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Orochimaru | □ | ↓↙← X | rashoumon | 1100 | 1000 | Contínuo | 100 / 100 |
 | G6_Orochimaru | X | ↓↘→ □ | poison snake | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Orochimaru | □ | ↓↘→ □ | poison snake | 1200 | 500 | Contínuo | 100 / 100 |
+| G6_Orochimaru | X | ↓↙← □ | snake trhow | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Orochimaru | □ | ↓↙← □ | snake trhow | 1300 | 1000 | Contato | 100 / 100 |
 | G6_Orochimaru | X | ↓↘→ X | kuchiyose snake | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Orochimaru | □ | ↓↘→ X | kuchiyose snake | 1400 | 1000 | Contínuo | 100 / 100 |
+| G6_Orochimaru | X | ↓↙← △ | fuinjutsu gojuufuin | 1500 | 1000 | Contínuo | 140 / 140 |
+| G6_Orochimaru | □ | ↓↙← △ | fuinjutsu gojuufuin | 1500 | 1000 | Contínuo | 140 / 140 |
 | G6_Orochimaru | X | ↓↘→ □+X | ten thousand snakes | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Orochimaru | □ | ↓↘→ □+X | ten thousand snakes | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Orochimaru | X | ↓↘→ X+△ | jutsu serpiente de ocho cabezas | 6000 | 3000 | Contato | 100 / 100 |
@@ -732,6 +739,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Suigetsu | X | ↓↙← □ | kubikiri houchou shuriken | 1300 | 1000 | Contínuo | 100 / 100 |
 | G6_Suigetsu | □ | ↓↙← □ | kubikiri houchou shuriken | 1300 | 1000 | Contínuo | 100 / 100 |
 | G6_Suigetsu | △ | ↓↙← □ | kubikiri houchou shuriken | 1300 | 1000 | Contínuo | 100 / 100 |
+| G6_Suigetsu | X | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
+| G6_Suigetsu | □ | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
+| G6_Suigetsu | △ | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
 | G6_Suigetsu | X | ↓↘→ □+X | suiton goshokuzame | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Suigetsu | □ | ↓↘→ □+X | suiton goshokuzame | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Suigetsu | △ | ↓↘→ □+X | suiton goshokuzame | 3000 | 2000 | Contato | 100 / 100 |
@@ -757,6 +767,7 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Itachi | □ | ↓↘→ X+△ | totsuka no tsurugi | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Itachi | △ | ↓↘→ X+△ | totsuka no tsurugi | 3200 | 3000 | Contínuo | 180 / 180 |
 | G6_Kisame | X | ↓↘→ X | suiton suiryudan no jutsu | 1000 | 1000 | Contínuo | 100 / 100 |
+| G6_Kisame | X | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
 | G6_Kisame | X | ↓↘→ □ | executor drop | 1500 | 1500 | Contínuo | 100 / 100 |
 | G6_Kisame | X | ↓↘→ □+X | suiton goshokuzame | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Kisame | X | ↓↘→ X+△ | aqua monster | 3200 | 3000 | Contato | 100 / 100 |
@@ -777,6 +788,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Hiruko | □ | ↓↘→ △ | mogura tatakai no jutsu 1 | 1100 | 1000 | Contínuo | 100 / 100 |
 | G6_Hiruko | X | ↓↘→ □ | kibaku dama | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Hiruko | □ | ↓↘→ □ | kibaku dama | 1200 | 1000 | Contínuo | 100 / 100 |
+| G6_Hiruko | X | ↓↙← □ | seishin mode | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Hiruko | □ | ↓↙← □ | seishin mode | 1300 | 1000 | Contato | 100 / 100 |
 | G6_Hiruko | X | ↓↙← X | tenchi bakusou | 1400 | 1000 | Contato | 100 / 100 |
 | G6_Hiruko | □ | ↓↙← X | tenchi bakusou | 1400 | 1000 | Contato | 100 / 100 |
 | G6_Hiruko | X | ↓↘→ □+X | rendan kibaku dama | 3000 | 2000 | Contínuo | 100 / 100 |
@@ -879,6 +892,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Zabuza | □ | ↓↘→ □ | aqua pistol | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Zabuza | X | ↓↙← □ | kubikiri houchou shuriken | 1300 | 1000 | Contínuo | 100 / 100 |
 | G6_Zabuza | □ | ↓↙← □ | kubikiri houchou shuriken | 1300 | 1000 | Contínuo | 100 / 100 |
+| G6_Zabuza | X | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
+| G6_Zabuza | □ | ↓↘→ △ | suirou no jutsu | 1400 | 1000 | Contato | 100 / 100 |
 | G6_Zabuza | X | ↓↘→ X+△ | aqua monster | 3200 | 3000 | Contato | 100 / 100 |
 | G6_Zabuza | □ | ↓↘→ X+△ | aqua monster | 3200 | 3000 | Contato | 100 / 100 |
 | G6_Haku | X | ↓↙← □ | kawarami no jutsu | 1300 | 1000 | Contato | 100 / 100 |
@@ -1209,6 +1224,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Mitsuki | □ | ↓↘→ X | kuchiyose snake | 1000 | 1000 | Contínuo | 100 / 100 |
 | G6_Mitsuki | X | ↓↙← X | rashoumon | 1100 | 1000 | Contínuo | 100 / 100 |
 | G6_Mitsuki | □ | ↓↙← X | rashoumon | 1100 | 1000 | Contínuo | 100 / 100 |
+| G6_Mitsuki | X | ↓↙← □ | sennen goroshi | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Mitsuki | □ | ↓↙← □ | sennen goroshi | 1300 | 1000 | Contato | 100 / 100 |
 | G6_Mitsuki | X | ↓↘→ △ | kakashi no taijutsu | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Mitsuki | □ | ↓↘→ △ | kakashi no taijutsu | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Mitsuki | X | ↓↘→ □+X | fuuton toppa | 3000 | 2000 | Contínuo | 100 / 100 |

@@ -1,4 +1,4 @@
-# Especiais 0.39.4
+# Especiais 0.39.5
 
 Atalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.
 
@@ -25,7 +25,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 17200|fuuton balls|↓↘→ □|500 |
 | 17400|kyubi catch|↓↘→ △|1000 |
 | 17300|volteretas|—|pendente |
-| 17100|kyubi counter|—|pendente |
+| 17100|kyubi counter|↓↙← □|1000 |
 | 17500|kyubi assault|↓↙← △|1000 |
 | 18000|red chakra ball|↓↘→ □+X ou ↓ X|2000 |
 | 18100|vermilio odama rasengan|↓↘→ □+△ ou ↓ □|2500 |
@@ -171,7 +171,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 17000|black chidori|↓↘→ X|1000 |
 | 17400|sasuke no taijutsu cs2|↓↘→ △|1000 |
-| 17300|cs2 counter|—|pendente |
+| 17300|cs2 counter|↓↙← □|1000 |
 | 1500|genjutsu sharingan|↓↙← △|500 |
 | 3000|katon|↓↘→ □+X ou ↓ X|2000 |
 | 18100|black chidori true|—|pendente |
@@ -341,7 +341,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1300|doton tsuiga no jutsu|—|pendente |
 | 1100|bushin attack|↓↙← △|1000 |
 | 3000|raiju hashiri no jutsu|↓↘→ □+X ou ↓ X|2000 |
-| 3100|raikiri so raising|—|pendente |
+| 3100|raikiri so raising|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|shidori pride|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Kakashi_Sharingan
@@ -435,7 +435,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1400|1400|↓↘→ △|500 |
 | 1100|1100|↓↙← X|1000 |
 | 1300|1300|↓↙← □|500 |
-| 3100|3100|—|pendente |
+| 3100|3100|↓↙← △|500 |
 | 3000|3000|—|pendente |
 | 1500|1500|↓↘→ □+△ ou ↓ □|1500 |
 | 3200|3200|—|pendente |
@@ -462,7 +462,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|sugo shuen senjin|—|pendente |
 | 1400|kunai granade|↓↘→ △|1500 |
 | 1100|kuchiyose aian wooru hogo|—|pendente |
-| 1300|chain trap|—|pendente |
+| 1300|chain trap|↓↙← □|1000 |
 | 1500|bakuryugeki|↓↙← △|1500 |
 | 3000|soshoryu no maki|—|pendente |
 | 3100|sogu tensasai|—|pendente |
@@ -611,8 +611,8 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 3293|hashirama retirada|—|pendente |
 | 1100|rashoumon|↓↙← X|1000 |
 | 3295|tobirama retirada|—|pendente |
-| 1300|snake trhow|—|pendente |
-| 1500|fuinjutsu gojuufuin|—|pendente |
+| 1300|snake trhow|↓↙← □|1000 |
+| 1500|fuinjutsu gojuufuin|↓↙← △|1000 |
 | 3000|ten thousand snakes|↓↘→ □+X ou ↓ X|2000 |
 | 3100|fushi tensei|↓↘→ □+△ ou ↓ □|2500 |
 | 6000|jutsu serpiente de ocho cabezas|↓↘→ X+△ ou ↓ △|3000 |
@@ -901,7 +901,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|needle throw|↓↘→ □|500 |
 | 1400|slap explosion|↓↘→ △|1000 |
 | 1100|perfume spray|—|pendente |
-| 1300|kawarami no jutsu|—|pendente |
+| 1300|kawarami no jutsu|↓↙← □|1000 |
 | 1500|kagura mode|—|pendente |
 | 3200|dead soul|—|pendente |
 | 3100|shousen no jutsu|↓↘→ □+△ ou ↓ □|2500 |
@@ -913,7 +913,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 1000|suiton suiryudan no jutsu|↓↘→ X|1000 |
 | 1200|aqua pistol|↓↘→ □|1000 |
-| 1400|suirou no jutsu|—|pendente |
+| 1400|suirou no jutsu|↓↘→ △|1000 |
 | 1100|grand aqua slash|↓↙← X|1000 |
 | 1300|kubikiri houchou shuriken|↓↙← □|1000 |
 | 1500|executor drop|—|pendente |
@@ -940,7 +940,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 1000|suiton suiryudan no jutsu|↓↘→ X|1000 |
 | 1500|executor drop|↓↘→ □|1500 |
-| 1400|suirou no jutsu|—|pendente |
+| 1400|suirou no jutsu|↓↘→ △|1000 |
 | 1100|grand aqua slash|—|pendente |
 | 1200|kubikiri houchou shuriken|—|pendente |
 | 1300|aqua pistol|↓↙← △|1500 |
@@ -970,7 +970,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|kibaku dama|↓↘→ □|1000 |
 | 1100|mogura tatakai no jutsu 1|↓↘→ △|1000 |
 | 1400|tenchi bakusou|↓↙← X|1000 |
-| 1300|seishin mode|—|pendente |
+| 1300|seishin mode|↓↙← □|1000 |
 | 3000|rendan kibaku dama|↓↘→ □+X ou ↓ X|2000 |
 | 3100|enkyori bakugeki|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|michinaru nouryoku|↓↘→ X+△ ou ↓ △|3000 |
@@ -1102,7 +1102,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 1000|suiton suiryudan no jutsu|↓↘→ X|1000 |
 | 1200|aqua pistol|↓↘→ □|500 |
-| 1400|suirou no jutsu|—|pendente |
+| 1400|suirou no jutsu|↓↘→ △|1000 |
 | 1100|grand aqua slash|—|pendente |
 | 1300|kubikiri houchou shuriken|↓↙← □|1000 |
 | 3000|suiton goshokuzame|—|pendente |
@@ -1215,7 +1215,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1500|mogura tatakai no jutsu 2|—|pendente |
 | 3100|rendan kibaku dama|↓↘→ □+X ou ↓ X|2000 |
 | 3000|enkyori bakugeki|↓↘→ □+△ ou ↓ □|2500 |
-| 3200|michinaru nouryoku|—|pendente |
+| 3200|michinaru nouryoku|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Tobi_War
 
@@ -1327,7 +1327,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1200|sword throw|↓↘→ □|500 |
 | 1400|samehada|↓↘→ △|1000 |
 | 1100|asalto bijuu|—|pendente |
-| 1300|counter rap|—|pendente |
+| 1300|counter rap|↓↙← □|1000 |
 | 1500|combo 9 swords|↓↙← △|1000 |
 | 3000|dai butsu giri|↓↘→ □+X ou ↓ X|2000 |
 | 3100|bijuu lariat|↓↘→ □+△ ou ↓ □|2500 |
@@ -1514,7 +1514,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|kuchiyose snake|↓↘→ X|1000 |
 | 1400|kakashi no taijutsu|↓↘→ △|1000 |
 | 1100|rashoumon|↓↙← X|1000 |
-| 1300|sennen goroshi|—|pendente |
+| 1300|sennen goroshi|↓↙← □|1000 |
 | 1500|hebi bushin no jutsu|—|pendente |
 | 3000|fuuton toppa|↓↘→ □+X ou ↓ X|2000 |
 | 3100|raiton hebi mikazuchi|↓↘→ □+△ ou ↓ □|2500 |

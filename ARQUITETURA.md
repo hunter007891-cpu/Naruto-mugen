@@ -1,3 +1,11 @@
+# 0.39.5 | Colisões e efeitos
+
+- O código de importação direta em raw_actor.h e raw_tech.h distingue reativações literais por TimeMod e por elementos AIR alternativos. O relógio começa na ação. Cada janela só aceita um contato. Não deslocamos o próximo disparo se o primeiro acerto ocorreu tarde. As referências repetidas aos pixels SFF usam a mesma cópia no lutador carregado.
+- No compilador de bancos, branch_tracks.py separa HitOverride, que responde ao contato com Clsn2, de ReversalDef, que intercepta Clsn1. O motor aplica as restrições reconhecidas de tempo, distância e tipo. Para Kurenai e Killer Bee, o ajuste de P2BodyDist usa as larguras dos dois lutadores e os limites do cenário.
+- Depois de uma captura bem-sucedida, o motor lê os eventos temporizados de TargetBind, LifeAdd e liberação do alvo. Um erro de alcance não arma a sequência. O dano não letal respeita o mínimo de um ponto. As operações ficam em partes limitadas da técnica, sem alocação por quadro.
+- Em tech_runtime.h, o projétil móvel com continuação no impacto ganha posição, lado, idade e histórico de acertos próprios ao nascer. O sinal released evita renderizar ou aplicar a mesma colisão duas vezes. Os outros projéteis elegíveis se separam na recuperação da ação. test_flight.c e test_import.c exercitam esses caminhos.
+- O patch cumulativo usa tech395.tsv, gains395.tsv e manifest395.tsv para auditoria. Os nomes binários permanecem compatíveis com a base. O catálogo da seleção e o leitor de pastas funcionam sem os TSV no console.
+
 # 0.39.4 | Carregamento, luta e testes
 
 ## Sequências condicionais
