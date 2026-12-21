@@ -1,8 +1,48 @@
 # PS3 | 0.39
 
-Use Fonte-0.39.7.zip e Recursos-0.39.zip juntos para recompilar com --reuse. O banco tech.bin da 0.37 é incompatível com esta versão.
+Para a **0.39.8**, extraia Fonte-0.39.8.zip na raiz do repositório e use as instruções abaixo. As demais seções registram também as versões anteriores. O banco tech.bin da 0.37 é incompatível com esta versão.
 
-## Compilação
+## Compilação PSL1GHT da atualização 0.39.8
+
+Em Debian 13, com o projeto em /workspace/Naruto-mugen, execute na raiz do fonte. Guarde os três pacotes de recursos da página de downloads nesse diretório. Use pastas de saída novas para evitar arquivos estranhos na atualização. Os scripts em tools configuram o ambiente. O PKG do jogo base publicado continua sendo necessário para instalar no console.
+
+    bash tools/setup.sh
+    mkdir -p /workspace/scratch/v39
+    unzip -o Recursos-0.39.zip -d /workspace/scratch/v39
+    unzip -o Recursos-Patch-0.39.7.zip -d /workspace/scratch/changes397
+    unzip -o Recursos-Patch-0.39.8.zip -d /workspace/scratch/changes398
+    ELF_ONLY=1 bash ps3/build.sh --reuse
+    bash ps3/check.sh
+    bash ps3/patch.sh
+
+O resultado fica em /workspace/scratch/Patch-0.39.8.pkg. A verificação do manifesto exige 14 arquivos e o XMB deve mostrar 01.08. Após instalar sobre NMBC00039 no RPCS3 e fechar o emulador, confira a instalação e as tabelas com os arquivos do ZIP de fonte.
+
+    S=/workspace/scratch
+    USRDIR="$S/.config/rpcs3/dev_hdd0/game/NMBC00039/USRDIR"
+    python3 ps3/check_install.py "$S/Patch-0.39.8.pkg" "$(cat "$S/patchpath39")/build/pkg" "$USRDIR/.."
+    python3 -B ps3/bank_ids.py "$USRDIR" "$USRDIR/retreat.bin" tech397.tsv /tmp/profile398.tsv < slots >/tmp/bank398.h
+    cmp /tmp/bank398.h ps3/bank_ids.h
+    bash ps3/check_identity.sh "$USRDIR"
+    bash ps3/check_retreat.sh "$USRDIR" >/tmp/back398.tsv
+    cmp /tmp/back398.tsv back398.tsv
+    bash ps3/check_motion.sh "$USRDIR" projectiles >/tmp/projectiles398.tsv
+    cmp /tmp/projectiles398.tsv projectiles398.tsv
+    gcc -DROOT='"./"' -std=c11 -O1 -Wall -Werror -fsanitize=undefined ps3/test_extra.c ps3/menu.c -lz -lm -o /tmp/extra398
+    (cd "$S/changes398" && /tmp/extra398 >/tmp/pano398)
+
+Para conferir a conversão de recuo sem tocar nos personagens nem nos bancos instalados, defina ROOT com a pasta extraída do PC que contém data/selectHD.def e chars. Use a mesma versão do Python, Pillow e zlib da geração para comparar bytes comprimidos.
+
+    audit=$(mktemp -d)
+    python3 -B ps3/retreat.py "$ROOT" "$USRDIR" "$audit" <slots >"$audit/retreat.tsv"
+    cmp "$audit/retreat.tsv" retreat398.tsv
+    cmp "$audit/retreat.bin" "$USRDIR/retreat.bin"
+
+Para gravar, siga a seção de captura com o argumento recuo ou ponte em ambos os roteiros. Exemplo com a tela virtual :0 e o catálogo padrão.
+
+    bash ps3/capture.sh :0 1280x720 recuo
+    bash ps3/video.sh recuo
+
+## Compilação da base histórica 0.39 com o commit f2ed9a0
 
 No Debian 13 x86-64, use o diretório /workspace/Naruto-mugen. São necessários GCC, zlib1g-dev, Make, Git, FFmpeg, Python 3.11 ou 3.12, Pillow, NumPy e fonte DejaVu Sans Mono Bold. Execute na raiz da cópia de trabalho.
 
@@ -110,19 +150,7 @@ Para repetir a gravação complementar com as direções iniciais preservadas, u
     bash ps3/capture.sh :0 1280x720 indrakid
     bash ps3/video.sh indrakid
 
-## Patch cumulativo 0.39.7 para a base NMBC00039
-
-Para gerar o instalador com a árvore e os recursos 0.39 já extraídos, use o código atualizado. Para reproduzir exatamente o fonte da base anterior ao patch, use o commit f2ed9a0.
-
-    ELF_ONLY=1 bash ps3/build.sh --reuse
-    unzip -o Recursos-Patch-0.39.7.zip -d /workspace/scratch/changes397
-    bash ps3/check.sh
-    bash ps3/patch.sh
-
-A saída é /workspace/scratch/Patch-0.39.7.pkg. O diretório de trabalho é criado do zero por mktemp. O script exige o mesmo identificador, verifica os sete arquivos inclusos e atualiza APP_VER para 01.07. No emulador, instale primeiro o PKG base 0.39, depois o patch. Com o emulador fechado, verifique o conteúdo do pacote de atualização.
-
-    cd /workspace/scratch
-    python3 ../Naruto-mugen/ps3/check_install.py Patch-0.39.7.pkg "$(cat patchpath39)/build/pkg" .config/rpcs3/dev_hdd0/game/NMBC00039
+## Auditorias adicionais
 
 Para repetir a auditoria das definições de comandos, passe o ZIP do GameDreamFactory e/ou a pasta chars do jogo. A saída conta comandos lidos, comandos vinculados, comandos com mais de uma regra, arestas do grafo, condições avaliáveis no estado inicial e itens ignorados pelo analisador. Estes últimos incluem transições sem destino constante. A coluna de condições não comprova que um golpe acontece em partida.
 

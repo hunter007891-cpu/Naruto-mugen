@@ -6,9 +6,9 @@ export DISPLAY=${1:?Specify virtual display}
 export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
-tag=397
-if [[ ${3:-} == iwabe ]]; then tag=iwabe397; fi
-if [[ ${3:-} == itachi || ${3:-} == chidori || ${3:-} == minato || ${3:-} == indra || ${3:-} == tenten || ${3:-} == zabuza || ${3:-} == indrakid ]]; then tag=${3}397; fi
+tag=398
+if [[ ${3:-} == iwabe ]]; then tag=iwabe398; fi
+if [[ ${3:-} == ponte || ${3:-} == recuo || ${3:-} == itachi || ${3:-} == chidori || ${3:-} == minato || ${3:-} == indra || ${3:-} == tenten || ${3:-} == zabuza || ${3:-} == indrakid ]]; then tag=${3}398; fi
 until win=$(xdotool search --onlyvisible --name 'NMBC00039' 2>/dev/null | head -1) && [[ -n "$win" ]]; do sleep .06; done
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size "${2:-1280x720}" -i "$DISPLAY" \
@@ -36,19 +36,24 @@ sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
 keys Down Right; pause; keys x; sleep 2
 case $tag in
-    iwabe397) keys e Right Right; sleep 2 ;;
-    itachi397) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
-    chidori397) keys Down Right Right Right; pause ;;
-    tenten397) keys Down Down Down Left Left; pause ;;
-    zabuza397) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
-    minato397) keys Down Down Down Down Down Down Right; pause ;;
-    indra397|indrakid397) keys Down Down Right; pause ;;
+    recuo398) pause ;;
+    iwabe398) keys e Right Right; sleep 2 ;;
+    itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
+    ponte398|chidori398) keys Down Right Right Right; pause ;;
+    tenten398) keys Down Down Down Left Left; pause ;;
+    zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    minato398) keys Down Down Down Down Down Down Right; pause ;;
+    indra398|indrakid398) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == iwabe397 ]]; then keys Up Left Left; pause; fi
-if [[ $tag == indra397 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
-keys x; pause; keys x
+if [[ $tag == iwabe398 ]]; then keys Up Left Left; pause; fi
+if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
+keys x; pause
+# Catalog of the clean update, default training stage 3, bonus maps 29/30.
+if [[ $tag == recuo398 ]]; then keys Left Left Left Left Left; pause; fi
+if [[ $tag == ponte398 ]]; then keys Left Left Left Left; pause; fi
+keys x
 sleep 8
 motion() {
     echo "$(( $(date +%s%3N) - start )) Down Down+Right Right $*" >> steps${tag}.txt
@@ -67,7 +72,23 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == iwabe397 ]]; then
+if [[ $tag == recuo398 ]]; then
+    hold Right .32; sleep .35
+    hold Left .042; sleep .052; hold Left .055; sleep 1.25
+    hold Right .48; sleep .32; motion x; sleep 4
+    hold Right .32; sleep .35; keys Up
+    hold Left .042; sleep .05; hold Left .055; sleep 1.15
+    hold Right .57; sleep .45
+    xdotool keydown Down; sleep .09; keys z; xdotool keyup Down
+    sleep 5.2; hold Right .45; sleep .32; reverse x; sleep 3
+elif [[ $tag == ponte398 ]]; then
+    hold Right .38; sleep .4; hold Left .042; sleep .042; hold Left .05
+    sleep 1.4
+    for repeat in 1 2; do
+        xdotool keydown Down; sleep .09; keys z; xdotool keyup Down; sleep 6
+    done
+    hold Right .35; sleep .3; keys z z z; sleep 2
+elif [[ $tag == iwabe398 ]]; then
     # Iwabe.cmd, states 1500, 3000, 3100 and 1400.
     hold Right .48
     for attack in x z v; do
@@ -76,29 +97,29 @@ if [[ $tag == iwabe397 ]]; then
     done
     reverse z; sleep 3
     hold Right .7; keys x x x; sleep 1.5;keys z z z; sleep 2
-elif [[ $tag == minato397 ]]; then
+elif [[ $tag == minato398 ]]; then
     motion z; sleep 6
     reverse x; sleep 4
     motion x; sleep 5
     reverse z; sleep 6
-elif [[ $tag == indrakid397 ]]; then
+elif [[ $tag == indrakid398 ]]; then
     motion x; sleep 5; hold Right .3; sleep .35
     press_time=1.4 motion x; sleep 6
     hold Right .45; sleep .35; motion z; sleep 5
-elif [[ $tag == itachi397 || $tag == chidori397 ]]; then
+elif [[ $tag == itachi398 || $tag == chidori398 ]]; then
     for walk in .6 .3; do
-        if [[ $tag == itachi397 ]]; then hold Right "$walk"; sleep .35; fi
+        if [[ $tag == itachi398 ]]; then hold Right "$walk"; sleep .35; fi
         xdotool keydown Down; sleep .09; keys z; xdotool keyup Down; sleep 8.5
     done
-elif [[ $tag == tenten397 ]]; then
+elif [[ $tag == tenten398 ]]; then
     reverse z; sleep 4
     hold Right .4; sleep .3; reverse z; sleep 4
     motion x; sleep 4; motion z; sleep 4
-elif [[ $tag == zabuza397 ]]; then
+elif [[ $tag == zabuza398 ]]; then
     hold Right .47; sleep .3; motion v; sleep 6
     hold Right .6; sleep .3; motion v; sleep 6
     reverse x; sleep 4
-elif [[ $tag == indra397 ]]; then
+elif [[ $tag == indra398 ]]; then
     motion z; sleep 4.8
     reverse x; sleep 4
     hold Left .65; sleep .6

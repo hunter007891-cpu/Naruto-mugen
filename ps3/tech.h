@@ -24,7 +24,7 @@ typedef struct {
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
     int origin[TECH_PARTS][2],drag[TECH_PARTS];
-    int ready[TECH_PARTS];
+    int ready[TECH_PARTS],spawn[TECH_PARTS][2];
     unsigned char released[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
@@ -134,13 +134,25 @@ static inline int tech_y(const Book *b,const Part *a,int j,int age) {
     return y+(int)(dy/1000);
 }
 
+// Detached helpers still follow VelSet changes on their original clock.
+static inline int travel(const Part *a,int age,int speed,int axis) {
+    int64_t distance=(int64_t)speed*age;
+    for(int k=0;k<4;k++) {
+        const int *e=a->velocity[k];
+        if(e[2]!=axis || e[0]<0 || e[0]>=age) continue;
+        int next=(!axis && (a->kind&8))?-e[1]:e[1];
+        distance+=(int64_t)(age-e[0])*(next-speed);
+        speed=next;
+    }
+    return (int)(distance/1000);
+}
 static inline int free_x(const struct FreeShot *f,const Part *a) {
     if(a->kind>=TEMPLATE) return f->x;
-    return f->x+f->dir*(f->age*a->vx/1000);
+    return f->x+f->dir*travel(a,f->age,f->vx,0);
 }
 static inline int free_y(const struct FreeShot *f,const Part *a) {
     if(a->kind>=TEMPLATE) return f->y;
-    return f->y+f->age*f->vy/1000;
+    return f->y+travel(a,f->age,f->vy,2);
 }
 
 // The source holds the invisible action 9999 until ChangeAnim elem=2.

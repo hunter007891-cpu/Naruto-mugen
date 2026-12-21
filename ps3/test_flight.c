@@ -9,6 +9,8 @@ int main(void) {
     m->duration=20;m->count=2;m->key=1;m->cost=1;
     m->part[0].duration=4;
     m->part[1]=(Part){.kind=1,.start=2,.duration=18,.vx=4000,.attack=1};
+    // The bank uses -1 for unused VelSet slots.
+    for(int k=0;k<4;k++)m->part[1].velocity[k][0]=-1;
     for(int d=-1;d<=1;d+=2) {
         p->power=1;p->x=600;
         action(p,IDLE);
@@ -39,6 +41,22 @@ int main(void) {
         assert(free_x(b->freeShot,m->part+1)==500+d*8);
         b->freeShot[0].count=1;advance_shots(b);
         assert(!b->freeShot[0].move);
+    }
+    m->part[1].attack=1;
+    m->part[1].velocity[0][0]=1;m->part[1].velocity[0][1]=9000;
+    m->part[1].velocity[1][0]=1;m->part[1].velocity[1][1]=-3000;m->part[1].velocity[1][2]=2;
+    for(int d=-1;d<=1;d+=2) {
+        action(p,IDLE);p->power=1;p->x=500;
+        m->part[1].kind=1;p->y=0;
+        assert(start_tech(p,1,d)==1);
+        advance_tech(p);advance_tech(p);
+        assert(b->ready[1]==2 && b->spawn[1][0]==500);
+        p->x+=30*d;p->y=-60;
+        advance_tech(p);advance_tech(p);
+        struct FreeShot *s=b->freeShot;
+        assert(s->move && free_x(s,m->part+1)==500+d*13);
+        assert(free_y(s,m->part+1)==-3);
+        s->move=0;p->y=0;
     }
     puts("Shot origin, facing, owner interruption, expiry and non-spawn OK");
 }

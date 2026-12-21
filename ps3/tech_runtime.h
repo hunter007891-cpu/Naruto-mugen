@@ -11,7 +11,7 @@ static int read_words(const U8 **stream,const U8 *end,void *out,int n) {
 }
 // Sparse patch records are read only for the selected profile. Reuse
 // the base decompression workspace and fall back on an absent record.
-static int overlay(const char *path,int id,uLongf *len) {
+static int overlay(const char *path,int id,uLongf *len,unsigned fingerprint) {
     if((unsigned)id>=139) return 0;
     FILE *f=fopen(path,"rb");
     if(!f) return 0;
@@ -21,7 +21,7 @@ static int overlay(const char *path,int id,uLongf *len) {
         valid=at>=139*8 && size && size<=sizeof packed && get_at(f,at,packed,size);
         if(valid) {
             *len=sizeof plane;
-            valid=uncompress(plane,len,packed,size)==Z_OK;
+            valid=crc32(0,packed,size)==fingerprint && uncompress(plane,len,packed,size)==Z_OK;
         }
     }
     fclose(f);
@@ -61,7 +61,7 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
     Technique *m=tech_current(b);
     if(!m) {
         Frame *f=stance(p);
-        if(!f || !f->nh) f=p->frames+p->index;
+        if(!f || (!f->nh && !p->back.tick)) f=p->frames+p->index;
         temp->nh=(unsigned)f->nh<=16?f->nh:0;
         memcpy(temp->hurt,f->hurt,sizeof(Rect)*temp->nh);
         return temp;
@@ -147,11 +147,11 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if(overlay(ROOT "tech393.bin",id,&patch) && unpack_book(b,plane,plane+patch)) return 1;
+    if(overlay(ROOT "tech393.bin",id,&patch,expected[id].tech) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
     if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
-    return uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
+    return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
 }
 // Commands are stored relative to the opponent when the direction was sampled.
 // Forward and reverse motions work on either side. A chord must contain a new press.
@@ -265,8 +265,8 @@ static int release_shot(Actor *p,Book *b,const Part *a,int j,int age) {
     for(int slot=0;slot<LIVE_PARTS;slot++) {
         struct FreeShot *f=&b->freeShot[slot];
         if(f->move) continue;
-        f->x=p->x+p->dir*tech_x(b,a,j,0);
-        f->y=p->y+tech_y(b,a,j,0);
+        f->x=(b->ready[j]==2?b->spawn[j][0]:p->x)+p->dir*tech_x(b,a,j,0);
+        f->y=(b->ready[j]==2?b->spawn[j][1]:p->y)+tech_y(b,a,j,0);
         f->dir=p->dir;f->part=j;f->age=age;
         f->hit=b->hits[j];f->count=b->counts[j];
         f->vy=a->vy+b->jitter[j][2]*4000;
@@ -295,6 +295,9 @@ static void place_helpers(Actor *p) {
     Actor *q=game.p+(p==game.p);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
+        if(flying(a) && b->tick>=a->start && !b->ready[j]) {
+            b->ready[j]=2;b->spawn[j][0]=p->x;b->spawn[j][1]=p->y;
+        }
         // MoveContact can change a projectile's state after the owner
         // has recovered. Only the independent copy may collide or draw.
         if((a->attack&CONTACT_FOLLOW) && flying(a) && b->tick==a->start && !b->released[j])
@@ -485,6 +488,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             Rect box=world(p,local);
             int dx=p->dir*tech_x(b,s,j,age),dy=tech_y(b,s,j,age);
             if(free) {dx=free_x(free,s)-p->x;dy=free_y(free,s)-p->y;}
+            else if(b->ready[j]==2) {dx+=b->spawn[j][0]-p->x;dy+=b->spawn[j][1]-p->y;}
             else if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
             if(!s->kind && reverse_strike(p,q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy})) {
                 (*last)=window;return 0;

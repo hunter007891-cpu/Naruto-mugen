@@ -7,7 +7,12 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-#ifdef TEST_CAPTURE
+#if defined(TEST_PROJECTILE)
+    struct { int id, state, relative, button, hold; } trials[]={
+        {8,1200,1,RANDOM,0}, {56,3100,0,RANDOM,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo");
+#elif defined(TEST_CAPTURE)
     struct { int id, state, relative, button, hold; } trials[]={
         {7,1300,1,RANDOM,0}, {7,17300,0,OK,0},
         {12,18100,0,RANDOM,0}, {14,18100,0,RANDOM,0}, {16,3100,0,RANDOM,0},

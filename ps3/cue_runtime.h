@@ -29,19 +29,22 @@ static int read_cues(CueBank *c,const U8 *src,const U8 *end) {
     c->count=count;
     return 1;
 }
-static void load_cues(Book *b,int id) {
+static int load_cues(Book *b,int id) {
+    if((unsigned)id>=139) return 0;
     FILE *f=fopen(ROOT "cues.bin","rb");
     U8 rec[8];
-    if(!f) return;
+    if(!f) return 0;
     uLongf patch;
-    if(!(overlay(ROOT "cues393.bin",id,&patch) && read_cues(&b->cues,plane,plane+patch))
+    int ok=overlay(ROOT "cues393.bin",id,&patch,expected[id].cues) && read_cues(&b->cues,plane,plane+patch);
+    if(!ok
        && (unsigned)id<139 && get_at(f,id*8,rec,8)) {
         unsigned size=network32(rec+4);
         uLongf len=sizeof plane;
         if(size && size<=sizeof packed && get_at(f,network32(rec),packed,size) &&
-           uncompress(plane,&len,packed,size)==Z_OK) read_cues(&b->cues,plane,plane+len);
+           crc32(0,packed,size)==expected[id].cues && uncompress(plane,&len,packed,size)==Z_OK) ok=read_cues(&b->cues,plane,plane+len);
     }
     fclose(f);
+    if(!ok) return 0;
     // Associate only a real parent and child in the same technique.
     for(int j=0;j<b->cues.count;j++) {
         const Cue *e=b->cues.events+j;
@@ -60,6 +63,7 @@ static void load_cues(Book *b,int id) {
             m->period=e->length;m->from=e->x;m->threshold=e->y;
         }
     }
+    return 1;
 }
 static void play_voice(CueBank *c,const Cue *e) {
     int slot=c->voices;

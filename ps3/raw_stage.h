@@ -3,7 +3,7 @@
 // Load one loose arena into the same panorama and moving foreground as the PKG.
 typedef struct {int w,h,z,hi;} Local;
 typedef struct {
-    int g,i,anim,dx,dy,vx,vy,x,y,tileX,tileY,layer,alpha,add;
+    int g,i,anim,dx,dy,vx,vy,x,y,tileX,tileY,layer,alpha,add,subtract;
 } Background;
 static int raw_camera(const char *path,Local *coords) {
     FILE *f=fopen(path,"rb");
@@ -70,6 +70,22 @@ static int raw_bgframe(Local c,const Background *a,BgLayer *l,Foreground *fg,int
     }
     return 1;
 }
+// AIR field seven applies to this element only. It can override the BG
+// defaults even when the sprite itself is an opaque RGB rectangle.
+static Background frame_blend(Background a,const char *line) {
+    for(int i=0;i<6;i++) {
+        line=strchr(line,',');
+        if(!line) return a;
+        line++;
+    }
+    int source,dest;
+    if(!strcmp(line,"a")) {a.add=1;a.subtract=0;a.alpha=256;}
+    else if(!strcmp(line,"s")) {a.add=0;a.subtract=1;}
+    else if(sscanf(line,"as%3dd%3d",&source,&dest)==2 && dest==256) {
+        a.add=1;a.subtract=0;a.alpha=bound_position(source,0,256);
+    }
+    return a;
+}
 static int raw_background(const char *path,Local c,Background a,unsigned *dst,Foreground *fg,int *pos) {
     int start=*pos,g=a.g,i=a.i,keep=a.layer && fg->count<MAX_FRONT;
     BgLayer l={.dx=a.dx,.dy=a.dy,.vx=a.vx*1280/c.w/c.hi,.vy=a.vy*720/c.h/c.hi};
@@ -87,14 +103,17 @@ static int raw_background(const char *path,Local c,Background a,unsigned *dst,Fo
                 int u,v,x,y,t;
                 if(!strcmp(s,"loopstart")) l.loop=l.count;
                 if(sscanf(s,"%6d,%6d,%6d,%6d,%6d",&u,&v,&x,&y,&t)!=5) continue;
-                if(g<0) {g=u;i=v;}
+                Background frame=frame_blend(a,s);
+                if(g<0) {g=u;i=v;if(!keep) {a=frame;a.x+=x;a.y+=y;}}
                 if(keep && u==lastG && v==lastI && l.count && l.count<64 && t>0 && t<=32767 && !x && !y) {
                     l.frames[l.count]=l.frames[l.count-1];
+                    l.frames[l.count].alpha=frame.alpha;
+                    l.frames[l.count].add=frame.add;
                     l.frames[l.count++].time=t;l.length+=t;
                     continue;
                 }
                 lastG=u;lastI=v;
-                if(!keep || !raw_bgframe(c,&a,&l,fg,pos,u,v,x,y,t)) {keep=0;break;}
+                if(!keep || !raw_bgframe(c,&frame,&l,fg,pos,u,v,x,y,t)) {keep=0;break;}
             }
         }
         fclose(f);
@@ -122,6 +141,15 @@ static int raw_background(const char *path,Local c,Background a,unsigned *dst,Fo
             int alpha=(p&255)*a.alpha/256;
             if(!alpha) continue;
             unsigned *out=dst+y*1920+x;
+            if(a.subtract) {
+                unsigned rgb=0;
+                for(int k=0;k<=16;k+=8) {
+                    int value=(int)(*out>>k&255)-(int)(p>>(k+8)&255)*alpha/255;
+                    if(value>0) rgb|=(unsigned)value<<k;
+                }
+                *out=rgb;
+                continue;
+            }
             if(!a.add && alpha==255) {*out=p>>8;continue;}
             unsigned rgb=0;
             for(int k=0;k<=16;k+=8) {
@@ -159,7 +187,7 @@ int raw_scene(const char *path,uint32_t *dst,Foreground *fg) {
         if(!strcmp(k,"tile")) sscanf(v,"%2d,%2d",&a.tileX,&a.tileY);
         if(!strcmp(k,"layerno")) a.layer=raw_int(v,0,1,0);
         if(!strcmp(k,"alpha")) a.alpha=raw_int(v,0,256,256);
-        if(!strcmp(k,"trans")) a.add=!strncmp(v,"add",3);
+        if(!strcmp(k,"trans")) {a.add=!strncmp(v,"add",3);a.subtract=!strcmp(v,"sub");}
         if(!strcmp(k,"delta") && strchr(v,',')) {
             a.dx=fixed_num(v,1000,1000);a.dy=fixed_num(strchr(v,',')+1,1000,1000);
         }
@@ -168,5 +196,20 @@ int raw_scene(const char *path,uint32_t *dst,Foreground *fg) {
         }
     }
     if(found) n+=raw_background(path,c,a,dst,fg,&pos);
-    fclose(f);sff_close();return n;
+    fclose(f);sff_close();
+    // Only exclude empty exterior rows of the composite. Never key out
+    // black outlines, dark costumes or pixels inside the playable region.
+    int lo=0,hi=1080;
+    while(lo<hi) {
+        int x=0;while(x<1920 && !dst[lo*1920+x]) x++;
+        if(x<1920)break;
+        lo++;
+    }
+    while(hi>lo) {
+        int x=0;while(x<1920 && !dst[(hi-1)*1920+x]) x++;
+        if(x<1920)break;
+        hi--;
+    }
+    game.panoLo=lo;game.panoHi=hi;
+    return hi>lo?n:0;
 }

@@ -565,7 +565,7 @@ static int raw_animations(Actor *p,FILE *air) {
         static const int ids[POSES]={10,11,12,40,41,42,43,44,47,100,500,501,20,110,7015,0};
         PoseSet *bank=&p->poses;
         int used=0;
-        for(int j=0;j<POSES-1;j++) {
+        for(int j=0;j<REST;j++) {
             int first=j*32;
             Frame *out=bank->frames+first;
             int n=air_action(air,ids[j],p,out,32);

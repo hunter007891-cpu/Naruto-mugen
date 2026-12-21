@@ -1,7 +1,11 @@
 #pragma once
 #include "fight.h"
 #include <stdlib.h>
-static int camera_limit(int v,int lo,int hi) {return v<lo?lo:v>hi?hi:v;}
+static int camera_limit(int v,int lo,int hi) {
+    // Odd-width viewports or oversized fighters can cross both stops.
+    if(lo>hi) return lo+(hi-lo)/2;
+    return v<lo?lo:v>hi?hi:v;
+}
 static int ease(int v,int target,int speed) {
     int delta=target-v;
     return v+camera_limit((delta+(delta>0?4:-4))/5,-speed,speed);
@@ -47,6 +51,7 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     if(vertical<ceiling) ceiling=vertical;
     int z=reset?target:ease(*scale,target,22);
     z=camera_limit(z,fit,ceiling<fit?fit:ceiling);
+    if(z<1) z=1;
     int half=640000/z;
     int mid=(a->x+b->x)/2;
     int focus=640+camera_limit(mid-640,g->stage.minX,g->stage.maxX);
@@ -65,6 +70,15 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
     if(high<headroom) high=headroom;
     *floorY=camera_limit(y,720-(g->stage.top+height)*z/1000,high);
     if(giant) *floorY=camera_limit(y,148-top*z/1000,696-bottom*z/1000);
+    if(g->panoHi>g->panoLo) {
+        // A shallow strip of floor below the DEF anchor must not force
+        // extreme panorama magnification. Move the horizon within the HUD.
+        int depth=g->stage.top+g->panoHi*height/1080;
+        if(depth>0) {
+            int targetY=720-(int)((int64_t)depth*z/1000);
+            if(targetY>*floorY) *floorY=camera_limit(targetY,*floorY,694);
+        }
+    }
     *scale=z;
 }
 
@@ -80,6 +94,9 @@ static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
         case 2: hi=1044; break;
         case 13: hi=938; break;
         case 27: lo=56; break;
+    }
+    if(stage>=BASE_MAPS && g->panoHi>g->panoLo) {
+        lo=g->panoLo;hi=g->panoHi;
     }
     int h=g->stage.height;
     int above=-g->stage.top-(lo*h+1079)/1080;
@@ -97,6 +114,6 @@ static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
     return (Backdrop){z,camera_limit(x,start+half,start+g->stage.width-half),lo,hi};
 }
 static int backdrop_row(const Fight *g,Backdrop b,int groundY,int y) {
-    int v=(y-groundY)*1000000/b.zoom-g->stage.top*1000;
-    return (int)((int64_t)v*1080/(g->stage.height*1000));
+    int64_t v=(int64_t)(y-groundY)*1000000/b.zoom-(int64_t)g->stage.top*1000;
+    return camera_limit((int)(v*1080/((int64_t)g->stage.height*1000)),b.lo,b.hi-1);
 }

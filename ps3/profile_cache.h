@@ -1,4 +1,5 @@
 #pragma once
+#include "bank_ids.h"
 // CRC is a cache key, not a security boundary. Never trust filenames or DEF
 // names to identify a fighter. Recheck the content on every fight load.
 static int source_crc(const char *path,uLong *sum,int header) {
@@ -23,7 +24,7 @@ static int cached_profile(const char *path) {
     if(!f) return -1;
     int ok=fread(index,1,sizeof index,f)==sizeof index;
     fclose(f);
-    if(!ok || !source_crc(path,&tag,0)) return -1;
+    if(!ok || crc32(0,index,sizeof index)!=profileCRC || !source_crc(path,&tag,0)) return -1;
     int found=0;
     for(int i=0;i<134;i++) if(network32(index+8*i)==tag) found++;
     if(!found || !universal_def(path,&d,NULL) || !source_crc(path,&sum,1)) return -1;

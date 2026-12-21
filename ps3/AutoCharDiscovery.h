@@ -43,6 +43,9 @@ static void scan_raw(const char *path,int stage,int depth) {
         Def info;
         if(!(stage?read_def(item.def,&info,1):universal_def(item.def,&info,discoveryLog))) {catalog.rejected++;continue;}
         strcpy(item.name,info.name);
+        // Some stage DEFs use a single grid glyph as their label.
+        if(stage && info.name[0] && !info.name[1])
+            snprintf(item.name,sizeof item.name,"%.*s",(int)(ext-s),s);
         int *count=stage?&catalog.maps:&catalog.fighters;
         Mod *list=stage?catalog.stages:catalog.chars;
         int limit=stage?MAP_LIMIT-BASE_MAPS:MOD_LIMIT;

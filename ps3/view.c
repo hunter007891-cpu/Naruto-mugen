@@ -845,14 +845,15 @@ static void technique_pass(Actor *p,int detached,int pass) {
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
         if(w<1 || h<1 || w>8192 || h>8192) continue;
-        int dx=tech_x(b,a,j,t);
+        int dx=free?0:tech_x(b,a,j,t);
         int origin=p->x,base=p->y;
+        if(!free && b->ready[j]==2) {origin=b->spawn[j][0];base=b->spawn[j][1];}
         if(a->kind&4) {origin=b->origin[j][0];dx-=origin;base=0;}
         int dir=free?free->dir:p->dir;
-        if(free) {origin=free_x(free,a);dx=0;base=free_y(free,a)-tech_y(b,a,j,t);}
+        if(free) {origin=free_x(free,a);base=free_y(free,a);}
         if(a->kind&8) dir=-dir;
         int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
-        int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
+        int top=ground+((base+(free?0:tech_y(b,a,j,t)))*zoom+f.y*sy)/1000;
         if(pass) {
             // Cover the output without stretching the source image axes.
             if(layer==SCENE_BACKDROP) {
@@ -897,30 +898,42 @@ static void technique_pass(Actor *p,int detached,int pass) {
 }
 // AIR 7015 has an additive blend and scale .3,1. The effect stays
 // where the dash started, including when an attack cancels the dash.
-static void dash_effect(Actor *p) {
-    int t=p->dashFX-1;
+static void dash_effect(Actor *p,int back) {
+    const struct Retreat *b=&p->back;
+    int t=(back?b->fxAge:p->dashFX)-1;
     if(t<0) return;
-    Frame *r=p->poses.frames+p->poses.first[DASH_FX];
-    for(int j=0;j<p->poses.count[DASH_FX];j++,r++) {
+    int slot=back?BACK_FX:DASH_FX;
+    int dir=back?b->fxDir:p->dashDir;
+    int x0=back?b->fxX:p->dashX,y0=back?b->fxY:p->dashY;
+    if(back && b->bind<0 && b->tick) {
+        x0=p->x+b->dir*b->fx[b->fxSlot].x*4;
+        y0=p->y+b->fx[b->fxSlot].y*4;
+    }
+    Frame *r=p->poses.frames+p->poses.first[slot];
+    for(int j=0;j<p->poses.count[slot];j++,r++) {
         if((t-=r->time)>=0) continue;
-        int sx=p->motion.sx*zoom/1000*3/10,sy=p->motion.sy*zoom/1000;
+        int sx=p->motion.sx*zoom/1000*(back?10:3)/10,sy=p->motion.sy*zoom/1000;
         int w=r->w*sx/1000,h=r->h*sy/1000;
-        int left=project(p->dashX)+(p->dashDir>0?r->x:-r->x-r->w)*sx/1000;
-        int top=ground+(p->dashY*zoom+r->y*sy)/1000;
+        int left=project(x0)+(dir>0?r->x:-r->x-r->w)*sx/1000;
+        int top=ground+(y0*zoom+r->y*sy)/1000;
         const unsigned char *base=(const unsigned char *)p->poses.pixels+r->offset;
         for(int y=top<0?-top:0;y<h && y+top<H;y++) {
             const unsigned char *row=base+4*r->w*(y*r->h/h);
             for(int x=left<0?-left:0;x<w && left+x<W;x++) {
                 int u=x*r->w/w;
-                const unsigned char *c=row+4*((p->dashDir<0)^r->flip?r->w-1-u:u);
-                if(c[3]) screen[top+y][left+x]=air_color(screen[top+y][left+x],c,2);
+                const unsigned char *c=row+4*((dir<0)^(r->flip&1)?r->w-1-u:u);
+                if(c[3]) {
+                    int mode=back?(r->flip&6):2;
+                    Pixel dst=screen[top+y][left+x];
+                    screen[top+y][left+x]=mode?air_color(dst,c,mode):blend(dst,c[0]*65536+c[1]*256+c[2],c[3]);
+                }
             }
         }
         break;
     }
 }
 static void fighter_layer(Actor *p,int aura) {
-    dash_effect(p);
+    dash_effect(p,0);dash_effect(p,1);
     technique_pass(p,1,0);
     if(p->book.current) {technique_pass(p,0,0);return;}
     if(staging(p)) return;

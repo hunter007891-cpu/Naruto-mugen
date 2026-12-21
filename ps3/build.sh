@@ -53,7 +53,7 @@ echo 'bd539c0cafee96a73b6075607aa3caae375ca1eda7eeb8479b87b33b16212570  dr_mp3.h
 cp dr_mp3.h v39/include/
 sample=PSL1GHT/samples
 # Presentation uses 2D blits only, without a depth render target.
-sed '/#include <cairo/d; /depth_buffer = (u32 \*) rsxMemalign/d; /rsxAddressToOffset (depth_buffer/d' "$sample/graphics/cairo/source/rsxutil.c" > v39/source/rsxutil.c
+sed '/^static u32 \*depth_buffer;$/d; /#include <cairo/d; /depth_buffer = (u32 \*) rsxMemalign/d; /rsxAddressToOffset (depth_buffer/d' "$sample/graphics/cairo/source/rsxutil.c" > v39/source/rsxutil.c
 cp -p "$sample/graphics/cairo/include/rsxutil.h" v39/include/
 cp -p "$repo/ps3/"{main,view,sound,menu,fight,jpeg}.c "$repo/ps3/"*.h v39/source/
 sed 's/-O2/-O2 -DHAVE_UNISTD_H -DNO_GZCOMPRESS/;s/Pad Test - PSL1GHT/Mugen Battle Clímax/;s/TEST0PAD1/NMBC00039/;s/:= -lio$/:= -lio -laudio -lm -lrsx -lgcm_sys -lsysutil -lrt -llv2/' "$sample/input/padtest/Makefile" >v39/Makefile

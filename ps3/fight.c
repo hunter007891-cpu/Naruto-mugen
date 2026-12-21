@@ -15,6 +15,7 @@ static Rect world(Actor *p,Rect b);
 static void action(Actor *p,int state);
 static void queue_button(Actor *,int);
 #include "stance.h"
+#include "retreat.h"
 static int wall(int side);
 static int width(const Actor *,int);
 #include "tech_runtime.h"
@@ -74,7 +75,7 @@ static int entry_error(int id,int line,int detail) {
 static int load_entries(Actor *p,int id) {
     char path[128];
     int local=id>=FIRST_MOD;
-    uint32_t entry[2];
+    uint32_t entry[2]={0};
     FILE *f=fopen(local?mod_path(path,0,id,"entries.bin"):ROOT "entries.bin","rb");
     if(!f) return 0;
     static Bytef compressed[1600000],raw[1600000];
@@ -82,7 +83,7 @@ static int load_entries(Actor *p,int id) {
         entry[1]<=sizeof compressed && !fseek(f,entry[0],SEEK_SET) && fread(compressed,1,entry[1],f)==entry[1];
     fclose(f);
     uLongf size=sizeof raw;
-    if(!ok) return entry_error(id,__LINE__,entry[1]);
+    if(!ok || (!local && crc32(0,compressed,entry[1])!=expected[id].entry)) return entry_error(id,__LINE__,entry[1]);
     int status=uncompress(raw,&size,compressed,entry[1]);
     if(status!=Z_OK || size<40) return entry_error(id,__LINE__,status);
     memcpy(p->artCount,raw,40);
@@ -119,7 +120,7 @@ static int load(Actor *p,int id) {
     if(!cfg) return 0;
     int validMotion=fread(&p->motion,sizeof p->motion,1,cfg)==1;
     fclose(cfg);
-    if(!validMotion || p->motion.edge[0]!=0x434e5302 || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
+    if(!validMotion || (id<134 && crc32(0,(Bytef *)&p->motion,sizeof p->motion)!=expected[id].motion) || p->motion.edge[0]!=0x434e5302 || p->motion.sx<=0 || p->motion.sy<=0 || p->motion.gravity<=0) return 0;
     if(id>=FIRST_MOD) mod_path(path,0,id,"p.gz");
     else snprintf(path,sizeof path,ROOT "p%d.gz",id);
     gzFile f=gzopen(path,"rb");
@@ -133,6 +134,11 @@ static int load(Actor *p,int id) {
     if(ok) ok=gzread(f,p->frames,n*sizeof(Frame))==n*sizeof(Frame);
     int len=ok?gzread(f,p->pixels,sizeof p->pixels):0;
     gzclose(f);
+    if(id<134 && len>0) {
+        uLong sum=crc32(0,(Bytef *)p,80);
+        sum=crc32(sum,(Bytef *)p->frames,n*sizeof(Frame));
+        if(crc32(sum,(Bytef *)p->pixels,len)!=expected[id].body) return 0;
+    }
     if(id==134) id=90;
     if(len<=0 || !load_entries(p,id)) return 0;
     if(id>=FIRST_MOD) mod_path(path,0,id,"a.gz");
@@ -172,6 +178,9 @@ static void action(Actor *p,int state) {
     p->book.capture=p->scriptedHit=0;
     p->vx=0;
     if(state!=HURT) p->fallLock=p->fallDamage=0;
+    p->back.tick=0;
+    if(state!=WALK && state!=IDLE) p->back.remaining=0;
+    if(state==HURT || state==KO) p->back.fxAge=0;
     p->pose=p->poseTime=p->crouch=0;
     p->book.helperType=p->book.helperHit=0;
     if(state!=WALK && state!=JUMP) p->dash=0;
@@ -203,12 +212,14 @@ static void adjust_size(Actor *p) {
         p->motion.height=p->motion.height*4/5;
     }
 }
-static void read_titles(Actor *p,int id) {
+static int read_titles(Actor *p,int id) {
     memset(p->titles,0,sizeof p->titles);
     FILE *f=fopen(ROOT "guide.bin","rb");
-    if(!f) return;
+    if(!f) return 0;
     U8 data[24*56];
-    if((unsigned)id<139 && get_at(f,id*sizeof data,data,sizeof data)) {
+    int ok=0;
+    if((unsigned)id<139 && get_at(f,id*sizeof data,data,sizeof data) && crc32(0,data,sizeof data)==expected[id].guide) {
+        ok=1;
         for(int j=0;j<p->book.count;j++) for(int i=0;i<24;i++) {
             const U8 *v=data+56*i;
             if(network32(v)==(unsigned)p->book.list[j].id && network32(v+4)==(unsigned)p->book.list[j].key)
@@ -216,9 +227,12 @@ static void read_titles(Actor *p,int id) {
         }
     }
     fclose(f);
+    return ok;
 }
 static int enter(Menu *m,int i,int slot) {
+    if(!m || (unsigned)i>=2 || (unsigned)slot>=sizeof m->picks[0]/sizeof(int)) return 0;
     Actor *p=game.p+i;
+    memset(&p->back,0,offsetof(struct Retreat,pcm));
     memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
     p->shot=(Flight){0};
     int selected=m->picks[i][slot],base=selected==134?90:selected;
@@ -238,13 +252,12 @@ static int enter(Menu *m,int i,int slot) {
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
         if(!valid || !load_poses(p,selected)) return 0;
-        load_cues(&p->book,selected);
-        read_titles(p,selected);
+        if(!load_cues(&p->book,selected) || !read_titles(p,selected)) return 0;
         FILE *links=fopen(ROOT "cancel.bin","rb");
-        if(links) {
-            if(!get_at(links,selected*640,p->book.gates,640)) memset(p->book.gates,0,640);
-            fclose(links);
-        }
+        valid=get_at(links,selected*640,p->book.gates,640) &&
+              crc32(0,(Bytef *)p->book.gates,640)==expected[selected].gates;
+        if(links) fclose(links);
+        if(!valid) return 0;
     }
     if(src) {
         if(!raw_load(p,src,i)) return 0;
@@ -342,11 +355,8 @@ int begin_fight(Menu *m,int second) {
        game.stage.minZoom<=0 || game.stage.maxZoom<game.stage.minZoom || game.stage.maxZoom>10000 ||
        game.stage.minX>game.stage.maxX || game.stage.left < -65536 || game.stage.left>65536 ||
        game.stage.top < -65536 || game.stage.top>65536) {fclose(f);return 0;}
-    int extra=m->stage>=BASE_MAPS?0:game.stage.width/(m->stage==28?3:5);
-    game.stage.left-=extra;
-    game.stage.width+=2*extra;
-    game.stage.minX-=extra;
-    game.stage.maxX+=extra;
+    // Preserve the source panorama aspect and DEF pan limits. Expanding
+    // width alone also stretches the floor and misaligns animated layers.
     fclose(f);
     }
     game.floor=game.stage.floor;
@@ -438,6 +448,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     int airborne=!!(p->vy || p->y);
     int axis=!!(held&RIGHT)-!!(held&LEFT),pressed=axis && !p->axis;
     p->axis=axis;
+    if(retreat_step(p,key,held,dir,pressed,axis)) return;
     if(p->poseTime<1000000) p->poseTime++;
     int wasCharging=p->charging;
     p->charging=0;
@@ -900,6 +911,7 @@ static int update(Menu *m,int *key,int *held) {
             b->pauseLeft--;
             if(!mover || mover->superTime-paused[i]>=mover->moveTime) continue;
         }
+        if(p[i].back.fxAge && ++p[i].back.fxAge>p[i].poses.length[BACK_FX]) p[i].back.fxAge=0;
         if(p[i].dashFX && ++p[i].dashFX>p[i].poses.length[DASH_FX]) p[i].dashFX=0;
         advance_shots(&p[i].book);
         fly(p+i);
@@ -910,6 +922,10 @@ static int update(Menu *m,int *key,int *held) {
         }
         if(p[1-i].book.capture && p[i].state==HURT) continue;
         Book *book=&p[i].book;
+        if(back_locked(p+i)) {
+            advance(p+i,0,held[i],i?-dir:dir);
+            continue;
+        }
         if(cmd_dispatch(p+i,i?-dir:dir)) continue;
         int pending=book->pending;
         book->pending=0;
@@ -1033,6 +1049,7 @@ static void round_end(void) {
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
             a->shot=(Flight){0};
+            a->back.tick=a->back.remaining=a->back.fxAge=0;
             a->dashFX=a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;
             if(!a->hp) {
                 action(a,KO);

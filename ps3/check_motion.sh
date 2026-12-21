@@ -5,6 +5,7 @@ game=$(realpath "${1:?installed USRDIR}")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 extra=()
+if [[ ${2:-} == projectiles ]];then extra+=(-DTEST_PROJECTILE);fi
 if [[ ${2:-} == captures ]];then extra+=(-DTEST_CAPTURE);fi
 gcc "${extra[@]}" -std=c11 -O1 -Wall -fsanitize=undefined -fno-sanitize-recover=undefined -DROOT='"./"' ps3/test_motion.c ps3/menu.c -lz -o "$tmp/check"
 PYTHONPATH=ps3 python3 -B -c 'from check_roster import actor,sys

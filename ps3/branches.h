@@ -2,13 +2,15 @@
 // Keep the original roster slot. An alternate bank only replaces this actor's commands.
 static int switch_bank(Actor *p,int form) {
     int id=form?form:p->fighter;
-    if((unsigned)id>=139) return 0;
+    // A selection ID (including Tobi 134) is not a form bank.
+    if((unsigned)p->fighter>=134 || (form && !(p->fighter==117 && form>=134 && form<=137)
+       && !(p->fighter==110 && form==138))) return 0;
     FILE *bank=fopen(ROOT "tech.bin","rb"),*links=fopen(ROOT "cancel.bin","rb");
     Book *b=&p->book;
     unsigned seed=b->seed;
     memset(b,0,offsetof(Book,bytes));b->seed=seed;
     int ok=get_at(links,id*640,b->gates,640) && load_book(b,bank,id) && load_poses(p,id);
-    if(ok) {load_cues(b,id);read_titles(p,id);}
+    if(ok) ok=crc32(0,(Bytef *)b->gates,640)==expected[id].gates && load_cues(b,id) && read_titles(p,id);
     if(bank) fclose(bank);
     if(links) fclose(links);
     if(!ok) {

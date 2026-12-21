@@ -15,6 +15,9 @@ for f in guide.bin cancel.bin tech393.bin cues393.bin;do
     test -s "$changes/$f"
     ln -s "$changes/$f" "$tmp/game/$f"
 done
+if [[ ! -e $tmp/game/retreat.bin ]]; then
+    ln -s "$(realpath "${RETREAT_BIN:-/workspace/scratch/changes398/retreat.bin}")" "$tmp/game/retreat.bin"
+fi
 python3 -B - "$changes" "${3:?baseline cues39.tsv}" "${4:-}" <<'PY'
 import sys
 from pathlib import Path

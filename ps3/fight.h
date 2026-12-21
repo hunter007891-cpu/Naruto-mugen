@@ -26,7 +26,7 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
     Frame frames[32*POSES];
@@ -60,6 +60,12 @@ typedef struct {
     CommandSet cmd;
     char titles[24][48];
     PoseSet poses;
+    struct Retreat {
+        int mode,window,first,second,groundX,burstX,soundAt,samples,face,bind,sx,sy;
+        struct {int at,x,y;} fx[2];
+        int tick,air,dir,vx,voice,remaining,lastDir,fxAge,fxX,fxY,fxDir,fxSlot;
+        int16_t pcm[32000];
+    } back;
     int dashFX,dashX,dashY,dashDir;
     int pose,poseTime,axis,takeoff,airDash,crouch,form;
 
@@ -68,6 +74,7 @@ typedef struct {
     Actor p[2];
     char music[384];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
+    int panoLo,panoHi;
     int wins[2],finished,ticks,pending[2],fraction;
     int pauseOwner,pauseRow,guide,guidePage,guideSide,result,introLength;
     int floor,life,time,paused,over,endTick,delay,clock,shake,hitstop,second;
