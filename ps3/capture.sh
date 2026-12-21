@@ -6,9 +6,9 @@ export DISPLAY=${1:?Specify virtual display}
 export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
-tag=394
-if [[ ${3:-} == iwabe ]]; then tag=iwabe394; fi
-if [[ ${3:-} == minato || ${3:-} == indra || ${3:-} == indrakid ]]; then tag=${3}394; fi
+tag=395
+if [[ ${3:-} == iwabe ]]; then tag=iwabe395; fi
+if [[ ${3:-} == minato || ${3:-} == indra || ${3:-} == tenten || ${3:-} == zabuza || ${3:-} == indrakid ]]; then tag=${3}395; fi
 until win=$(xdotool search --onlyvisible --name 'NMBC00039' 2>/dev/null | head -1) && [[ -n "$win" ]]; do sleep .06; done
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size "${2:-1280x720}" -i "$DISPLAY" \
@@ -36,14 +36,16 @@ sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
 keys Down Right; pause; keys x; sleep 2
 case $tag in
-    iwabe394) keys e Right Right; sleep 2 ;;
-    minato394) keys Down Down Down Down Down Down Right; pause ;;
-    indra394|indrakid394) keys Down Down Right; pause ;;
+    iwabe395) keys e Right Right; sleep 2 ;;
+    tenten395) keys Down Down Down Left Left; pause ;;
+    zabuza395) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    minato395) keys Down Down Down Down Down Down Right; pause ;;
+    indra395|indrakid395) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == iwabe394 ]]; then keys Up Left Left; pause; fi
-if [[ $tag == indra394 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
+if [[ $tag == iwabe395 ]]; then keys Up Left Left; pause; fi
+if [[ $tag == indra395 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause; keys x
 sleep 8
 motion() {
@@ -63,7 +65,7 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == iwabe394 ]]; then
+if [[ $tag == iwabe395 ]]; then
     # Iwabe.cmd, states 1500, 3000, 3100 and 1400.
     hold Right .48
     for attack in x z v; do
@@ -72,12 +74,25 @@ if [[ $tag == iwabe394 ]]; then
     done
     reverse z; sleep 3
     hold Right .7; keys x x x; sleep 1.5;keys z z z; sleep 2
-elif [[ $tag == minato394 ]]; then
+elif [[ $tag == minato395 ]]; then
     motion z; sleep 6
     reverse x; sleep 4
     motion x; sleep 5
     reverse z; sleep 6
-elif [[ $tag == indra394 || $tag == indrakid394 ]]; then
+elif [[ $tag == indrakid395 ]]; then
+    hold Left 1; sleep .45; motion z; sleep 5
+    motion z; sleep 4
+    hold Right .9; sleep .5; motion z; sleep 5
+    reverse x; sleep 4
+elif [[ $tag == tenten395 ]]; then
+    reverse z; sleep 4
+    hold Right .4; sleep .3; reverse z; sleep 4
+    motion x; sleep 4; motion z; sleep 4
+elif [[ $tag == zabuza395 ]]; then
+    hold Right .47; sleep .3; motion v; sleep 6
+    hold Right .6; sleep .3; motion v; sleep 6
+    reverse x; sleep 4
+elif [[ $tag == indra395 ]]; then
     motion z; sleep 4.8
     reverse x; sleep 4
     hold Left .65; sleep .6

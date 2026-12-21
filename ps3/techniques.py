@@ -224,6 +224,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         # Status moves deliberately deal zero damage. Only enable them
         # when the original HitDef supplies a real hold or target timer.
         status=grab=0
+        victim=[]
         if hit and key<=9 and not kind and not depth and not vals[0] and not contact_only and any(row[5] for row in clip):
             pauses=pair(hit.get('pausetime','0,0'))
             target=next((c for c in ctrls if c.get('type')=='targetstate' and
@@ -237,7 +238,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             child=states.get(hit.get('p1stateno'),'')
             if child and hit.get('p2stateno') in states:
                 damage=hit_values(child,False)[0]
-                if damage and any(c.get('type')=='targetbind' for c in controls(child)):
+                if expanded and not damage:
+                    victim=bt.victim_life(states[hit['p2stateno']])
+                if (damage or victim) and any(c.get('type')=='targetbind' for c in controls(child)):
                     grab=int(hit['p1stateno'])
             if status:vals=0,vals[1],vals[2],status
         if opener and hit and hit.get('damage')=='0' and any(r[5] for r in clip):status=vals[3]
@@ -304,7 +307,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     if 'random' in h['y']:
                         base,varia=coordinate(h['y'],0);vy=speed(base)
             if k=='velset' and when and 'x' in h and len(events)<4 and h.get('triggerall','') in ('','movehit'):
-                if re.fullmatch(r'[+-]?[0-9.]+',h['x']):events.append((when,speed(h['x']),int('triggerall' in h)))
+                if re.fullmatch(r'[+-]?[0-9.]+',h['x']):
+                    # VelSet before Turn keeps its world direction on that tick.
+                    turn=expanded and any(c.get('type')=='turn' and time(c.get('trigger1',''),clip)==when
+                                          for c in ctrls[ctrls.index(h)+1:])
+                    events.append((when,(-1 if turn else 1)*speed(h['x']),int('triggerall' in h)))
             if k=='posset' and when==0 and kind and re.fullmatch(r'-?\d+',h.get('y','')):y=num(h['y'])
             if k=='playsnd' and when is not None and len(sounds)<12:
                 off,length=sound(h.get('value',''))
@@ -331,6 +338,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
         counter=bt.counter(ctrls,duration) if expanded and root else None
+        if expanded and root and not counter and not hit:
+            counter=bt.hit_override(body,duration)
         if counter:
             follow,event=counter
             ops.append((int(n),*event))
@@ -361,15 +370,28 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         if expanded and root:
             for e in bt.medical(ctrls,duration):
                 if not hit:ops.append((int(n),*e))
-        if grab:follow=grab
+        if grab:
+            follow=grab
+            if victim:
+                for c in controls(states[hit['p2stateno']]):
+                    if c.get('type')!='velset' or 'triggerall' in c:continue
+                    when=time(c.get('trigger1',''),[])
+                    if when and all(re.fullmatch(r'-?\d+',c.get(k,'')) for k in ('x','y')):
+                        ops.append((grab,bt.RELEASE,start+duration+when,1,int(c['x']),int(c['y']),0))
+            for op,t,span,hp,kill,periodic in victim:
+                ops.append((grab,op,start+duration+t,span,hp,kill,periodic))
         if required and required<0:
             # Bind events are data, disjoint from VelSet and velocity changes.
             for h in ctrls:
                 if h.get('type')!='targetbind' or not re.fullmatch(r'-?\d+\s*,\s*-?\d+',h.get('pos','')):continue
                 tick=time(h.get('trigger1',''),clip)
+                span=1
+                if tick is None and not h.get('triggerall'):
+                    match=re.fullmatch(r'time<(\d+)',bt.compact(h.get('trigger1','')))
+                    if match and 0<int(match[1])<=duration:tick,span=0,int(match[1])
                 if tick is None:continue
                 dx,dy=pair(h['pos'])
-                if max(abs(dx),abs(dy))<=1000:bindings.append((start+tick,dx,dy))
+                if max(abs(dx),abs(dy))<=1000:bindings.append((start+tick,span,dx,dy))
         # An explicit ChangeAnim loop keeps the state alive through its spawn window.
         if not kind and any(h.get('type')=='changeanim' and num(h.get('value'))==anim and
                             'numhelper' in h.get('trigger1','') for h in ctrls):
@@ -516,7 +538,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         reason="estado_ausente"
         expanded=n in extend and any(
             (c.get('type')=='lifeadd' and c.get('value','').startswith(('lifemax/','4','300'))) or
-            c.get('type')=='reversaldef' or
+            c.get('type') in ('reversaldef','hitoverride') or
             (c.get('type')=='changestate' and 'ifelse(time' in c.get('value','')) or
             (c.get('type')=='hitdef' and 'p1stateno' in c and 'p2stateno' in c) or
             (c.get('type')=='changestate' and 'helper(' in c.get('trigger1','') and 'movehit' in c.get('trigger1','')) or
@@ -558,13 +580,16 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if op==bt.HEAL:combat=True
         if any(t[-1]&32 for t in tracks):
             # A grab without a damaging follow-up must never lock a player.
-            combat=bool(bindings and any(t[-1]&1 and struct.unpack_from('>i',t,16)[0]==0 for t in tracks))
+            scripted=[e for e in ops if e[1]==bt.VICTIM_LIFE]
+            end=max((a[5]+a[6] for a in map(lambda t:struct.unpack('>41i',t),tracks) if not a[4]),default=0)
+            if scripted and any(e[2]+e[3]>end for e in scripted):invalid.append('short_capture')
+            combat=bool(bindings and (scripted or any(t[-1]&1 and struct.unpack_from('>i',t,16)[0]==0 for t in tracks)))
             if len(tracks)+len(bindings)>MAX_PARTS:combat=False
             if combat:
                 off,count=struct.unpack_from('>2i',tracks[0],40)
-                for at,dx,dy in bindings:
+                for at,span,dx,dy in bindings:
                     # Hidden, non-drawing binding track. Reserved kind 62.
-                    tracks.append(pack(0,0,0,n,62,at,1,dx,dy,0,off,count,*([0]*15),1,*([0]*13)))
+                    tracks.append(pack(0,0,0,n,62,at,span,dx,dy,0,off,count,*([0]*15),1,*([0]*13)))
         if invalid:combat=False
         if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
         if not tracks or not combat or len(data)>9000000:

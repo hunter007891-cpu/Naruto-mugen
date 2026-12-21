@@ -69,7 +69,14 @@ def release(ctrls):
 
 def motion_events(ctrls,clip,time):
     for c in ctrls:
-        if 'triggerall' in c:continue
+        if 'triggerall' in c:
+            if c.get('type')=='posadd' and 'y' not in c:
+                span=re.fullmatch(r'p2bodydistx=\[(-?\d+),(-?\d+)\]',compact(c['triggerall']))
+                dx=re.fullmatch(r'p2bodydistx([+-]\d+)',compact(c.get('x','')))
+                at=time(c.get('trigger1',''),clip)
+                if span and dx and at is not None:
+                    yield BODY_SHIFT,at,1,int(dx[1]),int(span[2]),int(span[1])
+            continue
         trigger=c.get('trigger1','')
         at=time(trigger,clip)
         if at is not None and c.get('type')=='turn' and not any(
@@ -108,3 +115,52 @@ def repeat_events(ctrls,clip,time):
                     pause=compact(h.get('pausetime',''))
                     m=re.fullmatch(r'\d+,ifelse\(time>(\d+),(\d+),(\d+)\)',pause)
                     if m:yield REARM,tick,1,int(m[2] if tick>int(m[1]) else m[3]),0,0
+
+# HitOverride tests an incoming strike against Clsn2. ReversalDef instead
+# compares both Clsn1 sets, so keep their executable operations distinct.
+OVERRIDE,VICTIM_LIFE,BODY_SHIFT,RELEASE=11,12,13,14
+
+def hit_override(body,duration):
+    for raw in re.split(r'(?m)^\s*\[state\b',body)[1:]:
+        pairs=re.findall(r'(?m)^\s*([\w.]+)\s*=([^\n]*)',raw)
+        h={k:compact(v) for k,v in pairs}
+        if h.get('type')!='hitoverride' or h.get('time','1')!='1':continue
+        attrs=h.get('attr','').split(',')
+        if attrs[0]!='sca' or not ('aa' in attrs or {'na','sa','ha'}<=set(attrs)):continue
+        if not h.get('stateno','').isdigit() or h.get('forceair','0')!='0':continue
+        lo,hi,dist=0,duration,0
+        for k,v in pairs:
+            if not k.startswith('trigger'):continue
+            if k not in ('triggerall','trigger1'):return
+            for term in compact(v).split('&&'):
+                if term=='1':continue
+                if m:=re.fullmatch(r'p2bodydistx<(\d+)',term):dist=int(m[1])
+                elif m:=re.fullmatch(r'time>=(\d+)',term):lo=max(lo,int(m[1]))
+                elif m:=re.fullmatch(r'time<(\d+)',term):hi=min(hi,int(m[1]))
+                else:return
+        if hi>lo and dist<=1000:
+            return int(h['stateno']),(OVERRIDE,lo,hi-lo,dist,int('ap' in attrs or {'np','sp','hp'}<=set(attrs)),0)
+
+def victim_life(body):
+    """Extract complete literal LifeAdd schedules for the captured target."""
+    result=[]
+    for raw in re.split(r'(?m)^\s*\[state\b',body)[1:]:
+        pairs=re.findall(r'(?m)^\s*([\w.]+)\s*=([^\n]*)',raw)
+        h={k:compact(v) for k,v in pairs}
+        if h.get('type')!='lifeadd':continue
+        if not re.fullmatch(r'-[1-9]\d{0,2}',h.get('value','')) or h.get('kill','1') not in ('0','1'):return []
+        terms=[(k,compact(v)) for k,v in pairs if k.startswith('trigger')]
+        if len([k for k,v in terms if k=='trigger1'])!=1:return []
+        lo,hi,every=0,480,0
+        for k,v in terms:
+            if k not in ('trigger1','triggerall'):return []
+            if m:=re.fullmatch(r'time=(\d+)',v):
+                lo=max(lo,int(m[1]));hi=min(hi,int(m[1]))
+            elif m:=re.fullmatch(r'time>(\d+)',v):lo=max(lo,int(m[1])+1)
+            elif m:=re.fullmatch(r'time<=(\d+)',v):hi=min(hi,int(m[1]))
+            elif m:=re.fullmatch(r'time%([1-9]\d?)=0',v):every=int(m[1])
+            else:return []
+        if every:lo+=(-lo)%every
+        if lo>hi or not lo or hi>=480 or (not every and hi!=lo):return []
+        result.append((VICTIM_LIFE,lo,hi-lo+1,-int(h['value']),int(h.get('kill','1')),every))
+    return result

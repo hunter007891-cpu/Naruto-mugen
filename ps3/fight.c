@@ -605,6 +605,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
         for(int j=0;j<target->nh;j++) {
             Rect h=world(q,target->hurt[j]);
             if(l>h.r || r<h.l || y+box[1]>h.b || y+box[3]<h.t) continue;
+            if(override_contact(p,q,1)) {s->active=0;return 0;}
             int fire=p->fighter==86 && a->state==1100;
             int slash=p->fighter==78 && a->state==3000;
             s->hits++;
@@ -661,6 +662,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {
                 p->spent=1;
+                if(override_contact(p,q,0)) return 0;
                 p->cue=normal_sound(&p->book,p->motion.attack[k],q->state==GUARD?CUE_GUARD:CUE_HIT)
                     ?0:3*k+(q->state==GUARD?3:2);
                 if(p->fighter==81 && k==5 && q->state!=GUARD && p->elapsed>45)
@@ -969,7 +971,7 @@ static int update(Menu *m,int *key,int *held) {
         Technique *move=tech_current(b);
         for(int j=0;j<move->count;j++) {
             Part *s=move->part+j;
-            if(s->kind!=BIND_TRACK || b->tick!=s->start) continue;
+            if(s->kind!=BIND_TRACK || b->tick<s->start || b->tick>=s->start+s->duration) continue;
             q->x=bound_position(a->x+a->dir*s->x*4,wall(-1)+width(q,-1),wall(1)-width(q,1));
             q->y=s->y*4;q->subX=q->subY=q->vx=q->vy=0;
         }
@@ -984,6 +986,9 @@ static int update(Menu *m,int *key,int *held) {
         damage[i]=enabled?contact(p+1-i,p+i,recoil+i):0;
         if(enabled) damage[i]+=contact_parts(p+1-i,p+i,recoil+i,1);
         if(enabled) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
+        // Consume even when the caster returns to neutral on this tick.
+        damage[i]+=p[1-i].book.victimDamage;
+        p[1-i].book.victimDamage=0;
         if(p[i].landedDamage) {
             damage[i]+=p[i].landedDamage;
             p[i].landedDamage=0;

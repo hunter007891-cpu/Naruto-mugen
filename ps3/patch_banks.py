@@ -7,10 +7,12 @@ from pathlib import Path
 import combat_cues
 from techniques import one, FORMS
 
-# Preserve the 0.39.3 routes. Try new control flow only for pending
+# Preserve the 0.39.4 routes. Try new control flow only for pending
 # commands. Missing conditional attacks remain listed in the TSV.
-def extensions(rows):
-    return {int(r[2]) for r in rows if r[5]=='pendente'}
+def extensions(rows, base):
+    known=accepted(base)
+    return {int(r[2]) for r in rows if r[5]=='pendente' or
+            (r[5].isdigit() and tuple(r[:4]) not in known)}
 
 def write_record(stream, index, data):
     assert 0 < len(data) <= 5*1024*1024
@@ -42,16 +44,18 @@ if __name__=='__main__':
     if len(sys.argv)==7:
         verified=groups(Path(sys.argv[6]).read_text().splitlines())
     ids=[i for i,rows in old.items() if any(r[5]=='pendente' for r in rows)]
+    if verified is not None:
+        ids=[i for i in ids if i in verified or accepted(previous[i])!=accepted(old[i])]
     def args(i):
         k=i if i<134 else FORMS[i-134][0]
         motion=struct.unpack_from('>13i',(base/f'm{k}.bin').read_bytes(),252)
         return i,root/'chars'/slots[k].split('\t')[1],motion
     common=combat_cues.bank(root/'data/common.snd')
     changed={}
-    with Pool(3) as pool, (out/'tech393.bin').open('wb') as book, (out/'cues393.bin').open('wb') as cues, (out/'gains394.tsv').open('w') as gains, (out/'cues394.tsv').open('w') as events:
+    with Pool(3) as pool, (out/'tech393.bin').open('wb') as book, (out/'cues393.bin').open('wb') as cues, (out/'gains395.tsv').open('w') as gains, (out/'cues395.tsv').open('w') as events:
         book.write(bytes(139*8))
         cues.write(bytes(139*8))
-        tasks=((*args(i),(),extensions(previous[i]) if verified is None else
+        tasks=((*args(i),(),extensions(previous[i],old[i]) if verified is None else
                 {int(r[2]) for r in verified[i]}) for i in ids)
         candidates=((data,groups(rows.splitlines())[i])
                     for i,(data,rows) in zip(ids,pool.imap(one,tasks)))
@@ -74,6 +78,6 @@ if __name__=='__main__':
             for row in extra:
                 if tuple(row[:4]) not in accepted(previous[i]):print(*row,sep='\t',file=gains)
             print(i,len(extra),len(data),len(sounds),missing,flush=True)
-    with (out/'tech394.tsv').open('w') as f:
+    with (out/'tech395.tsv').open('w') as f:
         for i,rows in old.items():
             for row in changed.get(i,rows):print(*row,sep='\t',file=f)

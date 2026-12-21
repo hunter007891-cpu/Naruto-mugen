@@ -2,8 +2,12 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>CHASE_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>RELEASE_OP) return 0;
     switch(e->near) {
+        case BODY_SHIFT_OP:return e->far>=-1000 && e->far<=e->y && e->y<=1000 && e->x>=-1000 && e->x<=1000;
+        case RELEASE_OP:return e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
+        case OVERRIDE_OP:return (unsigned)e->x<=1000 && (unsigned)e->y<=1;
+        case VICTIM_LIFE_OP:return e->x>0 && e->x<=999 && (unsigned)e->y<=1 && (unsigned)e->far<100;
         case CHASE_OP:return (unsigned)e->x<TECH_PARTS && e->y>e->x && e->y<=TECH_PARTS && llabs((long long)e->far)<=1000;
         case HEAL_OP:return e->x>0 && e->x<=999 && (unsigned)e->y<=1;
         case CHARGE_OP:return (unsigned)e->y<3 && e->x>=e->start &&
@@ -22,7 +26,7 @@ static int branch_tick(Actor *p,Technique *m) {
     for(int j=0;j<m->count;j++) {
         Part *e=m->part+j;
         if(e->kind!=EVENT_TRACK) continue;
-        if(e->near==REVERSE_OP && b->tick==m->part[0].duration && !b->reversed) return 0;
+        if((e->near==REVERSE_OP || e->near==OVERRIDE_OP) && b->tick==m->part[0].duration && !b->reversed) return 0;
         if(b->tick<e->start || b->tick>=e->start+e->duration) continue;
         switch(e->near) {
         case CHARGE_OP: {
@@ -34,6 +38,29 @@ static int branch_tick(Actor *p,Technique *m) {
             }
             break;
         }
+        case BODY_SHIFT_OP: {
+            int widths=p->motion.front+q->motion.front;
+            int gap=(q->x-p->x)*p->dir-widths;
+            if(gap>=4*e->far && gap<=4*e->y) {
+                p->x=bound_position(q->x+p->dir*(4*e->x-widths),wall(-1)+width(p,-1),wall(1)-width(p,1));
+                p->warped=1;p->subX=0;
+            }
+            break;
+        }
+        case RELEASE_OP:
+            if(b->capture && q->state==HURT) {
+                b->capture=0;q->vx=4000*q->dir*e->x;q->vy=4000*e->y;
+                q->subY=q->y*1000;
+            }
+            break;
+        case VICTIM_LIFE_OP:
+            // P2StateNo owns this LifeAdd. A miss, guard, expired bind
+            // or interruption cannot arm damage against a later target.
+            if(b->capture && q->state==HURT && (!e->far || (b->tick-e->start)%e->far==0)) {
+                int remaining=q->hp-b->victimDamage-(e->y?0:1);
+                if(remaining>0) b->victimDamage+=e->x<remaining?e->x:remaining;
+            }
+            break;
         case HEAL_OP:
             if(game.life>0 && p->hp>0 && p->hp<game.life) {
                 int amount=e->y?game.life/e->x:e->x;
@@ -102,6 +129,24 @@ static int reverse_strike(Actor *p,Actor *q,Rect incoming) {
             p->spent=1;
             return 1;
         }
+    }
+    return 0;
+}
+
+// Called after Clsn1 vs Clsn2 overlap and before damage. Do not infer
+// a counter from distance alone or reuse ReversalDef's attack boxes.
+static int override_contact(Actor *attacker,Actor *defender,int projectile) {
+    Book *b=&defender->book;
+    Technique *m=tech_current(b);
+    if(!m || !m->events || b->reversed || b->tick>=m->part[0].duration) return 0;
+    for(int j=0;j<m->count;j++) {
+        Part *e=m->part+j;
+        if(e->kind!=EVENT_TRACK || e->near!=OVERRIDE_OP || b->tick<e->start ||
+           b->tick>=e->start+e->duration || (projectile && !e->y)) continue;
+        int gap=abs(attacker->x-defender->x)-attacker->motion.front-defender->motion.front;
+        if(e->x && gap>=4*e->x) continue;
+        b->reversed=1;b->tick=m->part[0].duration-1;
+        return 1;
     }
     return 0;
 }

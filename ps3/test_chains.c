@@ -27,7 +27,7 @@ int main(int argc,char **argv) {
                 reset(d,gap);
                 b->pauseLeft=b->current=b->previous=0; b->seed=id+1;
                 memset(b->input,0,sizeof b->input);
-                int seq=0,broken=0;
+                int seq=0,broken=0,started=0;
                 for(int t=0;t<200;t++) {
                     int k=t?0:(int[]){OK,RANDOM,HELP}[btn],h=0;
                     if(!seq && b->contactType && !b->current) seq=1;
@@ -39,12 +39,24 @@ int main(int argc,char **argv) {
                     if(seq && a[1].state!=HURT) broken=1;
                     if(b->current==j+1) {
                         if(!entered) entered=gap;
-                        for(int n=0;n<move->count;n++) if(b->counts[n]) {
-                            if(!landed) landed=gap;
-                            if(!broken && a->combo>=2 && !a[1].guards) continuous=gap;
+                        started=1;
+                    }
+                    int hit=0,live=0;
+                    if(b->current==j+1)
+                        for(int n=0;n<move->count;n++) hit|=b->counts[n]>0;
+                    // A contact helper now owns its hit history immediately
+                    // after spawning, even after the body recovers.
+                    if(started) for(int n=0;n<LIVE_PARTS;n++) {
+                        const struct FreeShot *f=b->freeShot+n;
+                        if(f->move==j+1 && (move->part[f->part].attack&CONTACT_FOLLOW)) {
+                            live=1;hit|=f->count>0;
                         }
                     }
-                    if(continuous || (landed==gap) || (!b->current && a->state==IDLE)) break;
+                    if(hit) {
+                        if(!landed) landed=gap;
+                        if(!broken && a->combo>=2 && !a[1].guards) continuous=gap;
+                    }
+                    if(continuous || (landed==gap) || (!live && !b->current && a->state==IDLE)) break;
                 }
             }
             printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\n",id,btn,move->id,d,entered,landed,continuous);

@@ -108,6 +108,42 @@ int main(void) {
         assert(p->hp==(i<46?700:900));
     }
     assert(!p->book.current && !p->power);
+    f=tmpfile();assert(f);
+    fputs("[Statedef 99004]\nanim=514\n[State 99004,1]\ntype=HitDef\ntrigger1=TimeMod=4,1\ndamage=12,3\n"
+          "[Statedef 99005]\nanim=514\n[State 99005,1]\ntype=HitDef\ntrigger1=AnimElem=1 || AnimElem=3\ntrigger2=AnimElem=5\ndamage=8\n"
+          "[Statedef 99006]\nanim=514\n[State 99006,1]\ntype=HitDef\ntriggerall=var(2)\ntrigger1=TimeMod=4,1\ndamage=12\n",f);
+    rewind(f);script_file(f,p,0);fclose(f);
+    assert(raw_state(99004)->hitPeriod==4 && raw_state(99004)->firstHit==1);
+    assert(raw_state(99005)->hitElements==21 && !raw_state(99006)->hitPeriod);
+    f=tmpfile();assert(f);fputs("[Begin Action 514]\nClsn1Default: 1\nClsn1[0]=-3,-3,3,3\n",f);
+    for(int j=0;j<5;j++) fputs("-1,0,0,0,3\n",f);
+    rewind(f);
+    int bytes=p->book.size;
+    assert(direct_technique(p,f,5,500,raw_state(99004)));
+    assert(direct_technique(p,f,6,500,raw_state(99005)));fclose(f);
+    assert(p->book.size==bytes+2*5*56); // reused pixels from the preceding clip
+    Part *repeated=&p->book.list[1].part[0],*multi=&p->book.list[2].part[0];
+    assert(!direct_window(repeated,0,0) && direct_window(repeated,4,1)==1 && direct_window(repeated,5,1)==2);
+    assert(direct_window(multi,4,1)==1 && direct_window(multi,7,2)==3 && direct_window(multi,12,4)==5);
+    Actor *defender=p+1;
+    defender->frames[0].nh=1;defender->frames[0].hurt[0]=(Rect){-1,-1,1,1};
+    defender->dir=-1;p->motion.sx=p->motion.sy=1000;
+    defender->motion.sx=defender->motion.sy=1000;
+    for(int i=0;i<2;i++) {
+        p->power=500;
+        assert(start_tech(p,5+i,1)==1);
+        int strikes=0;
+        for(int t=0;t<15;t++) {
+            int recoil=0;
+            defender->x=t<4?100:0;
+            int damage=tech_contact(p,defender,&recoil);
+            assert(damage==(i?(t==4 || t==6 || t==12?8:0):(t==4 || t==5 || t==9 || t==13?12:0)));
+            strikes+=!!damage;
+            advance_tech(p);
+        }
+        assert(strikes==4-i && !p->book.current);
+    }
+    puts("Direct TimeMod, multiple AIR activations, literal conditions and shared pixels OK");
     puts("Direct timed LifeAdd and conditional rejection OK");
     puts("Timed PlaySnd, AIR element triggers and asymmetric HitDef pause OK");
 }

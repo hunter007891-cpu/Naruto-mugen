@@ -28,6 +28,7 @@ int main(int argc,char **argv) {
             Part *e=m->part+j;
             if(e->kind!=EVENT_TRACK) continue;
             if(e->near==HEAL_OP) healing=1;
+            if(e->near==OVERRIDE_OP) reverse=e->start;
             if(e->near==REVERSE_OP) {
                 reverse=e->start;
                 ArtFrame f;

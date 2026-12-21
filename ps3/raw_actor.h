@@ -7,7 +7,7 @@ typedef struct {int group,number;} SoundId;
 typedef struct {
     int id,anim,damage,guard,stun,pause,speed,vx,vy,airx,airy,shake,gain,air;
     SoundId sound[3];
-    int targetPause,firstHit,firstElement;
+    int targetPause,firstHit,firstElement,hitPeriod,hitElements,hitDefs;
     int heal,divisor,healAt,healEnd,exitTick;
     int next[3],onGuard[3],start[3];
 } RawState;
@@ -20,6 +20,9 @@ static struct {
     int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
     Frame decoded[SFF_MAX];
     int seen[SFF_MAX];
+    // During a single load, many AIR rows reference the same SFF pixels.
+    struct {unsigned source,offset,bytes;} bookPixels[SFF_MAX];
+    int bookUsed;
 } raw;
 static int raw_int(const char *p,int low,int high,int fallback) {
     char *end;
@@ -45,7 +48,7 @@ static void raw_sound(SoundId *s,const char *v) {
 }
 typedef struct {
     char kind[32],value[96],trig[5][320],name[64],sequence[64];
-    int vel;
+    int vel,unknownTrigger;
 } Block;
 #include "MugenCombatAnalyzer.h"
 // Parse only an entire literal predicate. Never treat an expression,
@@ -59,6 +62,40 @@ static int literal_tick(const char *s,int *element) {
     if(sscanf(s,"&(animelem=%4d%c",&n,&tail)==2 && tail==')' &&
        n>0 && n<=256 && strchr(s,')')[1]==0) {*element=n;return 0;}
     return -1;
+}
+// Accept a whole literal schedule only. Unknown predicates never arm
+// additional hits. An element refers to a 1-based AIR row.
+static void raw_schedule(RawState *st,const Block *b) {
+    st->hitElements=st->hitPeriod=0;
+    if(++st->hitDefs!=1 || *b->trig[0] || b->unknownTrigger) return;
+    int period=0,phase=-1,used=0;
+    const char *expr=b->trig[1];
+    if(!*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
+        if(sscanf(expr,"&(timemod=%3d,%3d)%n",&period,&phase,&used)!=2 || !used) {
+            used=0;
+            if(sscanf(expr,"&(time%%%3d=%3d)%n",&period,&phase,&used)!=2) used=0;
+        }
+        if(used && !expr[used] && period>0 && period<=480 && phase>=0 && phase<period) {
+            st->firstHit=phase;st->hitPeriod=period;st->firstElement=0;
+            return;
+        }
+    }
+    unsigned mask=0;
+    for(int i=1;i<5;i++) {
+        const char *v=b->trig[i];
+        if(!*v) continue;
+        if(strncmp(v,"&(",2)) return;
+        v+=2;
+        for(;;) {
+            int el=0;used=0;
+            if(sscanf(v,"animelem=%2d%n",&el,&used)!=1 || !used || el<1 || el>30) return;
+            mask|=1u<<(el-1);v+=used;
+            if(!strcmp(v,")")) break;
+            if(strncmp(v,"||",2)) return;
+            v+=2;
+        }
+    }
+    if(mask && (mask&(mask-1))) st->hitElements=(int)mask;
 }
 static void parse_block(Block *b,RawState *st,int cmd) {
     if(!strcmp(b->kind,"command") && *b->name) {
@@ -116,6 +153,7 @@ static void parse_block(Block *b,RawState *st,int cmd) {
             raw.play[k].tick=tick;raw.play[k].element=element;
         }
     }
+    if(st && !strcmp(b->kind,"hitdef")) raw_schedule(st,b);
     if(st && !strcmp(b->kind,"hitdef") && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
         int element,tick=literal_tick(b->trig[1],&element);
         if(tick>=0) {st->firstHit=tick;st->firstElement=element;}
@@ -222,6 +260,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         if(!strcmp(k,"x")) b.vel=fixed_num(v,4000,0);
         if(!strncmp(k,"trigger",7)) {
             int g=!strcmp(k+7,"all")?0:raw_int(k+7,1,4,-1);
+            if(g<0) b.unknownTrigger=1;
             if(g>=0) {
                 size_t n=strlen(b.trig[g]);
                 // Each trigger line is a separate AND clause, even if it contains OR.
@@ -434,6 +473,10 @@ static int raw_animations(Actor *p,FILE *air) {
     }
     for(int j=0;j<9;j++) {
         int cost=raw.cost[j],k=cost>=2000?5:4;
+        // The two legacy starter slots only consume one HitDef.
+        // Preserve timed re-arming by loading those specials as techniques.
+        RawState *move=raw_state(raw.special[j]);
+        if(move && !move->air && cost>0 && (move->hitElements || move->hitPeriod)) continue;
         if(cost>=0 && cost<=9000 && import_attack(p,air,k,raw.special[j])) {
             p->motion.cost[k-4]=cost;
             p->recipe[k-4]=j+1;

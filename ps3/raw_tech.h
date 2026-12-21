@@ -29,27 +29,44 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
     if(state->firstElement>n) return 0;
     for(int i=1;i<state->firstElement;i++) tick+=frames[i-1].time;
     if(tick>=length) return 0;
-    int offset=b->size,pixel=offset+size;
+    if(state->hitElements && n<30 && ((unsigned)state->hitElements>>n)) return 0;
+    int offset=b->size,pixel=offset+size,used=offset?raw.bookUsed:0;
     U8 *stream=b->bytes+offset;
     for(int i=0;i<n;i++) {
         Frame *r=frames+i;
         int pixels=r->w*r->h;
-        if(pixels>(TECH_BYTES-pixel)/4) return 0;
-        int words[]={pixel,r->w,r->h,r->x,r->y,1000,r->flip,r->time,r->na,r->nh};
+        unsigned bytes=(unsigned)pixels*4;
+        int at=pixel;
+        for(int j=0;j<used;j++) {
+            if(raw.bookPixels[j].source==r->offset && raw.bookPixels[j].bytes==bytes) {
+                at=(int)raw.bookPixels[j].offset;
+                break;
+            }
+        }
+        if(at==pixel && pixels>(TECH_BYTES-pixel)/4) return 0;
+        int words[]={at,r->w,r->h,r->x,r->y,1000,r->flip,r->time,r->na,r->nh};
         for(int j=0;j<10;j++) raw_word(&stream,words[j]);
         for(int j=0;j<r->na+r->nh;j++) {
             Rect z=j<r->na?r->attack[j]:r->hurt[j-r->na];
             raw_word(&stream,z.l);raw_word(&stream,z.t);
             raw_word(&stream,z.r);raw_word(&stream,z.b);
         }
+        if(at!=pixel) continue;
+        if(used<SFF_MAX) {
+            raw.bookPixels[used].source=r->offset;
+            raw.bookPixels[used].bytes=bytes;
+            raw.bookPixels[used++].offset=at;
+        }
         U8 *dst=b->bytes+pixel;
         for(int j=0;j<pixels;j++) raw_word(&dst,p->pixels[r->offset/4+j]);
         pixel+=pixels*4;
     }
+    raw.bookUsed=used;
     Technique *m=b->list+b->count++;
-    m->id=state->id;m->key=key;m->cost=cost;m->count=1;m->duration=length;
+    m->direct=1;m->id=state->id;m->key=key;m->cost=cost;m->count=1;m->duration=length;
     m->part[0]=(Part){.id=state->id,.duration=length,.offset=offset,.count=n,
-        .vx=state->speed,.push=state->vx,.lift=state->vy,.stun=state->stun,.limit=1,
+        .vx=state->speed,.push=state->vx,.lift=state->vy,.stun=state->stun,.limit=!(state->hitPeriod || state->hitElements),
+        .period=state->hitPeriod,.hitmask=state->hitElements,
         .pause=state->pause,.targetPause=state->targetPause,.active=tick,.damage=state->damage,
         .chip=state->guard,.attack=1};
     for(int j=0;j<4;j++) m->part[0].velocity[j][0]=-1;

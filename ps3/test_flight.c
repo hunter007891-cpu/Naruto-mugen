@@ -25,5 +25,20 @@ int main(void) {
         assert(start_tech(p,1,d)==1);
         action(p,HURT);assert(!s->move);
     }
+    // A travelling contact helper must already be independent before
+    // owner recovery, including at ranges greater than the startup run.
+    m->part[1].attack=1|CONTACT_FOLLOW;
+    m->part[1].kind=17;
+    for(int d=-1;d<=1;d+=2) {
+        action(p,IDLE);p->power=1;p->x=500;
+        assert(start_tech(p,1,d)==1);
+        advance_tech(p);assert(!b->freeShot[0].move);
+        advance_tech(p);assert(b->released[1] && b->freeShot[0].move);
+        for(int i=0;i<2;i++) {advance_shots(b);advance_tech(p);}
+        assert(!b->current && !b->freeShot[1].move);
+        assert(free_x(b->freeShot,m->part+1)==500+d*8);
+        b->freeShot[0].count=1;advance_shots(b);
+        assert(!b->freeShot[0].move);
+    }
     puts("Shot origin, facing, owner interruption, expiry and non-spawn OK");
 }

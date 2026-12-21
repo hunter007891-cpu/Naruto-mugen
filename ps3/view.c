@@ -829,7 +829,7 @@ static void technique_paint(Actor *p,int detached) {
         const struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
-        if(!free && (a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
+        if(!free && (b->released[j] || a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
         int t=free?helper_age(a,free->age):part_age(b,a,j);
         if(!free && !a->kind) t=age;
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;

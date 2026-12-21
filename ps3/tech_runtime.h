@@ -97,7 +97,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
            m->sounds>12 || m->key<1 || m->key>33 || m->key==24 || m->cost<(m->key<=10) || m->cost>9000) return 0;
-        m->events=m->duration=0;
+        m->direct=m->events=m->duration=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
@@ -254,12 +254,49 @@ static int tech_roll(Book *b,int range) {
 }
 #include "helpers.h"
 // Snapshot postype=P2 when the helper is born. Walking away must be possible.
+static int flying(const Part *a) {
+    return a->kind<TEMPLATE && a->attack && (a->kind&3)==1 && !(a->kind&4) && a->vx;
+}
+// Copy only at the spawn boundary or when releasing a moving helper.
+// Publish the slot with its own origin, age and collision history.
+static int release_shot(Actor *p,Book *b,const Part *a,int j,int age) {
+    for(int slot=0;slot<LIVE_PARTS;slot++) {
+        struct FreeShot *f=&b->freeShot[slot];
+        if(f->move) continue;
+        f->x=p->x+p->dir*tech_x(b,a,j,0);
+        f->y=p->y+tech_y(b,a,j,0);
+        f->dir=p->dir;f->part=j;f->age=age;
+        f->hit=b->hits[j];f->count=b->counts[j];
+        f->vy=a->vy+b->jitter[j][2]*4000;
+        f->vx=a->vx;f->stop=0;
+        f->move=b->current;
+        return 1;
+    }
+    return 0;
+}
+static void detach(Actor *p) {
+    Book *b=&p->book;
+    Technique *m=tech_current(b);
+    if(!m) return;
+    for(int j=0;j<m->count;j++) {
+        const Part *a=m->part+j;
+        int age=b->tick-a->start;
+        if(!flying(a) || b->released[j] || age<0 || age>=a->duration ||
+           ((a->kind&16) && b->counts[j])) continue;
+        if(!release_shot(p,b,a,j,age)) break;
+        b->released[j]=1;
+    }
+}
 static void place_helpers(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
     Actor *q=game.p+(p==game.p);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
+        // MoveContact can change a projectile's state after the owner
+        // has recovered. Only the independent copy may collide or draw.
+        if((a->attack&CONTACT_FOLLOW) && flying(a) && b->tick==a->start && !b->released[j])
+            b->released[j]=release_shot(p,b,a,j,0);
         int barrage=m->id==3100 && a->id>=3111 && a->id<=3113 && a->kind;
         if(a->kind==EVENT_TRACK || a->kind>=TEMPLATE || !(a->kind&4) || b->tick<a->start) continue;
         if(!b->ready[j]) {
@@ -294,7 +331,7 @@ static int start_tech(Actor *p,int key,int dir) {
         memset(b->origin,0,sizeof b->origin);
         memset(b->ready,0,sizeof b->ready);
         memset(b->drag,0,sizeof b->drag);
-        place_helpers(p);
+        memset(b->released,0,sizeof b->released);
         b->pauseLeft=m->superTime;b->velocity=m->part[0].vx;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
@@ -303,31 +340,12 @@ static int start_tech(Actor *p,int key,int dir) {
             b->jitter[j][2]=tech_roll(b,a->rv);
         }
         memset(b->hits,0,sizeof b->hits);memset(b->counts,0,sizeof b->counts);
+        place_helpers(p);
         for(int j=0;j<12;j++) b->cursor[j]=1000000;
         tech_audio(b);
         return 1;
     }
     return 0;
-}
-// A moving Helper has its own lifetime. Do not transfer unspawned helpers,
-// stationary traps, body hitboxes, or a projectile already consumed on contact.
-static int flying(const Part *a) {
-    return a->kind<TEMPLATE && a->attack && (a->kind&3)==1 && !(a->kind&4) && a->vx;
-}
-static void detach(Actor *p) {
-    Book *b=&p->book;
-    Technique *m=tech_current(b);
-    if(!m) return;
-    int k=0;
-    for(int j=0;j<m->count;j++) {
-        Part *a=m->part+j;
-        int age=b->tick-a->start;
-        if(!flying(a) || age<0 || age>=a->duration || ((a->kind&16) && b->counts[j])) continue;
-        while(k<LIVE_PARTS && b->freeShot[k].move) k++;
-        if(k==LIVE_PARTS) break;
-        b->freeShot[k++]=(struct FreeShot){b->current,j,age,p->x+p->dir*tech_x(b,a,j,0),
-            p->y+tech_y(b,a,j,0),p->dir,b->hits[j],b->counts[j],a->vy+b->jitter[j][2]*4000,0,0};
-    }
 }
 static void advance_shots(Book *b) {
     for(int i=0;i<LIVE_PARTS;i++) {
@@ -414,6 +432,15 @@ static void advance_tech(Actor *p) {
         if(m->id==3100 && a->id==3103) b->velocity=(int64_t)b->velocity*p->motion.friction/1000;
     }
 }
+// A literal HitDef is armed until it connects or the next activation.
+// A late first contact cannot shift the subsequent TimeMod boundaries.
+static int direct_window(const Part *s,int age,int element) {
+    if(age<s->active) return 0;
+    if(s->period) return 1+(age-s->active)/s->period;
+    if(!s->hitmask) return 1;
+    for(int k=element<30?element:29;k>=0;k--) if(s->hitmask&(1<<k)) return k+1;
+    return 0;
+}
 static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
@@ -422,16 +449,19 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         Part *s=free?&b->list[free->move-1].part[free->part]:m->part+j;
-        if(!free && s->kind>=TEMPLATE) continue;
+        if(!free && (s->kind>=TEMPLATE || b->released[j])) continue;
         int age=free?free->age:part_age(b,s,j);
         int *last=free?&free->hit:&b->hits[j],*count=free?&free->count:&b->counts[j];
+        int direct=!free && m->direct;
         if(((s->kind&16) && (*count)) || !s->attack || (s->limit>0 && (*count)>=s->limit) || age<s->active || age<0 || age>=s->duration ||
-           ((*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
+           (!direct && (*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
         ArtFrame f;int hit[64];
         if(s->kind==SHURIKEN && (!free || free->stop)) continue;
         int frameAge=!free && (s->attack&REPEAT_HIT)?track_time(m,s,b->tick):age;
         if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:frameAge,&f,hit)) continue;
-        if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
+        int window=direct?direct_window(s,age,f.element):(s->hitmask?f.element+1:age+1);
+        if(direct && (!window || window==*last)) continue;
+        if(!direct && s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
         if(!f.n) continue;
         if(!target) target=target_frame(q,&temp);
         for(int u=0;u<f.n;u++) {
@@ -443,7 +473,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if(free) {dx=free_x(free,s)-p->x;dy=free_y(free,s)-p->y;}
             else if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
             if(!s->kind && reverse_strike(p,q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy})) {
-                (*last)=age+1;return 0;
+                (*last)=window;return 0;
             }
             helper_override(q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy});
             int overlap=0;
@@ -452,14 +482,18 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 if(box.l+dx<=h.r && box.r+dx>=h.l && box.t+dy<=h.b && box.b+dy>=h.t) {overlap=1;break;}
             }
             if(!overlap) continue;
+            if(override_contact(p,q,!!s->kind)) {
+                (*last)=window;(*count)++;
+                return 0;
+            }
             if((s->attack&UNBLOCKABLE) && q->state==GUARD) action(q,IDLE);
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
             if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
-            (*last)=s->hitmask?f.element+1:age+1;(*count)++;
+            (*last)=window;(*count)++;
             int facing=(free?free->dir:p->dir)*((s->kind&8)?-1:1);
             int score=fire_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
                                 p->x+dx,p->y+dy,facing,q);
-            if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return 0;
+            if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return s->chip;
             if(s->attack&CONTACT_FOLLOW) {
                 int owner=free?free->move:b->current;
                 Technique *source=b->list+owner-1;

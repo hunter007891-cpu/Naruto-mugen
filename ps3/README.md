@@ -1,6 +1,6 @@
 # PS3 | 0.39
 
-Use Fonte-0.39.4.zip e Recursos-0.39.zip juntos para recompilar com --reuse. O banco tech.bin da 0.37 é incompatível com esta versão.
+Use Fonte-0.39.5.zip e Recursos-0.39.zip juntos para recompilar com --reuse. O banco tech.bin da 0.37 é incompatível com esta versão.
 
 ## Compilação
 
@@ -27,7 +27,7 @@ Após instalar o PKG e dispensar a tela inicial do RPCS3, execute em terminais s
     bash tools/pulse.sh
     PULSE_SERVER=unix:/workspace/scratch/pa/socket bash tools/virtual.sh --no-gui /workspace/scratch/.config/rpcs3/dev_hdd0/game/NMBC00039/USRDIR/EBOOT.BIN
 
-Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. Para gravar a abertura, inicie capture.sh antes da execução do jogo em uma tela de número conhecido com o cache do RPCS3 já preparado. O roteiro seleciona Treinamento com Naruto Kid e Sasuke Kid no Training Field. Para gravar em 1080p, configure a saída do RPCS3 e a janela em 1920×1080, ajuste a tela do Xvfb para 1920x1080x24 e passe 1920x1080 como segundo argumento de capture.sh. Use um perfil de teste.
+Com o controle padrão, teclado emulado, perfil de teste e primeiro item ativo, passe a tela Xvfb impressa pelo segundo comando no lugar de :N. Para gravar a abertura, inicie capture.sh antes da execução do jogo em uma tela de número conhecido com o cache do RPCS3 já preparado. O roteiro seleciona Treinamento com Naruto Rikudou e Sasuke Kid no Training Field. Para gravar em 1080p, configure a saída do RPCS3 e a janela em 1920×1080, ajuste a tela do Xvfb para 1920x1080x24 e passe 1920x1080 como segundo argumento de capture.sh. Use um perfil de teste.
 
     bash ps3/capture.sh :N
     bash ps3/video.sh
@@ -89,9 +89,9 @@ Com os recursos extraídos no diretório atual, execute os testes na raiz do fon
     bash ps3/check_direct.sh release/USRDIR
     bash ps3/check_chains.sh release/USRDIR > livre.tsv
     bash ps3/check_chains.sh release/USRDIR guard > guarda.tsv
-    python3 -B ps3/report_guard.py tech39.tsv livre.tsv guarda.tsv > CONEXOES.md
+    python3 -B ps3/report_guard.py tech395.tsv livre.tsv guarda.tsv > CONEXOES.md
 
-O ZIP inclui tech39.tsv, tests39.tsv e guards39.tsv. Use os últimos dois no lugar de livre.tsv e guarda.tsv para reproduzir a tabela sem repetir as lutas. O segundo argumento opcional de check_direct.sh é a pasta original do PC com chars e stages. O teste das pastas percorre os arquivos locais sem enviar dados.
+O ZIP inclui tech395.tsv, tests395.tsv e guards395.tsv. Use os últimos dois no lugar de livre.tsv e guarda.tsv para reproduzir a tabela sem repetir as lutas. O segundo argumento opcional de check_direct.sh é a pasta original do PC com chars e stages. O teste das pastas percorre os arquivos locais sem enviar dados.
 
 ### Movimento e golpes da 0.39
 
@@ -107,22 +107,22 @@ check_routes.sh requer GCC, zlib e stdbuf. O teste das variantes usa as cinco en
 
 Para repetir a gravação complementar com as direções iniciais preservadas, use uma nova execução do RPCS3 e os comandos abaixo. O número da tela depende do Xvfb.
 
-    bash ps3/capture.sh :0 1280x720 henge
-    bash ps3/video.sh henge
+    bash ps3/capture.sh :0 1280x720 indrakid
+    bash ps3/video.sh indrakid
 
-## Patch cumulativo 0.39.4 para a base NMBC00039
+## Patch cumulativo 0.39.5 para a base NMBC00039
 
 Para gerar o instalador com a árvore e os recursos 0.39 já extraídos, use o código atualizado. Para reproduzir exatamente o fonte da base anterior ao patch, use o commit f2ed9a0.
 
     ELF_ONLY=1 bash ps3/build.sh --reuse
-    unzip -o Recursos-Patch-0.39.4.zip -d /workspace/scratch/changes394
+    unzip -o Recursos-Patch-0.39.5.zip -d /workspace/scratch/changes395
     bash ps3/check.sh
     bash ps3/patch.sh
 
-A saída é /workspace/scratch/Patch-0.39.4.pkg. O diretório de trabalho é criado do zero por mktemp. O script exige o mesmo identificador, verifica os sete arquivos inclusos e atualiza APP_VER para 01.04. No emulador, instale primeiro o PKG base 0.39, depois o patch. Com o emulador fechado, verifique o conteúdo do pacote de atualização.
+A saída é /workspace/scratch/Patch-0.39.5.pkg. O diretório de trabalho é criado do zero por mktemp. O script exige o mesmo identificador, verifica os sete arquivos inclusos e atualiza APP_VER para 01.05. No emulador, instale primeiro o PKG base 0.39, depois o patch. Com o emulador fechado, verifique o conteúdo do pacote de atualização.
 
     cd /workspace/scratch
-    python3 ../Naruto-mugen/ps3/check_install.py Patch-0.39.4.pkg "$(cat patchpath39)/build/pkg" .config/rpcs3/dev_hdd0/game/NMBC00039
+    python3 ../Naruto-mugen/ps3/check_install.py Patch-0.39.5.pkg "$(cat patchpath39)/build/pkg" .config/rpcs3/dev_hdd0/game/NMBC00039
 
 Para repetir a auditoria das definições de comandos, passe o ZIP do GameDreamFactory e/ou a pasta chars do jogo. A saída conta comandos lidos, comandos vinculados, comandos com mais de uma regra, arestas do grafo, condições avaliáveis no estado inicial e itens ignorados pelo analisador. Estes últimos incluem transições sem destino constante. A coluna de condições não comprova que um golpe acontece em partida.
 
@@ -133,24 +133,24 @@ Para repetir a auditoria das definições de comandos, passe o ZIP do GameDreamF
     bash ps3/check_routes.sh release/USRDIR cues
     bash ps3/check_routes.sh release/USRDIR barrage
 
-Para repetir os vídeos, inicie o roteiro antes de abrir o jogo no RPCS3 com o perfil de teclado padrão em Xvfb e o monitor de áudio Game.monitor. Troque :0 pelo display em uso. Execute o jogo em outra sessão. Cada tomada começa com uma nova execução. Na primeira use os comandos abaixo. Nas outras acrescente o mesmo argumento minato ou indra a ambos.
+Para repetir os vídeos, inicie o roteiro antes de abrir o jogo no RPCS3 com o perfil de teclado padrão em Xvfb e o monitor de áudio Game.monitor. Troque :0 pelo display em uso. Execute o jogo em outra sessão. Cada tomada começa com uma nova execução. Na primeira use os comandos abaixo. Nas outras acrescente o mesmo argumento zabuza ou tenten a ambos.
 
-    bash ps3/capture.sh :0 1280x720
-    bash ps3/video.sh
+    bash ps3/capture.sh :0 1280x720 indrakid
+    bash ps3/video.sh indrakid
 
 ## Recompilar os bancos a partir dos originais fornecidos
 
 Etapa opcional para desenvolvimento. Para jogar, basta a base e a atualização. Para usar só os binários convertidos, use os arquivos de recursos acima. Para regenerar os bancos, use ROOT apontando à pasta original do PC com chars e data. Os arquivos slots e tech39.tsv no ZIP do fonte fixam a ordem e a referência da base 0.39.
 
     BASE=/workspace/scratch/v39/release/USRDIR
-    OUT=/workspace/scratch/changes394
-    python3 -B ps3/patch_banks.py "$ROOT" "$BASE" tech39.tsv "$OUT" tech393.tsv gains394.tsv <slots
-    python3 -B ps3/roster_index.py "$ROOT" "$OUT" "$OUT/tech394.tsv" <slots
-    python3 -B ps3/cancels.py "$ROOT" "$OUT/tech394.tsv" "$OUT/cancel.bin" <slots >cancel394.tsv
-    bash ps3/check_patch.sh "$BASE" "$OUT" cues39.tsv cues393.tsv gains393.tsv patch394.tsv >resultados.tsv
-    cmp resultados.tsv branches394.tsv
+    OUT=/workspace/scratch/changes395
+    python3 -B ps3/patch_banks.py "$ROOT" "$BASE" tech39.tsv "$OUT" tech394.tsv manifest395.tsv <slots
+    python3 -B ps3/roster_index.py "$ROOT" "$OUT" "$OUT/tech395.tsv" <slots
+    python3 -B ps3/cancels.py "$ROOT" "$OUT/tech395.tsv" "$OUT/cancel.bin" <slots >cancel395.tsv
+    bash ps3/check_patch.sh "$BASE" "$OUT" cues39.tsv cues394.tsv gains393.tsv patch394.tsv >resultados.tsv
+    cmp resultados.tsv branches395.tsv
 
-O manifesto opcional gains394.tsv fixa o lote validado para recompilação. Omita esse último argumento para tentar os candidatos pendentes de tech393.tsv durante o desenvolvimento. Os nomes tech393.bin e cues393.bin são intencionais para substituir a revisão anterior. O script check_patch.sh também compara os eventos com a base e a 0.39.3 e confere a saída das técnicas anteriores contra patch394.tsv.
+O manifesto opcional manifest395.tsv fixa o lote validado para recompilação. Omita esse último argumento para tentar os candidatos pendentes de tech394.tsv durante o desenvolvimento. Os nomes tech393.bin e cues393.bin são intencionais para substituir a revisão anterior. O script check_patch.sh também compara os eventos com a base e a 0.39.4 e confere a saída das técnicas anteriores contra patch394.tsv.
 
 Para conferir no diretório instalado, defina USRDIR com o caminho da instalação após o patch.
 
@@ -159,6 +159,6 @@ Para conferir no diretório instalado, defina USRDIR com o caminho da instalaç�
     bash ps3/check_routes.sh "$USRDIR" cues
     bash ps3/check_chains.sh "$USRDIR" guard
     bash ps3/check_motion.sh "$USRDIR" > movimentos.tsv
-    cmp movimentos.tsv motion394.tsv
+    cmp movimentos.tsv motion395.tsv
 
 O teste motion percorre os 134 defensores para cada um dos quatro comandos reavaliados, a 200, 400 e 600 unidades de distância, em ambas as direções. A gravação alternativa de Sasuke Indra contra Sasuke Kid usa o argumento indrakid nos dois roteiros de captura.
