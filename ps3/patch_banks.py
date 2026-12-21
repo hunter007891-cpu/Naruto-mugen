@@ -52,7 +52,7 @@ if __name__=='__main__':
         return i,root/'chars'/slots[k].split('\t')[1],motion
     common=combat_cues.bank(root/'data/common.snd')
     changed={}
-    with Pool(3) as pool, (out/'tech393.bin').open('wb') as book, (out/'cues393.bin').open('wb') as cues, (out/'gains395.tsv').open('w') as gains, (out/'cues395.tsv').open('w') as events:
+    with Pool(3) as pool, (out/'tech393.bin').open('wb') as book, (out/'cues393.bin').open('wb') as cues, (out/'gains396.tsv').open('w') as gains, (out/'cues396.tsv').open('w') as events:
         book.write(bytes(139*8))
         cues.write(bytes(139*8))
         tasks=((*args(i),(),extensions(previous[i],old[i]) if verified is None else
@@ -78,6 +78,6 @@ if __name__=='__main__':
             for row in extra:
                 if tuple(row[:4]) not in accepted(previous[i]):print(*row,sep='\t',file=gains)
             print(i,len(extra),len(data),len(sounds),missing,flush=True)
-    with (out/'tech395.tsv').open('w') as f:
+    with (out/'tech396.tsv').open('w') as f:
         for i,rows in old.items():
             for row in changed.get(i,rows):print(*row,sep='\t',file=f)

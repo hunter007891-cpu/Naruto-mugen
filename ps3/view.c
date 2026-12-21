@@ -834,7 +834,7 @@ static void technique_paint(Actor *p,int detached) {
         if(!free && !a->kind) t=age;
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
-        if(!tech_frame(b,a,a->kind>=SHURIKEN?t%4:t,&f,NULL)) continue;
+        if(!tech_frame(b,a,art_tick(a,t),&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
         if(a->kind>=SHURIKEN) sy=sy*a->near/1000;
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);

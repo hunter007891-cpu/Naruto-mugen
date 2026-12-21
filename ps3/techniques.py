@@ -373,6 +373,12 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         if grab:
             follow=grab
             if victim:
+                victim+=bt.victim_life(states[hit['p2stateno']],'poweradd')
+                # A split PowerAdd charges the second portion only on capture.
+                paid=-num(head.get('poweradd'))
+                deferred_cost=-num(fields(states[str(grab)].split('[')[0]).get('poweradd'))
+                if root and 0<paid<cost and deferred_cost==cost-paid:
+                    ops.append((grab,bt.DEFER_COST,start+duration,1,deferred_cost,0,0))
                 for c in controls(states[hit['p2stateno']]):
                     if c.get('type')!='velset' or 'triggerall' in c:continue
                     when=time(c.get('trigger1',''),[])
@@ -514,7 +520,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 pos,cnt=pictures(a,sc,False)
             except (ValueError,IndexError,KeyError,OSError,StopIteration):continue
             length=sum(max(1,c[3]) for c in clips[a])
-            art.append(pack(0,0,0,a,2|anchor,start+when,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
+            # The first word is unused for passive art. Store its AIR cycle
+            # separately from the lifetime requested by RemoveExplod.
+            loop=bt.effect_loop(h,ctrls,when,length) if expanded and required<0 and all(c[3]>0 for c in clips[a]) else 0
+            art.append(pack(length if loop else 0,0,0,a,2|anchor,start+when,loop or max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
     commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
     if active_form:

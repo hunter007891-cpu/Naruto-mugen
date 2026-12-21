@@ -141,13 +141,29 @@ def hit_override(body,duration):
         if hi>lo and dist<=1000:
             return int(h['stateno']),(OVERRIDE,lo,hi-lo,dist,int('ap' in attrs or {'np','sp','hp'}<=set(attrs)),0)
 
-def victim_life(body):
+VICTIM_POWER,DEFER_COST=15,16
+
+def effect_loop(effect,ctrls,when,period):
+    """Only an explicit matching RemoveExplod may extend a looping AIR."""
+    ident=effect.get('id','')
+    if (effect.get('removetime')!='-1' or not ident.isdigit() or
+            not 0<period<=480 or 'triggerall' in effect):return 0
+    stops=[]
+    for c in ctrls:
+        if c.get('type')!='removeexplod' or c.get('id', '-1') not in (ident,'-1'):continue
+        if [k for k in c if k.startswith('trigger')]!=['trigger1']:return 0
+        end=re.fullmatch(r'time=(\d+)',compact(c['trigger1']))
+        if not end:return 0
+        if int(end[1])>when:stops.append(int(end[1])-when)
+    return min(stops) if stops and min(stops)<=480 else 0
+
+def victim_life(body,controller='lifeadd'):
     """Extract complete literal LifeAdd schedules for the captured target."""
     result=[]
     for raw in re.split(r'(?m)^\s*\[state\b',body)[1:]:
         pairs=re.findall(r'(?m)^\s*([\w.]+)\s*=([^\n]*)',raw)
         h={k:compact(v) for k,v in pairs}
-        if h.get('type')!='lifeadd':continue
+        if h.get('type')!=controller:continue
         if not re.fullmatch(r'-[1-9]\d{0,2}',h.get('value','')) or h.get('kill','1') not in ('0','1'):return []
         terms=[(k,compact(v)) for k,v in pairs if k.startswith('trigger')]
         if len([k for k,v in terms if k=='trigger1'])!=1:return []
@@ -162,5 +178,5 @@ def victim_life(body):
             else:return []
         if every:lo+=(-lo)%every
         if lo>hi or not lo or hi>=480 or (not every and hi!=lo):return []
-        result.append((VICTIM_LIFE,lo,hi-lo+1,-int(h['value']),int(h.get('kill','1')),every))
+        result.append((VICTIM_POWER if controller=="poweradd" else VICTIM_LIFE,lo,hi-lo+1,-int(h['value']),int(h.get('kill','1')),every))
     return result

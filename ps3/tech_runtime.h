@@ -98,6 +98,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
            m->sounds>12 || m->key<1 || m->key>33 || m->key==24 || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->direct=m->events=m->duration=0;
+        int deferred=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
@@ -112,6 +113,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
             for(int k=0;k<4;k++) if(a->velocity[k][1]<-400000 || a->velocity[k][1]>400000) return 0;
             if(a->kind==EVENT_TRACK) {
                 if(!valid_event(a)) return 0;
+                if(a->near==DEFER_COST_OP && (deferred++ || a->x>=m->cost)) return 0;
                 m->events++;
             }
             if(a->kind<TEMPLATE && (!a->kind || a->attack) && a->start+a->duration>m->duration) m->duration=a->start+a->duration;
@@ -325,7 +327,12 @@ static int start_tech(Actor *p,int key,int dir) {
         if(m->cost>p->power || p->shot.casting ||
            (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
-        p->power-=m->cost;b->current=i+1;b->tick=b->helperTick=0;
+        p->power-=m->cost;
+        if(m->events) for(int k=0;k<m->count;k++) {
+            Part *e=m->part+k;
+            if(e->kind==EVENT_TRACK && e->near==DEFER_COST_OP) p->power+=e->x;
+        }
+        b->current=i+1;b->tick=b->helperTick=0;
         b->held=b->branchEnd=b->reversed=b->targetDelay=0;
         memset(b->skip,0,sizeof b->skip);
         memset(b->origin,0,sizeof b->origin);

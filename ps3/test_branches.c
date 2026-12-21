@@ -23,6 +23,19 @@ int main(int argc,char **argv) {
         Technique *m=NULL;
         for(int i=0;i<b->count;i++) if(b->list[i].id==state && b->list[i].key==key) m=b->list+i;
         assert(m);
+        int prison=(id==68 || id==70 || id==82) && state==1400;
+        int split=((prison && id!=68) || (state==1300 && (id==34 || id==45 || id==72 || id==113)))?500:0;
+        if(prison) {
+            int sphere=0;
+            for(int j=0;j<m->count;j++) {
+                Part *e=&m->part[j];
+                if(e->id!=831 || e->kind!=2)continue;
+                assert(e->duration==195 && e->near>0 && e->near<195);
+                assert(art_tick(e,e->near)==0 && art_tick(e,194)==194%e->near);
+                sphere++;
+            }
+            assert(sphere==1);
+        }
         int variants=0,at[4]={0},buttons=0,reverse=-1,healing=0;
         for(int j=0;j<m->count;j++) {
             Part *e=m->part+j;
@@ -46,7 +59,7 @@ int main(int argc,char **argv) {
                 reset(d,gap);game.life=1000;
                 p->hp=healing?100:1000;
                 b->current=b->pauseLeft=0;
-                assert(start_tech(p,key,d)==1 && p->power==9000-cost);
+                assert(start_tech(p,key,d)==1 && p->power==9000-cost+split);
                 int start=p->hp,sent=0;
                 for(int t=0;t<1250;t++) {
                     int held=buttons && b->current && b->tick+1<at[v]?buttons:0;
@@ -62,10 +75,42 @@ int main(int argc,char **argv) {
                 assert(!b->current && !b->capture && !q->freeze && q->state!=HURT && !p->y && !q->y);
                 assert(p->hp<=game.life);
                 int damage=10000-q->hp;
+                if(split)assert(p->power==9000-cost+(damage?0:split));
+                if(prison) {
+                    assert(!damage || damage==145);
+                    assert(q->power==(damage?7955:9000));
+                    assert(p->power==9000-cost+(damage?0:split));
+                }
                 if(reverse>=0 && gap==950) assert(!damage && !b->reversed);
                 if(damage>peak) peak=damage;
                 if(p->hp-start>hp) hp=p->hp-start;
                 hits+=damage>0;retaliated+=!!b->reversed;count++;runs++;
+            }
+            if(prison) {
+                // Guard, interrupted hold, lethal damage disabled until
+                // the finisher and clamping the target's meter at zero.
+                for(int mode=0;mode<3;mode++) {
+                    reset(d,150);game.life=1000;q->hp=20;q->power=50;
+                    if(!mode) {
+                        update(&menu,(int[]){0,0},(int[]){0,BACK});
+                        assert(q->state==GUARD);
+                    }
+                    assert(start_tech(p,key,d)==1);
+                    int caught=0,stopped=0;
+                    for(int t=0;t<450;t++) {
+                        update(&menu,(int[]){0,0},(int[]){0,mode==0?BACK:0});
+                        caught|=b->capture;
+                        if(mode==1 && q->power<50 && !stopped) {
+                            action(p,HURT);p->stun=8;stopped=q->hp;
+                        }
+                        if(mode==2 && q->hp==1)stopped=1;
+                        if(game.over)break;
+                    }
+                    if(!mode)fprintf(stderr,"guard %d %d %d %d %d %d\n",id,d,caught,q->hp,q->power,p->power);
+                    if(!mode)assert(!caught && q->hp==20 && q->power==50 && p->power==9000-cost+split);
+                    if(mode==1)assert(caught && stopped && q->hp==stopped && !b->capture && q->power==39);
+                    if(mode==2)assert(caught && stopped && !q->hp && !q->power);
+                }
             }
             assert(healing ? hp>0 && !hits : hits>0);
             if(reverse>=0) assert(retaliated>0 && retaliated<count);

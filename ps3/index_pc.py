@@ -16,7 +16,7 @@ with zipfile.ZipFile(out/'Combate-PC.zip') as z, (out/'Susanoos.tsv').open('w') 
             a=re.search(r'(?im)^\s*anim\s*=\s*([^;\r\n]+)',m[2])
             print(p,text.count('\n',0,m.start())+1,m[1],a[1].strip() if a else '-',','.join(refs) or '?',sep='\t',file=f)
 
-print('# Especiais 0.39.5\n\nAtalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.\n')
+print('# Especiais 0.39.6\n\nAtalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.\n')
 keys=['','↓↘→ X','↓↘→ □','↓↘→ △','↓↙← X','↓↙← □','↓↙← △','↓↘→ □+X ou ↓ X','↓↘→ □+△ ou ↓ □','↓↘→ X+△ ou ↓ △']
 from form_rules import FORMS
 forms=["↓ X","↓ □","↓ △","↓ ○","↓ ○"]
