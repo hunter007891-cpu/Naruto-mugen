@@ -1,4 +1,14 @@
-# 0.39.2 | Carregamento, luta e testes
+# 0.39.3 | Carregamento, luta e testes
+
+## Caminho dos dados do patch
+
+1. O compilador de perfis da base lê CMD, CNS, AIR, SFF e SND. Em `patch_banks.py` uma revisão só entra quando mantém as chaves de estado e comando antes aceitas e acrescenta pelo menos uma. Quatro caminhos que falharam na simulação estão em DEFERRED. Os relatórios completos ficam em tech393.tsv e gains393.tsv.
+2. Cada um dos dois bancos incrementais começa com 139 pares de posição e tamanho em big-endian. Cada registro zlib representa um perfil completo, pois seus quadros e sons usam posições locais. Isso permite manter tech.bin e cues.bin para os demais. A leitura reaproveita os buffers de descompressão. O descritor é fechado depois da leitura. O teto do banco de eventos passa de 2.400.000 para 3.000.000 bytes por jogador, mais 1,2 MB para o par em XDR. Não há cópia desses bancos completos no RSX.
+3. Durante a luta, o corpo acompanha a linha de tempo da técnica. Os clones independentes do Barrage usam o contador próprio e suas pausas de impacto para imagem, áudio e colisão. O avanço por distância não pula os mesmos quadros nos clones.
+4. Um HitDef de captura requer contato. No acerto, a entrada p1stateno ativa a continuação, que executa os deslocamentos literais de TargetBind nos elementos AIR. No erro a continuação termina sem puxar. A troca de ação cancela a captura. Os efeitos de paralisia reconhecidos usam a pausa ou o tempo de saída do estado de destino. Não se emula todo o estado personalizado do adversário.
+5. Para pastas originais, raw_actor.h registra PlaySnd com tempo ou elemento literal. raw_tech.h monta eventos por jogador, reaproveita PCM idêntico dentro da mesma pasta e entrega ao mixer de 12 vozes. O carregamento aceita até 2.048 eventos e até 48 mil amostras mono a 16 kHz por clipe nesse caminho. Os especiais diretos respeitam o primeiro elemento ou instante de ativação suportado e pausas distintas do atacante e da vítima. O interpretador ainda tem limitações com expressões compostas, sons condicionais e múltiplos HitDefs por estado.
+
+Os dados preparados e a importação direta têm coberturas diferentes. O teste de carregamento de uma pasta confirma leitura, sem atestar que toda a lógica CNS foi executada.
 
 ## Importação e combate da 0.39.2
 

@@ -1,4 +1,4 @@
-# Conexões e teste de defesa da 0.39.2
+# Conexões e teste de defesa da 0.39.3
 
 Cada linha representa uma abertura e uma técnica. Faça o comando logo no impacto, invertendo as direções se o adversário estiver à esquerda. Distâncias em unidades do port, primeiro com o adversário à direita, depois à esquerda. Cada valor é a primeira distância que funcionou entre 100 e 380, em passos de 40. O teste usou chakra cheio e um alvo de índice 100.
 
@@ -9,6 +9,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Naruto_Kid | X | ↓↘→ X | rasengan | 1000 | 500 | Contato | 180 / 180 |
 | G6_Naruto_Kid | □ | ↓↘→ X | rasengan | 1000 | 500 | Contato | 100 / 100 |
 | G6_Naruto_Kid | △ | ↓↘→ X | rasengan | 1000 | 500 | Contato | 100 / 100 |
+| G6_Naruto_Kid | X | ↓↙← □ | sexy jutsu | 1300 | 500 | Contato | 100 / 100 |
+| G6_Naruto_Kid | □ | ↓↙← □ | sexy jutsu | 1300 | 500 | Contato | 100 / 100 |
+| G6_Naruto_Kid | △ | ↓↙← □ | sexy jutsu | 1300 | 500 | Contato | 100 / 100 |
 | G6_Naruto_Kid | X | ↓↘→ △ | bunshin rendan | 1400 | 1000 | Contínuo | 260 / 260 |
 | G6_Naruto_Kid | △ | ↓↘→ △ | bunshin rendan | 1400 | 1000 | Contínuo | 180 / 180 |
 | G6_Naruto_Kid | X | ↓↙← △ | kage bunshin assault | 1500 | 1000 | Contínuo | 100 / 100 |
@@ -20,6 +23,7 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Naruto_Kid | X | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 140 / 140 |
 | G6_Naruto_Kid | □ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 140 / 140 |
 | G6_Naruto_Kid | △ | ↓↘→ □+△ | uzumaki barrage | 3100 | 2500 | Contínuo | 140 / 140 |
+| G6_Naruto | X | ↓↙← □ | kuchiyose gamakichi | 1300 | 500 | Contato | 100 / 100 |
 | G6_Naruto | X | ↓↘→ △ | rasenrengan | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Naruto | X | ↓↘→ □+△ | naruto rendan | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Naruto | X | ↓↘→ X+△ | fuuton rasen shuriken | 3200 | 3000 | Contato | 100 / 100 |
@@ -99,6 +103,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_Kid | X | ↓↘→ △ | sasuke no taijutsu | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Kid | □ | ↓↘→ △ | sasuke no taijutsu | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Kid | △ | ↓↘→ △ | sasuke no taijutsu | 1400 | 1000 | Contínuo | 100 / 100 |
+| G6_Sasuke_Kid | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Kid | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Kid | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_Kid | X | ↓↘→ □+X | katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Kid | △ | ↓↘→ □+X | katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Kid | X | ↓↘→ □+△ | lions barrage | 3100 | 2500 | Contato | 100 / 100 |
@@ -112,6 +119,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_Hebi | X | ↓↘→ △ | kuchiyose manda | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi | □ | ↓↘→ △ | kuchiyose manda | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi | △ | ↓↘→ △ | kuchiyose manda | 1400 | 1000 | Contínuo | 100 / 100 |
+| G6_Sasuke_Hebi | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Hebi | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Hebi | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_Hebi | X | ↓↘→ □+X | chidori eiso | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi | □ | ↓↘→ □+X | chidori eiso | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi | △ | ↓↘→ □+X | chidori eiso | 3000 | 2000 | Contínuo | 100 / 100 |
@@ -127,6 +137,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_Hebi_BC | X | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi_BC | □ | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi_BC | △ | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
+| G6_Sasuke_Hebi_BC | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Hebi_BC | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Hebi_BC | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_Hebi_BC | X | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi_BC | □ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Hebi_BC | △ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
@@ -148,6 +161,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_Akatsuki | X | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Akatsuki | □ | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Akatsuki | △ | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
+| G6_Sasuke_Akatsuki | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Akatsuki | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Akatsuki | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_Akatsuki | X | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Akatsuki | □ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Sasuke_Akatsuki | △ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
@@ -163,6 +179,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_Taka | X | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Taka | □ | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Taka | △ | ↓↙← □ | chidori nagashi | 1300 | 1500 | Contínuo | 100 / 100 |
+| G6_Sasuke_Taka | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Taka | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_Taka | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_Taka | X | ↓↘→ △ | chidori eiso | 1700 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Taka | □ | ↓↘→ △ | chidori eiso | 1700 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_Taka | △ | ↓↘→ △ | chidori eiso | 1700 | 1500 | Contínuo | 100 / 100 |
@@ -183,6 +202,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_War | X | ↓↘→ △ | chidori eiso | 1400 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_War | □ | ↓↘→ △ | chidori eiso | 1400 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_War | △ | ↓↘→ △ | chidori eiso | 1400 | 1500 | Contínuo | 100 / 100 |
+| G6_Sasuke_War | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_War | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Sasuke_War | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Sasuke_War | X | ↓↘→ □+X | amaterasu | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_War | △ | ↓↘→ □+X | amaterasu | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sasuke_War | X | ↓↘→ □+△ | tsukuyomi | 3100 | 2500 | Contato | 180 / 180 |
@@ -191,10 +213,17 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sasuke_War | X | ↓↘→ X+△ | susanoo arrow | 3200 | 3000 | Contínuo | 260 / 260 |
 | G6_Sasuke_War | □ | ↓↘→ X+△ | susanoo arrow | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Sasuke_War | △ | ↓↘→ X+△ | susanoo arrow | 3200 | 3000 | Contínuo | 260 / 260 |
+| Sasuke Indra | X | ↓↘→ △ | shinra tensie | 1400 | 1000 | Contínuo | 100 / 100 |
+| Sasuke Indra | □ | ↓↘→ △ | shinra tensie | 1400 | 1000 | Contínuo | 100 / 100 |
+| Sasuke Indra | △ | ↓↘→ △ | shinra tensie | 1400 | 1000 | Contínuo | 100 / 100 |
 | Sasuke Indra | X | ↓↘→ □+X | kuchiyose aoda | 1700 | 1000 | Contínuo | 100 / 100 |
 | Sasuke Indra | □ | ↓↘→ □+X | kuchiyose aoda | 1700 | 1000 | Contínuo | 100 / 100 |
 | Sasuke Indra | △ | ↓↘→ □+X | kuchiyose aoda | 1700 | 1000 | Contínuo | 100 / 100 |
-| Sasuke Indra | □ | ↓↘→ □+△ | susano lv2 arrow | 1900 | 1500 | Contato | 300 / 300 |
+| Sasuke Indra | X | ↓↘→ X+△ | chibaku tensei | 1800 | 2000 | Contato | 100 / 100 |
+| Sasuke Indra | □ | ↓↘→ X+△ | chibaku tensei | 1800 | 2000 | Contato | 100 / 100 |
+| Sasuke Indra | △ | ↓↘→ X+△ | chibaku tensei | 1800 | 2000 | Contato | 100 / 100 |
+| Sasuke Indra | X | ↓↘→ □+△ | susano lv2 arrow | 1900 | 1500 | Contato | 260 / 260 |
+| Sasuke Indra | □ | ↓↘→ □+△ | susano lv2 arrow | 1900 | 1500 | Contato | 220 / 220 |
 | Sasuke Indra | △ | ↓↘→ □+△ | susano lv2 arrow | 1900 | 1500 | Contínuo | 100 / 100 |
 | G6_Sasuke_The_Last | X | ↓↘→ X | chidori | 1000 | 1000 | Contato | 100 / 100 |
 | G6_Sasuke_The_Last | □ | ↓↘→ X | chidori | 1000 | 1000 | Contato | 100 / 100 |
@@ -255,11 +284,19 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Kakashi_Sharingan | □ | ↓↙← X | raiton bushin | 1900 | 1000 | Contínuo | 100 / 100 |
 | G6_Kakashi_Sharingan | X | ↓↘→ □ | raiju hashiri no jutsu | 2870 | 1000 | Contato | 100 / 100 |
 | G6_Kakashi_Sharingan | □ | ↓↘→ □ | raiju hashiri no jutsu | 2870 | 1000 | Contato | 100 / 100 |
+| G6_Kakashi_Sharingan | X | ↓↙← △ | genjutsu sharingan | 2900 | 500 | Contato | 100 / 100 |
+| G6_Kakashi_Sharingan | □ | ↓↙← △ | genjutsu sharingan | 2900 | 500 | Contato | 100 / 100 |
 | G6_Kakashi_Sharingan | X | ↓↘→ □+△ | raikiri so raising | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Kakashi_Sharingan | □ | ↓↘→ □+△ | raikiri so raising | 3100 | 2500 | Contínuo | 100 / 100 |
+| kakashi | X | ↓↙← X | suiton suiryudan no jutsu | 1100 | 1000 | Contato | 100 / 100 |
+| kakashi | □ | ↓↙← X | suiton suiryudan no jutsu | 1100 | 1000 | Contato | 100 / 100 |
+| kakashi | △ | ↓↙← X | suiton suiryudan no jutsu | 1100 | 1000 | Contato | 100 / 100 |
 | kakashi | X | ↓↙← □ | rasengan | 1300 | 1000 | Contato | 100 / 100 |
 | kakashi | □ | ↓↙← □ | rasengan | 1300 | 1000 | Contato | 100 / 100 |
 | kakashi | △ | ↓↙← □ | rasengan | 1300 | 1000 | Contato | 100 / 100 |
+| kakashi | X | ↓↘→ △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| kakashi | □ | ↓↘→ △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| kakashi | △ | ↓↘→ △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | kakashi | X | ↓↘→ □+△ | raikiri so raising | 1700 | 1500 | Contínuo | 100 / 100 |
 | kakashi | □ | ↓↘→ □+△ | raikiri so raising | 1700 | 1500 | Contínuo | 100 / 100 |
 | kakashi | △ | ↓↘→ □+△ | raikiri so raising | 1700 | 1500 | Contínuo | 100 / 100 |
@@ -301,12 +338,17 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Asuma | X | ↓↘→ △ | chakra trench knife | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Asuma | □ | ↓↘→ △ | chakra trench knife | 1400 | 1000 | Contínuo | 100 / 100 |
 | G6_Asuma | □ | ↓↘→ □+△ | katon haisekishou | 3000 | 2500 | Contato | 220 / 220 |
+| G6_Asuma | X | ↓↘→ □+X | fuuton senpuuken | 3200 | 2000 | Contínuo | 100 / 100 |
+| G6_Asuma | □ | ↓↘→ □+X | fuuton senpuuken | 3200 | 2000 | Contínuo | 100 / 100 |
 | Kurenai | X | ↓↘→ X | 1000 | 1000 | 1000 | Contínuo | 100 / 100 |
 | Kurenai | □ | ↓↘→ X | 1000 | 1000 | 1000 | Contínuo | 100 / 100 |
 | Kurenai | △ | ↓↘→ X | 1000 | 1000 | 1000 | Contínuo | 100 / 100 |
 | Kurenai | X | ↓↙← X | 1100 | 1100 | 1000 | Contínuo | 100 / 100 |
 | Kurenai | □ | ↓↙← X | 1100 | 1100 | 1000 | Contínuo | 100 / 100 |
 | Kurenai | △ | ↓↙← X | 1100 | 1100 | 1000 | Contínuo | 100 / 100 |
+| Kurenai | X | ↓↙← □ | 1300 | 1300 | 500 | Contato | 100 / 100 |
+| Kurenai | □ | ↓↙← □ | 1300 | 1300 | 500 | Contato | 100 / 100 |
+| Kurenai | △ | ↓↙← □ | 1300 | 1300 | 500 | Contato | 100 / 100 |
 | Kurenai | X | ↓↘→ △ | 1400 | 1400 | 500 | Contínuo | 100 / 100 |
 | Kurenai | □ | ↓↘→ △ | 1400 | 1400 | 500 | Contínuo | 100 / 100 |
 | Kurenai | △ | ↓↘→ △ | 1400 | 1400 | 500 | Contínuo | 100 / 100 |
@@ -340,6 +382,8 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Neji | □ | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Neji | X | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contínuo | 140 / 140 |
 | G6_Neji | □ | ↓↙← △ | hakke sanjuni sho | 1500 | 1500 | Contínuo | 140 / 140 |
+| G6_Neji | X | ↓↘→ □+X | hakke hasangeki | 3000 | 2000 | Contínuo | 100 / 100 |
+| G6_Neji | □ | ↓↘→ □+X | hakke hasangeki | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Neji | X | ↓↘→ □+△ | juuken burst | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Neji | □ | ↓↘→ □+△ | juuken burst | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Neji | X | ↓↘→ X+△ | hakke rokujuu yonshou | 3200 | 3000 | Contato | 100 / 100 |
@@ -353,6 +397,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Shikamaru | X | ↓↘→ □+△ | portable water field | 3100 | 2500 | Contato | 100 / 100 |
 | G6_Shikamaru | □ | ↓↘→ □+△ | portable water field | 3100 | 2500 | Contato | 100 / 100 |
 | G6_Shikamaru | △ | ↓↘→ □+△ | portable water field | 3100 | 2500 | Contato | 100 / 100 |
+| G6_Ino | X | ↓↙← □ | imposible heart | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Ino | □ | ↓↙← □ | imposible heart | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Ino | △ | ↓↙← □ | imposible heart | 1300 | 1000 | Contato | 100 / 100 |
 | G6_Ino | X | ↓↘→ △ | shin ranshin no jutsu | 1500 | 1000 | Contínuo | 100 / 100 |
 | G6_Ino | □ | ↓↘→ △ | shin ranshin no jutsu | 1500 | 1000 | Contínuo | 100 / 100 |
 | G6_Ino | △ | ↓↘→ △ | shin ranshin no jutsu | 1500 | 1000 | Contínuo | 100 / 100 |
@@ -520,6 +567,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Obito_Kid | X | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
 | Obito_Kid | □ | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
 | Obito_Kid | △ | ↓↘→ □ | kunai throw | 1200 | 500 | Contínuo | 100 / 100 |
+| Obito_Kid | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| Obito_Kid | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| Obito_Kid | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | Obito_Kid | X | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | Obito_Kid | □ | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | Obito_Kid | △ | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
@@ -581,6 +631,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Raikage_Ay | □ | ↓↘→ X+△ | kajugan raiton impact | 3200 | 3000 | Contato | 100 / 100 |
 | G6_Kabuto | X | ↓↘→ X | chakra mesu | 1000 | 1000 | Contato | 100 / 100 |
 | G6_Kabuto | △ | ↓↘→ X | chakra mesu | 1000 | 1000 | Contato | 100 / 100 |
+| G6_Kabuto | X | ↓↙← □ | nehan shuoja no jutsu | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Kabuto | □ | ↓↙← □ | nehan shuoja no jutsu | 1300 | 1000 | Contato | 100 / 100 |
+| G6_Kabuto | △ | ↓↙← □ | nehan shuoja no jutsu | 1300 | 1000 | Contato | 100 / 100 |
 | G6_Kabuto | X | ↓↙← △ | doton mogura takaki no jutsu | 1500 | 1000 | Contato | 100 / 100 |
 | G6_Kabuto | △ | ↓↙← △ | doton mogura takaki no jutsu | 1500 | 1000 | Contato | 100 / 100 |
 | G6_Kabuto | X | ↓↘→ □+X | katon kasumi embu no jutsu | 3000 | 2000 | Contato | 100 / 100 |
@@ -601,6 +654,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Kabuto | X | ↓↙← △ | muu | 1500 | 2000 | Contato | 100 / 100 |
 | Kabuto | □ | ↓↙← △ | muu | 1500 | 2000 | Contato | 260 / 260 |
 | Kabuto | △ | ↓↙← △ | muu | 1500 | 2000 | Contato | 180 / 180 |
+| Kabuto | X | ↓↘→ □+△ | poison smoke | 1700 | 1000 | Contínuo | 100 / 100 |
+| Kabuto | □ | ↓↘→ □+△ | poison smoke | 1700 | 1000 | Contínuo | 100 / 100 |
+| Kabuto | △ | ↓↘→ □+△ | poison smoke | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Kabuto_Sennin | X | ↓↘→ X | kuchiyose snake | 1000 | 1000 | Contínuo | 100 / 100 |
 | G6_Kabuto_Sennin | □ | ↓↘→ X | kuchiyose snake | 1000 | 1000 | Contínuo | 100 / 100 |
 | G6_Kabuto_Sennin | X | ↓↙← □ | rashoumon | 1100 | 1000 | Contínuo | 100 / 100 |
@@ -664,6 +720,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Itachi | X | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Itachi | □ | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Itachi | △ | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
+| G6_Itachi | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Itachi | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Itachi | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Itachi | X | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi | □ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi | △ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
@@ -832,9 +891,12 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Itachi_Edo | X | ↓↘→ □ | cuervos | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi_Edo | □ | ↓↘→ □ | cuervos | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi_Edo | △ | ↓↘→ □ | cuervos | 1200 | 1000 | Contínuo | 100 / 100 |
-| G6_Itachi_Edo | X | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
+| G6_Itachi_Edo | X | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 180 / 180 |
 | G6_Itachi_Edo | □ | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
 | G6_Itachi_Edo | △ | ↓↙← X | katon no jutsu | 1300 | 1500 | Contínuo | 100 / 100 |
+| G6_Itachi_Edo | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Itachi_Edo | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Itachi_Edo | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Itachi_Edo | X | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi_Edo | □ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
 | G6_Itachi_Edo | △ | ↓↘→ △ | shuriken rendan | 1700 | 1000 | Contínuo | 100 / 100 |
@@ -869,6 +931,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_MaskedMan | X | ↓↘→ □ | kibaku dama | 1200 | 1000 | Contato | 100 / 100 |
 | G6_MaskedMan | □ | ↓↘→ □ | kibaku dama | 1200 | 1000 | Contato | 100 / 100 |
 | G6_MaskedMan | △ | ↓↘→ □ | kibaku dama | 1200 | 1000 | Contato | 100 / 100 |
+| G6_MaskedMan | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_MaskedMan | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_MaskedMan | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_MaskedMan | X | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_MaskedMan | □ | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_MaskedMan | △ | ↓↘→ □+X | triple katon | 3000 | 2000 | Contínuo | 100 / 100 |
@@ -886,6 +951,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Tobi_War | X | ↓↘→ □ | giant shuriken rendan | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Tobi_War | □ | ↓↘→ □ | giant shuriken rendan | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Tobi_War | △ | ↓↘→ □ | giant shuriken rendan | 1200 | 1000 | Contínuo | 100 / 100 |
+| G6_Tobi_War | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Tobi_War | □ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
+| G6_Tobi_War | △ | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Tobi_War | X | ↓↘→ □+X | tenbakusou no jutsu | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Tobi_War | □ | ↓↘→ □+X | tenbakusou no jutsu | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Tobi_War | △ | ↓↘→ □+X | tenbakusou no jutsu | 3000 | 2000 | Contínuo | 100 / 100 |
@@ -895,6 +963,7 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Obito | X | ↓↙← X | katon bakufu ranbu | 1100 | 1500 | Contínuo | 100 / 100 |
 | G6_Obito | X | ↓↘→ □ | giant shuriken rendan | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Obito | X | ↓↘→ △ | mokuton: chika no ne no jutsu | 1400 | 1000 | Contínuo | 100 / 100 |
+| G6_Obito | X | ↓↙← △ | genjutsu sharingan | 1500 | 500 | Contato | 100 / 100 |
 | G6_Obito | X | ↓↘→ X+△ | kuchiyose juubi: tenpenchi | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Obito | □ | ↓↘→ X+△ | kuchiyose juubi: tenpenchi | 3200 | 3000 | Contínuo | 100 / 100 |
 | Yugito | X | ↓↙← X | hinezumi | 1100 | 1000 | Contínuo | 100 / 100 |
@@ -989,6 +1058,10 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Killer_Bee | △ | ↓↘→ □+△ | bijuu lariat | 3100 | 2500 | Contato | 100 / 100 |
 | G6_Madara | X | ↓↘→ X | katon gokakyu(hold) | 1000 | 1000 | Contínuo | 100 / 100 |
 | G6_Madara | □ | ↓↘→ X | katon gokakyu(hold) | 1000 | 1000 | Contínuo | 100 / 100 |
+| G6_Madara | X | ↓↙← X | katon(hold) | 1100 | 1500 | Contato | 100 / 100 |
+| G6_Madara | □ | ↓↙← X | katon(hold) | 1100 | 1500 | Contato | 100 / 100 |
+| G6_Madara | X | ↓↙← △ | fujutsu kyuin | 1500 | 500 | Contato | 100 / 100 |
+| G6_Madara | □ | ↓↙← △ | fujutsu kyuin | 1500 | 500 | Contato | 100 / 100 |
 | G6_Madara | X | ↓↘→ △ | mokuton yukai kotan | 1900 | 1500 | Contato | 100 / 100 |
 | G6_Madara | □ | ↓↘→ △ | mokuton yukai kotan | 1900 | 1500 | Contato | 100 / 100 |
 | G6_Madara | X | ↓↘→ □+X | mokuton kajukai korin | 3100 | 2000 | Contínuo | 100 / 100 |
@@ -1037,6 +1110,12 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Shisui | X | ↓↘→ □ | shunshin no jutsu | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Shisui | □ | ↓↘→ □ | shunshin no jutsu | 1200 | 1000 | Contínuo | 100 / 100 |
 | G6_Shisui | △ | ↓↘→ □ | shunshin no jutsu | 1200 | 1000 | Contínuo | 100 / 100 |
+| G6_Shisui | X | ↓↙← △ | koto amatsukami: kobo | 1500 | 500 | Contato | 100 / 100 |
+| G6_Shisui | □ | ↓↙← △ | koto amatsukami: kobo | 1500 | 500 | Contato | 100 / 100 |
+| G6_Shisui | △ | ↓↙← △ | koto amatsukami: kobo | 1500 | 500 | Contato | 100 / 100 |
+| G6_Shisui | X | ↓↘→ □+X | mokuton kajukai korin | 3000 | 2000 | Contato | 100 / 100 |
+| G6_Shisui | □ | ↓↘→ □+X | mokuton kajukai korin | 3000 | 2000 | Contato | 100 / 100 |
+| G6_Shisui | △ | ↓↘→ □+X | mokuton kajukai korin | 3000 | 2000 | Contato | 100 / 100 |
 | G6_Shisui | X | ↓↘→ □+△ | kuchiyose kyubi | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Shisui | □ | ↓↘→ □+△ | kuchiyose kyubi | 3100 | 2500 | Contínuo | 100 / 100 |
 | G6_Shisui | △ | ↓↘→ □+△ | kuchiyose kyubi | 3100 | 2500 | Contínuo | 100 / 100 |
@@ -1087,6 +1166,12 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | G6_Sarada | X | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Sarada | □ | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
 | G6_Sarada | △ | ↓↘→ □ | fuuma shuriken | 1200 | 500 | Contínuo | 100 / 100 |
+| G6_Sarada | X | ↓↙← △ | genjutsu sharingan | 1500 | 1000 | Contato | 100 / 100 |
+| G6_Sarada | □ | ↓↙← △ | genjutsu sharingan | 1500 | 1000 | Contato | 100 / 100 |
+| G6_Sarada | △ | ↓↙← △ | genjutsu sharingan | 1500 | 1000 | Contato | 100 / 100 |
+| G6_Sarada | X | ↓↘→ □+X | katon dai gokakyu | 3000 | 2000 | Contínuo | 100 / 100 |
+| G6_Sarada | □ | ↓↘→ □+X | katon dai gokakyu | 3000 | 2000 | Contínuo | 100 / 100 |
+| G6_Sarada | △ | ↓↘→ □+X | katon dai gokakyu | 3000 | 2000 | Contínuo | 100 / 100 |
 | G6_Sarada | X | ↓↘→ X+△ | power liberation | 3200 | 3000 | Contato | 100 / 100 |
 | G6_Sarada | □ | ↓↘→ X+△ | power liberation | 3200 | 3000 | Contínuo | 100 / 100 |
 | G6_Sarada | △ | ↓↘→ X+△ | power liberation | 3200 | 3000 | Contínuo | 100 / 100 |
@@ -1136,6 +1221,9 @@ Cada linha representa uma abertura e uma técnica. Faça o comando logo no impac
 | Hagoromo_Otsutsuki | X | ↓↙← △ | n special 6 | 1500 | 1000 | Contato | 100 / 100 |
 | Hagoromo_Otsutsuki | □ | ↓↙← △ | n special 6 | 1500 | 1000 | Contato | 100 / 100 |
 | Hagoromo_Otsutsuki | △ | ↓↙← △ | n special 6 | 1500 | 1000 | Contato | 100 / 100 |
+| hamura_Otsutsuki | X | ↓↘→ X | n special 1 | 1000 | 1000 | Contínuo | 100 / 100 |
+| hamura_Otsutsuki | □ | ↓↘→ X | n special 1 | 1000 | 1000 | Contínuo | 100 / 100 |
+| hamura_Otsutsuki | △ | ↓↘→ X | n special 1 | 1000 | 1000 | Contínuo | 100 / 100 |
 | hamura_Otsutsuki | X | ↓↙← X | n special 2 | 1100 | 1000 | Contínuo | 100 / 100 |
 | hamura_Otsutsuki | □ | ↓↙← X | n special 2 | 1100 | 1000 | Contínuo | 100 / 100 |
 | hamura_Otsutsuki | △ | ↓↙← X | n special 2 | 1100 | 1000 | Contínuo | 100 / 100 |

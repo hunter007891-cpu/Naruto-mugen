@@ -75,4 +75,21 @@ int main(void) {
     p->book.freeShot[0].move=0;
     assert(vm_test(p,0,"numhelper=0"));
     puts("CMD timing, charge, release, simultaneous buttons, mirrored inputs and trigger groups OK");
+    int el;
+    assert(literal_tick("&(animelem=3)",&el)==0 && el==3);
+    assert(literal_tick("&(time=9)",&el)==9 && !el);
+    assert(literal_tick("&(time=0)&&(var(2))",&el)<0);
+    assert(literal_tick("&(time=500)",&el)<0);
+    f=tmpfile();assert(f);
+    fputs("[Statedef 99001]\nanim=511\n"
+          "[State 99001,1]\ntype=PlaySnd\ntrigger1=Time = 3\nvalue=S3,9\n"
+          "[State 99001,2]\ntype=PlaySnd\ntrigger1=AnimElem=4\nvalue=2,1\n"
+          "[State 99001,3]\ntype=HitDef\ntrigger1=AnimElem=2\npausetime=3,11\ndamage=8\n",f);
+    rewind(f);
+    int before=raw.events;
+    script_file(f,p,0);fclose(f);
+    RawState *extra=raw_state(99001);
+    assert(extra && extra->pause==3 && extra->targetPause==11 && extra->firstElement==2);
+    assert(raw.events==before+2 && raw.play[before].tick==3 && raw.play[before+1].element==4);
+    puts("Timed PlaySnd, AIR element triggers and asymmetric HitDef pause OK");
 }

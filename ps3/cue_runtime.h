@@ -33,7 +33,9 @@ static void load_cues(Book *b,int id) {
     FILE *f=fopen(ROOT "cues.bin","rb");
     U8 rec[8];
     if(!f) return;
-    if((unsigned)id<139 && get_at(f,id*8,rec,8)) {
+    uLongf patch;
+    if(!(overlay(ROOT "cues393.bin",id,&patch) && read_cues(&b->cues,plane,plane+patch))
+       && (unsigned)id<139 && get_at(f,id*8,rec,8)) {
         unsigned size=network32(rec+4);
         uLongf len=sizeof plane;
         if(size && size<=sizeof packed && get_at(f,network32(rec),packed,size) &&

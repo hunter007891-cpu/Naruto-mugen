@@ -13,7 +13,7 @@ int main(void) {
     q->fighter=11;
     assert(switch_bank(p,0) && switch_bank(q,0));
     int complete[2]={0};
-    for(int d=-1;d<=1;d+=2) for(int gap=110;gap<=320;gap+=10) {
+    for(int d=-1;d<=1;d+=2) for(int gap=110;gap<=320;gap++) {
         reset(d,gap);
         Book *b=&p->book;
         b->current=b->pauseLeft=0;
@@ -29,7 +29,7 @@ int main(void) {
         printf("side %d gap %d mask %d damage %d combo %d\n",d,gap,mask,damage,p->combo);
         assert(!b->current && !p->y && !q->y);
         if(gap<=280) assert(mask==15 && damage==300);
-        if(gap>=140 && gap<=280) assert(p->combo==5);
+        if(gap<=280) assert(p->combo==5);
         if(gap>=300) assert(!mask && !damage);
     }
     assert(complete[0]==complete[1]);

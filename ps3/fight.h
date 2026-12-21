@@ -46,7 +46,7 @@ typedef struct {
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
     int fallLock,fallDamage,landedDamage;
     int warpLock,freeze,tactic,hold,cooldown;
-    int shift,steps,vx,cue,power,trail,subX,subY,stun,combo,comboTicks;
+    int shift,steps,vx,cue,power,trail,subX,subY,stun,scriptedHit,combo,comboTicks;
     int bufferTime,warped,buffered,blocked,first[ACTIONS],active[ACTIONS],x,y,vy,dir,hp,state,index,age,elapsed,spent,flash,slot;
     CastData cast;
     Flight shot;

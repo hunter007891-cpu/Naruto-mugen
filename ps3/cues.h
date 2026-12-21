@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-enum { CUE_MAX=2048, CUE_BYTES=2400000, VOICES=12, BURSTS=6, CUE_HIT=-1, CUE_GUARD=-2 };
+enum { CUE_MAX=2048, CUE_BYTES=3000000, VOICES=12, BURSTS=6, CUE_HIT=-1, CUE_GUARD=-2 };
 typedef struct { int state, tick, kind, offset, length, x, y, flags; } Cue;
 typedef struct { int off, samples, pos; } Voice;
 typedef struct { int x,y,dir,age; const Cue *cue; } Burst;

@@ -7,12 +7,15 @@ typedef struct {int group,number;} SoundId;
 typedef struct {
     int id,anim,damage,guard,stun,pause,speed,vx,vy,airx,airy,shake,gain,air;
     SoundId sound[3];
+    int targetPause,firstHit,firstElement;
     int next[3],onGuard[3],start[3];
 } RawState;
 static struct {
     char names[9][64],unsupported[64][32];
     int kinds;
     RawState states[1536];
+    int events;
+    struct {int state,tick,element;SoundId sound;} play[CUE_MAX];
     int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
     Frame decoded[SFF_MAX];
     int seen[SFF_MAX];
@@ -44,6 +47,18 @@ typedef struct {
     int vel;
 } Block;
 #include "MugenCombatAnalyzer.h"
+// Parse only an entire literal predicate. Never treat an expression,
+// e.g. Time = 0 && Var(2), as a literal keyframe.
+static int literal_tick(const char *s,int *element) {
+    int n;char tail;
+    *element=0;
+    if(!strcmp(s,"&(1)") || !strcmp(s,"&(!time)")) return 0;
+    if(sscanf(s,"&(time=%4d%c",&n,&tail)==2 && tail==')' && !strchr(s+2,'(') &&
+       n>=0 && n<=480 && strchr(s,')')[1]==0) return n;
+    if(sscanf(s,"&(animelem=%4d%c",&n,&tail)==2 && tail==')' &&
+       n>0 && n<=256 && strchr(s,')')[1]==0) {*element=n;return 0;}
+    return -1;
+}
 static void parse_block(Block *b,RawState *st,int cmd) {
     if(!strcmp(b->kind,"command") && *b->name) {
         char sequence[64]={0};
@@ -67,7 +82,23 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
     if(!st && !cmd) return;
-    if(st && !strcmp(b->kind,"playsnd") && st->sound[0].group<0) raw_sound(st->sound,b->value);
+    if(st && !strcmp(b->kind,"playsnd")) {
+        if(st->sound[0].group<0) raw_sound(st->sound,b->value);
+        int element,tick=literal_tick(b->trig[1],&element);
+        const char *v=b->value+(*b->value=='s');
+        SoundId id;char tail;
+        if(tick>=0 && !*b->trig[0] && !*b->trig[2] && !*b->trig[3] && !*b->trig[4] &&
+           sscanf(v,"%5d,%5d%c",&id.group,&id.number,&tail)==2 &&
+           id.group>=0 && id.number>=0 && raw.events<CUE_MAX) {
+            int k=raw.events++;
+            raw.play[k].state=st->id;raw.play[k].sound=id;
+            raw.play[k].tick=tick;raw.play[k].element=element;
+        }
+    }
+    if(st && !strcmp(b->kind,"hitdef") && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
+        int element,tick=literal_tick(b->trig[1],&element);
+        if(tick>=0) {st->firstHit=tick;st->firstElement=element;}
+    }
     if(st && !strcmp(b->kind,"velset") && strstr(b->trig[1],"time=0")) st->speed=b->vel;
     if(strcmp(b->kind,"changestate")) return;
     int to=raw_int(b->value,1,999999,0);
@@ -183,7 +214,10 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         if(!s || strcmp(b.kind,"hitdef")) continue;
         char *y=strchr(v,',');
         if(!strcmp(k,"damage")) {s->damage=raw_int(v,0,999,0);s->guard=y?raw_int(y+1,0,999,0):0;}
-        if(!strcmp(k,"pausetime")) s->pause=raw_int(v,0,120,0);
+        if(!strcmp(k,"pausetime")) {
+            s->pause=raw_int(v,0,120,0);
+            s->targetPause=y?raw_int(y+1,0,120,s->pause):s->pause;
+        }
         if(!strcmp(k,"ground.hittime")) s->stun=raw_int(v,0,300,12);
         if(!strcmp(k,"ground.velocity")) {s->vx=fixed_num(v,4000,0);s->vy=y?fixed_num(y+1,4000,0):0;}
         if(!strcmp(k,"air.velocity")) {s->airx=fixed_num(v,4000,0);s->airy=y?fixed_num(y+1,4000,0):0;}
@@ -499,7 +533,7 @@ static int raw_load(Actor *p,const char *path,int side) {
     if(!ok) return 0;
     FILE *snd=resolve_def(file,path,d.sound)?fopen(file,"rb"):NULL;
     if(snd) {
-        raw_tech_audio(&p->book,snd);
+        raw_tech_audio(p,snd);
         for(int k=0;k<13;k++) {
             RawState *s=raw_state(p->motion.attack[k]);
             if(!s || !s->id) continue;

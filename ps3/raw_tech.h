@@ -22,6 +22,10 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
         active+=r->na;length+=r->time;
     }
     if(!active || !length || length>480 || size>TECH_BYTES-b->size) return 0;
+    int tick=state->firstHit;
+    if(state->firstElement>n) return 0;
+    for(int i=1;i<state->firstElement;i++) tick+=frames[i-1].time;
+    if(tick>=length) return 0;
     int offset=b->size,pixel=offset+size;
     U8 *stream=b->bytes+offset;
     for(int i=0;i<n;i++) {
@@ -43,7 +47,7 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
     m->id=state->id;m->key=key;m->cost=cost;m->count=1;m->duration=length;
     m->part[0]=(Part){.id=state->id,.duration=length,.offset=offset,.count=n,
         .vx=state->speed,.push=state->vx,.lift=state->vy,.stun=state->stun,.limit=1,
-        .pause=state->pause,.targetPause=state->pause,.damage=state->damage,
+        .pause=state->pause,.targetPause=state->targetPause,.active=tick,.damage=state->damage,
         .chip=state->guard,.attack=1};
     for(int j=0;j<4;j++) m->part[0].velocity[j][0]=-1;
     b->size=pixel;
@@ -66,18 +70,63 @@ static void link_commands(Actor *p,FILE *air) {
         r->tech=1;r->slot=j;
     }
 }
-static void raw_tech_audio(Book *b,FILE *snd) {
-    int16_t samples[8000];
-    for(int i=0;i<b->count;i++) {
-        Technique *m=b->list+i;
-        RawState *s=raw_state(m->id);
+// Build the same sorted voice bank as the prepared profiles. Decode only
+// reachable states and reuse a sample across all occurrences in this folder.
+static void raw_tech_audio(Actor *p,FILE *snd) {
+    Book *b=&p->book;
+    CueBank *c=&b->cues;
+    static int16_t samples[48000];
+    static struct {SoundId id;int off,n;} cache[CUE_MAX];
+    int used=0,bytes=0;
+    for(int j=0;j<13+b->count;j++) {
+        Technique *m=j>=13?b->list+j-13:NULL;
+        int id=m?m->id:p->motion.attack[j];
+        RawState *s=id?raw_state(id):NULL;
         if(!s) continue;
-        int n=pcm(snd,s->sound[0],samples,8000,16000);
-        if(n<=0 || n>(TECH_BYTES-b->size)/2) continue;
-        m->sounds=1;m->sound[0][1]=b->size;m->sound[0][2]=n;
-        for(int k=0;k<n;k++) {
-            b->bytes[b->size++]=(uint16_t)samples[k]>>8;
-            b->bytes[b->size++]=(uint16_t)samples[k]&255;
+        int first=c->count;
+        for(int k=0;k<raw.events+3 && c->count<CUE_MAX;k++) {
+            SoundId sound;
+            int tick=0;
+            if(k>=raw.events) {
+                int which=k-raw.events;
+                if(!m || (!which && c->count!=first)) continue;
+                sound=s->sound[which];tick=-which;
+            } else {
+                if(raw.play[k].state!=id) continue;
+                sound=raw.play[k].sound;tick=raw.play[k].tick;
+                int el=raw.play[k].element;
+                if(el && m) {
+                    if(el>m->part[0].count) continue;
+                    for(int r=1;r<el;r++) {
+                        ArtFrame frame;
+                        if(!tech_frame(b,m->part,tick,&frame,NULL)) {tick=m->duration;break;}
+                        tick+=frame.time;
+                    }
+                } else if(el) {
+                    int a=j<2?LIGHT+j:EXTRA1+j-2;
+                    if(el>p->count[a]) continue;
+                    for(int r=1;r<el;r++) tick+=p->frames[p->first[a]+r-1].time;
+                }
+                if(tick>480 || (m && tick>=m->duration)) continue;
+            }
+            if(sound.group<0) continue;
+            int z=0;
+            while(z<used && (cache[z].id.group!=sound.group || cache[z].id.number!=sound.number)) z++;
+            if(z==used) {
+                int n=pcm(snd,sound,samples,48000,16000);
+                if(n<=0 || n>(CUE_BYTES-bytes)/2) continue;
+                cache[z].id=sound;cache[z].off=bytes;cache[z].n=n;used++;
+                U8 *data=(U8 *)c->data;
+                for(int r=0;r<n;r++) {
+                    data[bytes++]=(uint16_t)samples[r]>>8;
+                    data[bytes++]=(uint16_t)samples[r]&255;
+                }
+            }
+            int slot=c->count++;
+            while(slot && c->events[slot-1].state>id) {
+                c->events[slot]=c->events[slot-1];slot--;
+            }
+            c->events[slot]=(Cue){.state=id,.tick=tick,.offset=cache[z].off,.length=cache[z].n};
         }
     }
 }

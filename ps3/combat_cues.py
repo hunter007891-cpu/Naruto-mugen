@@ -10,7 +10,7 @@ from hud import bank
 from tech_timing import spawn_times, base_expressions
 from form_rules import FORMS
 
-MAX_DATA=2400000
+MAX_DATA=3000000
 HIT, GUARD=-1,-2
 
 def trigger(h,clip):

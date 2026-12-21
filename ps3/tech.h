@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "cues.h"
 enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
+enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
@@ -24,7 +25,7 @@ typedef struct {
     int ready[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
-    int skipped;
+    int helperTick,capture;
     int pending,contactState,contactType,pauseLeft,velocity;
     unsigned seed;
     int jitter[TECH_PARTS][3];
@@ -34,6 +35,17 @@ typedef struct {
 typedef struct {int off,w,h,x,y,ratio,flip,time,n,nh,element;} ArtFrame;
 static inline Technique *tech_current(Book *b) {
     return b->current?b->list+b->current-1:0;
+}
+// Real simulation time for unbound helpers. A root ChangeState may skip
+// animation frames and HitDef pauses may freeze only the two combatants.
+static inline int part_age(const Book *b,const Part *s,int slot) {
+    if(!b->drag[slot]) return b->tick-s->start;
+    int age=b->helperTick-s->start;
+    if(b->counts[slot] && age>=b->hits[slot]) {
+        int stopped=age-b->hits[slot]+1;
+        age-=stopped<s->pause?stopped:s->pause;
+    }
+    return age;
 }
 // ChangeAnim loops only the body. Helpers and their hitboxes keep their own time.
 static inline int body_age(const Technique *m,int tick,int *age) {

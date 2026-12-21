@@ -1,6 +1,6 @@
 # PS3 | 0.39
 
-Use os dois ZIPs da 0.39 juntos para recompilar com --reuse. O banco tech.bin da 0.37 é incompatível com esta versão.
+Use Fonte-0.39.3.zip e Recursos-0.39.zip juntos para recompilar com --reuse. O banco tech.bin da 0.37 é incompatível com esta versão.
 
 ## Compilação
 
@@ -110,18 +110,19 @@ Para repetir a gravação complementar com as direções iniciais preservadas, u
     bash ps3/capture.sh :0 1280x720 henge
     bash ps3/video.sh henge
 
-## Patch cumulativo 0.39.2 para a base NMBC00039
+## Patch cumulativo 0.39.3 para a base NMBC00039
 
 Para gerar o instalador com a árvore e os recursos 0.39 já extraídos, use o código atualizado. Para reproduzir exatamente o fonte da base anterior ao patch, use o commit f2ed9a0.
 
     ELF_ONLY=1 bash ps3/build.sh --reuse
+    unzip -o Recursos-Patch-0.39.3.zip -d /workspace/scratch/changes393
     bash ps3/check.sh
     bash ps3/patch.sh
 
-A saída é /workspace/scratch/Patch-0.39.2.pkg. O diretório de trabalho é criado do zero por mktemp. O script exige o mesmo identificador, verifica os três caminhos inclusos e atualiza APP_VER para 01.02. No emulador, instale primeiro o PKG base 0.39, depois o patch. Com o emulador fechado, verifique o conteúdo do pacote de atualização.
+A saída é /workspace/scratch/Patch-0.39.3.pkg. O diretório de trabalho é criado do zero por mktemp. O script exige o mesmo identificador, verifica os sete arquivos inclusos e atualiza APP_VER para 01.03. No emulador, instale primeiro o PKG base 0.39, depois o patch. Com o emulador fechado, verifique o conteúdo do pacote de atualização.
 
     cd /workspace/scratch
-    python3 ../Naruto-mugen/ps3/check_install.py Patch-0.39.2.pkg "$(cat patchpath39)/build/pkg" .config/rpcs3/dev_hdd0/game/NMBC00039
+    python3 ../Naruto-mugen/ps3/check_install.py Patch-0.39.3.pkg "$(cat patchpath39)/build/pkg" .config/rpcs3/dev_hdd0/game/NMBC00039
 
 Para repetir a auditoria das definições de comandos, passe o ZIP do GameDreamFactory e/ou a pasta chars do jogo. A saída conta comandos lidos, comandos vinculados, comandos com mais de uma regra, arestas do grafo, condições avaliáveis no estado inicial e itens ignorados pelo analisador. Estes últimos incluem transições sem destino constante. A coluna de condições não comprova que um golpe acontece em partida.
 
@@ -132,4 +133,23 @@ Para repetir a auditoria das definições de comandos, passe o ZIP do GameDreamF
     bash ps3/check_routes.sh release/USRDIR cues
     bash ps3/check_routes.sh release/USRDIR barrage
 
-Para a segunda captura, copie a pasta Iwabe completa para USRDIR/chars/ e deixe apenas os dois extras preparados da base antes dela. Execute capture.sh :N 1280x720 iwabe e depois video.sh iwabe. O roteiro usa a página 2. A primeira captura usa Naruto Kid nos dois lados.
+Para a segunda captura, copie a pasta Iwabe completa para USRDIR/chars/ e deixe apenas os dois extras preparados da base antes dela. Execute capture.sh :N 1280x720 iwabe e depois video.sh iwabe. O roteiro usa a página 2. A primeira captura usa Naruto Kid contra Sasuke Kid.
+
+## Recompilar os bancos a partir dos originais fornecidos
+
+Etapa opcional para desenvolvimento. Para jogar, basta a base e a atualização. Para usar só os binários convertidos, use os arquivos de recursos acima. Para regenerar os bancos, use ROOT apontando à pasta original do PC com chars e data. Os arquivos slots e tech39.tsv no ZIP do fonte fixam a ordem e a referência da base 0.39.
+
+    BASE=/workspace/scratch/v39/release/USRDIR
+    OUT=/workspace/scratch/changes393
+    python3 -B ps3/patch_banks.py "$ROOT" "$BASE" tech39.tsv "$OUT" <slots
+    python3 -B ps3/roster_index.py "$ROOT" "$OUT" "$OUT/tech393.tsv" <slots
+    python3 -B ps3/cancels.py "$ROOT" "$OUT/tech393.tsv" "$OUT/cancel.bin" <slots >cancel393.tsv
+    bash ps3/check_patch.sh "$BASE" "$OUT" cues39.tsv >resultados.tsv
+    cmp resultados.tsv patch393.tsv
+
+Para conferir no diretório instalado, defina USRDIR com o caminho da instalação após o patch.
+
+    bash ps3/check_direct.sh "$USRDIR" "$ROOT"
+    bash ps3/check_routes.sh "$USRDIR" barrage
+    bash ps3/check_routes.sh "$USRDIR" cues
+    bash ps3/check_chains.sh "$USRDIR" guard

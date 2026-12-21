@@ -168,6 +168,7 @@ static int load(Actor *p,int id) {
     return 1;
 }
 static void action(Actor *p,int state) {
+    p->book.capture=p->scriptedHit=0;
     p->vx=0;
     if(state!=HURT) p->fallLock=p->fallDamage=0;
     p->pose=p->poseTime=p->crouch=0;
@@ -709,6 +710,7 @@ static int width(const Actor *p,int side) {
 static int bound_position(int v,int min,int max) {return v<min?min:v>max?max:v;}
 // Separate the two push boxes before hit testing, including wall pressure.
 static void separate(Actor *p,int dir) {
+    if(p->book.capture || p[1].book.capture) return;
     Actor *l=dir==1?p:p+1,*r=dir==1?p+1:p;
     int low=wall(-1)+width(l,-1),high=wall(1)-width(r,1);
     l->x=bound_position(l->x,low,wall(1)-width(l,1));
@@ -854,6 +856,7 @@ static int update(Menu *m,int *key,int *held) {
     if(game.hitstop) {
         for(int i=0;i<2;i++) {
             Actor *a=game.p+i;
+            helper_tick(&a->book);
             int d=a->x<game.p[1-i].x?1:-1;
             if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode))))
                 freeze_input(a,key[i],held[i],d);
@@ -890,6 +893,7 @@ static int update(Menu *m,int *key,int *held) {
             if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode)))) freeze_input(p+i,key[i],held[i],i?-dir:dir);
             continue;
         }
+        if(p[1-i].book.capture && p[i].state==HURT) continue;
         Book *book=&p[i].book;
         if(cmd_dispatch(p+i,i?-dir:dir)) continue;
         int pending=book->pending;
@@ -943,6 +947,19 @@ static int update(Menu *m,int *key,int *held) {
         }
         advance(p+i,p[i].cmd.used?k:command(p+i,k,h,d),h,d);
     }
+    // Apply TargetBind after both players advance, before Clsn1/Clsn2.
+    for(int i=0;i<2;i++) {
+        Actor *a=p+i,*q=p+1-i;
+        Book *b=&a->book;
+        if(!b->capture || !b->current) continue;
+        Technique *move=tech_current(b);
+        for(int j=0;j<move->count;j++) {
+            Part *s=move->part+j;
+            if(s->kind!=BIND_TRACK || b->tick!=s->start) continue;
+            q->x=bound_position(a->x+a->dir*s->x*4,wall(-1)+width(q,-1),wall(1)-width(q,1));
+            q->y=s->y*4;q->subX=q->subY=q->vx=q->vy=0;
+        }
+    }
     keep_in_frame(p);
     separate(p,p[0].warped || p[1].warped?(p[0].x<p[1].x?1:-1):dir);
     if(p[0].x!=p[1].x) for(int i=0;i<2;i++)
@@ -962,7 +979,7 @@ static int update(Menu *m,int *key,int *held) {
     for(int i=0;i<2;i++) {
         Actor *a=p+i;
         if(!super && a->guardTime && !--a->guardTime) a->guards=0;
-        if(damage[i] || recoil[i]) {
+        if(damage[i] || recoil[i] || a->scriptedHit) {
             a->hp-=damage[i];a->flash=8;
 
             if(a->state==GUARD) {

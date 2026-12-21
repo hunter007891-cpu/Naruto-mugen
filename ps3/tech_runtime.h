@@ -9,6 +9,24 @@ static int read_words(const U8 **stream,const U8 *end,void *out,int n) {
     }
     *stream=p;return 1;
 }
+// Sparse patch records are read only for the selected profile. Reuse
+// the base decompression workspace and fall back on an absent record.
+static int overlay(const char *path,int id,uLongf *len) {
+    if((unsigned)id>=139) return 0;
+    FILE *f=fopen(path,"rb");
+    if(!f) return 0;
+    U8 rec[8];int valid=0;
+    if(get_at(f,id*8,rec,8)) {
+        unsigned at=network32(rec),size=network32(rec+4);
+        valid=at>=139*8 && size && size<=sizeof packed && get_at(f,at,packed,size);
+        if(valid) {
+            *len=sizeof plane;
+            valid=uncompress(plane,len,packed,size)==Z_OK;
+        }
+    }
+    fclose(f);
+    return valid;
+}
 #include "cue_runtime.h"
 static int tech_geometry(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes,int *hurt) {
     if(part->offset<0 || part->offset>=b->size || tick<0) return 0;
@@ -121,6 +139,8 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
+    uLongf patch;
+    if(overlay(ROOT "tech393.bin",id,&patch) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
     if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
@@ -157,13 +177,26 @@ static int recipe(Book *b,int edge,int held,int facing) {
     if(dir==2 && button) return 6+button;
     return 0;
 }
+static void helper_tick(Book *b) {
+    Technique *m=tech_current(b);
+    if(!m) return;
+    b->helperTick++;
+    if(!b->cues.count) return;
+    for(int j=0;j<m->count;j++) if(b->drag[j]) {
+        Part *s=m->part+j;
+        int t=part_age(b,s,j);
+        if(t<0 || t>s->duration || s->hidden) continue;
+        if(b->counts[j] && t==b->hits[j]-1) continue;
+        fire_cues(b,s->id,t,0,0,0,NULL);
+    }
+}
 static void tech_audio(Book *b) {
     Technique *m=tech_current(b);
     if(b->cues.count) {
         for(int j=0;j<m->count;j++) {
             Part *s=m->part+j;
             int age=b->tick-s->start;
-            if(age<0 || age>s->duration || s->hidden || s->kind>=TEMPLATE || (s->kind&3)==2) continue;
+            if(b->drag[j] || age<0 || age>s->duration || s->hidden || s->kind>=TEMPLATE || (s->kind&3)==2) continue;
             fire_cues(b,s->id,age,0,0,0,NULL);
         }
         return;
@@ -226,7 +259,10 @@ static void place_helpers(Actor *p) {
         if(a->kind>=TEMPLATE || !(a->kind&4) || b->tick<a->start) continue;
         if(!b->ready[j]) {
             b->ready[j]=1;
-            if(barrage) b->drag[j]=p->motion.friction;
+            if(barrage) {
+                b->drag[j]=p->motion.friction;
+                if(b->cues.count && !a->hidden) fire_cues(b,a->id,0,0,0,0,NULL);
+            }
             b->origin[j][0]=barrage?p->x:q->x;
             b->origin[j][1]=barrage?p->y:(a->kind&32)?0:q->y;
         }
@@ -247,7 +283,7 @@ static int start_tech(Actor *p,int key,int dir) {
         if(m->cost>p->power || p->shot.casting ||
            (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
-        p->power-=m->cost;b->current=i+1;b->tick=b->skipped=0;
+        p->power-=m->cost;b->current=i+1;b->tick=b->helperTick=0;
         memset(b->origin,0,sizeof b->origin);
         memset(b->ready,0,sizeof b->ready);
         memset(b->drag,0,sizeof b->drag);
@@ -308,12 +344,22 @@ static int only_projectiles(const Technique *m,int tick) {
 static void advance_tech(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
+    helper_tick(b);
+    // A p1stateno branch is taken only on confirmed contact. A whiff
+    // must never play its follow-up or bind the other fighter.
+    for(int j=0;j<m->count;j++) {
+        Part *s=m->part+j;
+        if(!(s->attack&GRAB_OPEN) || b->tick<s->start || b->tick>=s->start+s->duration) continue;
+        if(b->capture) b->tick=s->start+s->duration-1;
+        else if(b->tick+1==s->start+s->duration) {
+            b->current=b->pauseLeft=0;action(p,IDLE);return;
+        }
+    }
     if(++b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!s->kind && s->limit<0 && b->tick<=s->start) {
             if(b->helperType==1 && b->helperHit==-s->limit) {
-                b->skipped=s->start-b->tick;
                 b->tick=s->start;
             }
             else if(b->tick==s->start) {b->current=b->pauseLeft=0;action(p,IDLE);return;}
@@ -365,7 +411,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         if(free && !free->move) continue;
         Part *s=free?&b->list[free->move-1].part[free->part]:m->part+j;
         if(!free && s->kind>=TEMPLATE) continue;
-        int age=free?free->age:b->tick-s->start;
+        int age=free?free->age:part_age(b,s,j);
         int *last=free?&free->hit:&b->hits[j],*count=free?&free->count:&b->counts[j];
         if(((s->kind&16) && (*count)) || !s->attack || (s->limit>0 && (*count)>=s->limit) || age<s->active || age<0 || age>=s->duration ||
            ((*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
@@ -390,13 +436,14 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 if(box.l+dx<=h.r && box.r+dx>=h.l && box.t+dy<=h.b && box.b+dy>=h.t) {overlap=1;break;}
             }
             if(!overlap) continue;
+            if((s->attack&UNBLOCKABLE) && q->state==GUARD) action(q,IDLE);
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
             if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
             (*last)=s->hitmask?f.element+1:age+1;(*count)++;
             int facing=(free?free->dir:p->dir)*((s->kind&8)?-1:1);
             int score=fire_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
                                 p->x+dx,p->y+dy,facing,q);
-            if(s->attack==2 && q->state==GUARD) return 0;
+            if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return 0;
             int independent=(free && s->kind>=TEMPLATE) || (!free && b->drag[j]);
             int common=independent?0:s->pause<s->targetPause?s->pause:s->targetPause;
             if(independent && free) free->stop=s->pause;
@@ -413,6 +460,12 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 return chip(damage,s->chip);
             }
             q->vy=s->lift;q->stun=s->stun;
+            if(s->attack&(STATUS_HIT|GRAB_OPEN)) {
+                q->scriptedHit=1;
+                if(s->attack&GRAB_OPEN) b->capture=1;
+                return 0;
+            }
+            if(!free && damage) b->capture=0;
             q->fallLock=(s->attack&4) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             if(score && s->attack!=2) {

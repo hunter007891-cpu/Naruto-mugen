@@ -66,7 +66,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=()):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -77,6 +77,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
     from tech_timing import base_expressions
     active_form=FORMS[index-134][1] if index>=134 else 0
     text=base_expressions(text,folder.name)
+    # Startup offsets that are never assigned in this fighter's states.
+    for v in (11,14):
+        if not re.search(r'(?m)^\s*(?:v\s*=\s*'+str(v)+r'\s*$|var\('+str(v)+r'\)\s*[:]?=)',text):
+            text=re.sub(r'(?m)^([ \t]*anim\s*=\s*\d+)\s*\+\s*\(?var\('+str(v)+r'\)\)?[ \t]*$',r'\1',text)
     if folder.name=='Boruto time skip':
         def jogan(m):
             return m[1]+str(int(m[2])+(10000 if active_form==7 else 0))
@@ -99,7 +103,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
     def sprite(key,scale,flip):
         ident=key,scale
         if ident in cache:return cache[ident]
-        if key[0]<0:return (0,1,1,0,0,1000)
+        if min(key)<0:return (0,1,1,0,0,1000)
         im,x,y=sff.sprite(key)
         bounds=im.getbbox()
         if not bounds:return (0,1,1,0,0,1000)
@@ -156,13 +160,16 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         bound_art=False
         # Some projectile controllers put Clsn1 on a zero-time, empty
         # sprite. A BindToParent child supplies the actual looping pixels.
-        # Fuse those streams only for a fixed, zero-offset binding.
+        # Fixed BindToParent offsets move the pixels, never the parent's
+        # Clsn1. Reject expressions rather than treating them as zero.
         if kind and not clip and anim in invisible:
             for h in ctrls:
                 if h.get('type')!='helper' or time(h.get('trigger1',''),[])!=0 or pair(h.get('pos','0,0'))!=(0,0):continue
                 child=states.get(h.get('stateno'),'')
                 cc=controls(child)
-                if not any(c.get('type')=='bindtoparent' and c.get('trigger1')=='1' and pair(c.get('pos','0,0'))==(0,0) for c in cc):continue
+                bind=next((c for c in cc if c.get('type')=='bindtoparent' and c.get('trigger1')=='1'),None)
+                if not bind or not re.fullmatch(r'-?\d+\s*,\s*-?\d+',bind.get('pos','0,0')):continue
+                bx,by=pair(bind.get('pos','0,0'))
                 visual=num(fields(child.split('[')[0]).get('anim'),-1)
                 if not clips.get(visual):continue
                 mult=next((c.get('scale','1').split(',')[0] for c in cc if c.get('type')=='angledraw'),'1')
@@ -173,9 +180,24 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 bound_art=True
                 hitbox,hurtbox=invisible[anim]
                 anim=-1000000-int(n)
-                clip=[(*row[:5],hitbox,hurtbox) for row in clips[visual]]
+                clip=[(g,dx+round(bx/scale),dy+round(by/scale),t,flip,hitbox,hurtbox)
+                      for g,dx,dy,t,flip,*_ in clips[visual]]
                 clips[anim]=clip
                 for j in range(len(clip)):flags[anim,j]=flags.get((visual,j),0)
+                break
+        # Some stationary beams use a collision-only AIR and a visible
+        # sibling on the same parent. Both must be spawned on the same tick.
+        sustained=False
+        if not clip and kind and anim in invisible and parent and any(
+                c.get('type')=='bindtoparent' and c.get('trigger1')=='1' for c in ctrls):
+            for c in parent[2]:
+                if c.get('type')!='helper' or c.get('stateno')==n:continue
+                if time(c.get('trigger1',''),[])!=start-parent[3]:continue
+                other=states.get(c.get('stateno'),'')
+                if not clips.get(num(fields(other.split('[')[0]).get('anim'),-1)):continue
+                if not any(b.get('type')=='bindtoparent' for b in controls(other)):continue
+                sustained=True
+                clip=clips[anim]=[((-1,-1),0,0,1,False,*invisible[anim])]
                 break
         if not clip:
             if not depth:reason='animacao_indisponivel'
@@ -191,11 +213,34 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         contact_only=hit and hit.get('damage')=='0' and any(
             c.get('type')=='changestate' and c.get('triggerall')=='movehit'
             and time(c.get('trigger1',''),clip) for c in ctrls)
+        # Status moves deliberately deal zero damage. Only enable them
+        # when the original HitDef supplies a real hold or target timer.
+        status=grab=0
+        if hit and key<=9 and not kind and not depth and not vals[0] and not contact_only and any(row[5] for row in clip):
+            pauses=pair(hit.get('pausetime','0,0'))
+            target=next((c for c in ctrls if c.get('type')=='targetstate' and
+                        re.sub(r'\s+','',c.get('trigger1',''))=='movehit=1'),None)
+            if target:
+                exits=[time(c.get('trigger1',''),[]) for c in controls(states.get(target.get('value'),''))
+                       if c.get('type') in ('changestate','selfstate')]
+                status=next((t for t in exits if t and t<=90),0)
+            elif 0<pauses[1]<=120 and not pauses[0] and not hit.get('p1stateno') and not hit.get('p2stateno'):
+                status=vals[3]
+            child=states.get(hit.get('p1stateno'),'')
+            if child and hit.get('p2stateno') in states:
+                damage=hit_values(child,False)[0]
+                if damage and any(c.get('type')=='targetbind' for c in controls(child)):
+                    grab=int(hit['p1stateno'])
+            if status:vals=0,vals[1],vals[2],status
         if vals[0] or contact_only:
             push=impact(body)[0];lift=reaction(body,0)[2]
         else:push=lift=0
         gate=hit.get('trigger1','') if hit else ''
         period=re.fullmatch(r'timemod\s*=\s*(\d+),\s*0',gate)
+        # A collision-only beam with a literal unconditional HitDef
+        # rearms each tick while MoveType is A.
+        if sustained and gate=='1' and not hit.get('triggerall') and hit.get('hitonce','0')=='0':
+            period=(None,1)
         active=time(gate,clip) or 0
         targetPause=vals[2]
         hitmask=0
@@ -224,6 +269,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         for h in ctrls:
             k=h.get('type')
             when=time(h.get('trigger1',''),clip)
+            if sustained and k=='statetypeset' and h.get('movetype')=='i' and when:
+                duration=when
+                break
+            if k=='bindtoroot' and kind and when==0 and re.fullmatch(r'-?\d+\s*,\s*-?\d+',h.get('pos','')):
+                x,y=pair(h['pos'])
             if k=='bindtoparent' and kind and when==0:
                 bound=True
                 if parent:
@@ -271,6 +321,15 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                     break
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
+        if grab:follow=grab
+        if required and required<0:
+            # Bind events are data, disjoint from VelSet and velocity changes.
+            for h in ctrls:
+                if h.get('type')!='targetbind' or not re.fullmatch(r'-?\d+\s*,\s*-?\d+',h.get('pos','')):continue
+                tick=time(h.get('trigger1',''),clip)
+                if tick is None:continue
+                dx,dy=pair(h['pos'])
+                if max(abs(dx),abs(dy))<=1000:bindings.append((start+tick,dx,dy))
         # An explicit ChangeAnim loop keeps the state alive through its spawn window.
         if not kind and any(h.get('type')=='changeanim' and num(h.get('value'))==anim and
                             'numhelper' in h.get('trigger1','') for h in ctrls):
@@ -290,7 +349,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             if frames*len(clip)>256:return
             for i in range(len(clip),len(clip)*frames):flags[anim,i]=flags.get((anim,i%len(clip)),0)
             clips[anim]=clip*frames
-        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only))
+        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
             reason='quadro_ou_sprite_indisponivel'
             return
@@ -312,10 +371,14 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         if mode&8:vx=-vx
         if kind and any(c.get('type')=='destroyself' and re.fullmatch(r'movecontact(?:\s*=\s*1)?',c.get('trigger1','')) for c in ctrls):mode|=16
         attack=2 if contact_only else int(bool(vals[0] and any(c[5] for c in clip)))
+        if status or grab:
+            attack=32 if grab else 8
+            if any(h.get('type')=='assertspecial' and h.get('flag')=='unguardable' and
+                   h.get('trigger1')=='1' for h in ctrls):attack|=16
         # A non-recoverable launch ends on landing, not when ground.hittime expires.
         if attack==1 and hit and hit.get('fall')=='1' and hit.get('fall.recover')=='0':
             attack|=4|(max(0,min(999,num(hit.get('fall.damage'))))<<8)
-        tracks.append(pack(near,far,-required if required else limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
+        tracks.append(pack(near,far,-required if required>0 else limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
                            int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,attack))
         seen=seen|{n}
         if follow and follow!=int(n) and follow!=3401:
@@ -323,7 +386,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
             ny=y+int(duration*vy/4000) if kind else y
             if bound and parent:
                 ny+=slide_y(parent[2],start+duration-parent[3])
-            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,on_hit)
+            visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,-1 if grab else on_hit)
         for h in ctrls:
             if h.get('type')!='helper' or bound_art:continue
             choice=re.fullmatch(r'ifelse\(var\(13\)\s*=\s*1,\s*(\d+),\s*(\d+)\)',h.get('stateno',''))
@@ -375,8 +438,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
         recast=key in clone_keys and 'shuriken henge' in label
         if recast:key+=24
         if key in used or (key<11 and not 0<cost<=9000):continue
+        if n in deferred:
+            print(index,folder.name,n,key,label,'pendente','sequencia_nao_validada',sep='\t',file=report)
+            continue
         reason="estado_ausente"
-        tracks=[];sounds=[];art=[]
+        tracks=[];sounds=[];art=[];bindings=[]
         save=len(data);old=cache.copy();previous=animations.copy()
         visit(str(n),0,0,0,0,1,0,set())
         if recast and tracks:
@@ -401,6 +467,15 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                         at=next(struct.unpack_from('>i',t,20)[0] for t in templates if struct.unpack_from('>i',t,16)[0]==65)
                         if length and len(sounds)<12:sounds.append(pack(at,off,length))
         combat=key in (10,11) or any(t[-1] for t in tracks)
+        if any(t[-1]&32 for t in tracks):
+            # A grab without a damaging follow-up must never lock a player.
+            combat=bool(bindings and any(t[-1]&1 and struct.unpack_from('>i',t,16)[0]==0 for t in tracks))
+            if len(tracks)+len(bindings)>MAX_PARTS:combat=False
+            if combat:
+                off,count=struct.unpack_from('>2i',tracks[0],40)
+                for at,dx,dy in bindings:
+                    # Hidden, non-drawing binding track. Reserved kind 62.
+                    tracks.append(pack(0,0,0,n,62,at,1,dx,dy,0,off,count,*([0]*15),1,*([0]*13)))
         if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
         if not tracks or not combat or len(data)>9000000:
             print(index,folder.name,n,key-24 if recast else key,label,'pendente',reason,sep='\t',file=report)
@@ -427,7 +502,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=()):
                 leaps.append(pack(state,int(when[1]),int(cond[2]),int(cond[1]=='!='),speed(c.get('x')),speed(c['y'])))
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
-        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)
@@ -449,9 +524,9 @@ def generate(root,out,rows):
     (out/'tech.new').replace(out/'tech.bin')
 
 def one(task):
-    i,folder,attacks=task
+    i,folder,attacks,*deferred=task
     report=StringIO()
-    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks)
+    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred)
     return blob,report.getvalue()
 
 if __name__=='__main__':

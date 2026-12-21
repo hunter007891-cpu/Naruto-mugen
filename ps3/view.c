@@ -830,13 +830,8 @@ static void technique_paint(Actor *p,int detached) {
         if(free && !free->move) continue;
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
         if(!free && (a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
-        int t=free?helper_age(a,free->age):b->tick-a->start;
+        int t=free?helper_age(a,free->age):part_age(b,a,j);
         if(!free && !a->kind) t=age;
-        if(!free && b->drag[j] && b->counts[j]) {
-            // A hit by a clone pauses that clone, not the other two.
-            t-=b->skipped;
-            if(t>=b->hits[j]) t-=clamp(t-b->hits[j]+1,0,a->pause);
-        }
         if(((a->kind&16) && (free?free->count:b->counts[j])) || a->hidden || t<0 || (a->kind?t>=a->duration:j!=body)) continue;
         ArtFrame f;
         if(!tech_frame(b,a,a->kind>=SHURIKEN?t%4:t,&f,NULL)) continue;

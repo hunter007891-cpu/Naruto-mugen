@@ -12,10 +12,12 @@ cp -r v39/{source,include,Makefile} "$work/p391/"
 cd "$work/p391"
 cp "$repo"/ps3/{main,view,sound,menu,fight,jpeg}.c "$repo"/ps3/*.h source/
 # Only APP_VER changes in PARAM.SFO. Preserve title, ID and XMB artwork.
-sed '/name="APP_VER"/{n;s/01.00/01.02/;}' "$PS3DEV/bin/sfo.xml" > update.xml
+sed '/name="APP_VER"/{n;s/01.00/01.03/;}' "$PS3DEV/bin/sfo.xml" > update.xml
+mkdir -p release/USRDIR
+cp /workspace/scratch/changes393/{guide,cancel,tech393,cues393}.bin release/USRDIR/
 make -j4
 make pkg ICON0="$repo/ps3/ICON0.PNG" SFOXML="$PWD/update.xml"
-test "$(find build/pkg -type f -printf '%P\n' | LC_ALL=C sort)" = "$(printf 'ICON0.PNG\nPARAM.SFO\nUSRDIR/EBOOT.BIN')"
-cp p391.gnpdrm.pkg /workspace/scratch/Patch-0.39.2.pkg
+test "$(find build/pkg -type f -printf '%P\n' | LC_ALL=C sort)" = "$(printf 'ICON0.PNG\nPARAM.SFO\nUSRDIR/EBOOT.BIN\nUSRDIR/cancel.bin\nUSRDIR/cues393.bin\nUSRDIR/guide.bin\nUSRDIR/tech393.bin')"
+cp p391.gnpdrm.pkg /workspace/scratch/Patch-0.39.3.pkg
 echo "$PWD" >/workspace/scratch/patchpath39
-sha256sum /workspace/scratch/Patch-0.39.2.pkg
+sha256sum /workspace/scratch/Patch-0.39.3.pkg
