@@ -6,8 +6,9 @@ export DISPLAY=${1:?Specify virtual display}
 export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
-tag=393
-if [[ ${3:-} == iwabe ]]; then tag=iwabe393; fi
+tag=394
+if [[ ${3:-} == iwabe ]]; then tag=iwabe394; fi
+if [[ ${3:-} == minato || ${3:-} == indra || ${3:-} == indrakid ]]; then tag=${3}394; fi
 until win=$(xdotool search --onlyvisible --name 'NMBC00039' 2>/dev/null | head -1) && [[ -n "$win" ]]; do sleep .06; done
 xdotool windowfocus "$win"
 ffmpeg -nostdin -y -loglevel error -thread_queue_size 64 -f x11grab -framerate 30 -video_size "${2:-1280x720}" -i "$DISPLAY" \
@@ -30,13 +31,19 @@ keys() {
     done
 }
 pause() { sleep 1.05; }
-# Training, unlimited meter. Naruto Kid vs Sasuke Kid or Iwabe vs Naruto Kid.
+# Training, unlimited meter. Default Rikudou vs Sasuke Kid. Alternate Minato KCM, Indra and direct import.
 sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
 keys Down Right; pause; keys x; sleep 2
-if [[ $tag == iwabe393 ]]; then keys e Right Right; sleep 2; fi
+case $tag in
+    iwabe394) keys e Right Right; sleep 2 ;;
+    minato394) keys Down Down Down Down Down Down Right; pause ;;
+    indra394|indrakid394) keys Down Down Right; pause ;;
+    *) keys Left; pause ;;
+esac
 keys x; pause
-if [[ $tag == iwabe393 ]]; then keys Up Left Left; pause; fi
+if [[ $tag == iwabe394 ]]; then keys Up Left Left; pause; fi
+if [[ $tag == indra394 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause; keys x
 sleep 8
 motion() {
@@ -56,7 +63,7 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == iwabe393 ]]; then
+if [[ $tag == iwabe394 ]]; then
     # Iwabe.cmd, states 1500, 3000, 3100 and 1400.
     hold Right .48
     for attack in x z v; do
@@ -65,18 +72,23 @@ if [[ $tag == iwabe393 ]]; then
     done
     reverse z; sleep 3
     hold Right .7; keys x x x; sleep 1.5;keys z z z; sleep 2
+elif [[ $tag == minato394 ]]; then
+    motion z; sleep 6
+    reverse x; sleep 4
+    motion x; sleep 5
+    reverse z; sleep 6
+elif [[ $tag == indra394 || $tag == indrakid394 ]]; then
+    motion z; sleep 4.8
+    reverse x; sleep 4
+    hold Left .65; sleep .6
+    motion z; sleep 5
+    reverse x; sleep 4
 else
-    # Same order as the reference. Allow the sound tails to finish.
-    motion z x; sleep 4.1
-    motion x; sleep 4.1
-    hold Right .67; sleep .4
-    motion z v; sleep 5.6
-    hold Right .55; reverse z; sleep 2.2
-    keys z z z; sleep 1.6
-    keys x x x; sleep 2
-    keys v v v; sleep 2.4
-    reverse x; sleep 1.2
-    reverse x; sleep 3
+    reverse z; sleep 6
+    motion x; sleep 4.5
+    hold Right .45; sleep .4
+    reverse z; sleep 6
+    motion x; sleep 4
 fi
 keys Return Down x; sleep 2; keys Down; sleep 2; keys Right; sleep 2; keys c Down x; sleep 3
 kill -INT "$record"

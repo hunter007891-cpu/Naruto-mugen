@@ -91,5 +91,23 @@ int main(void) {
     RawState *extra=raw_state(99001);
     assert(extra && extra->pause==3 && extra->targetPause==11 && extra->firstElement==2);
     assert(raw.events==before+2 && raw.play[before].tick==3 && raw.play[before+1].element==4);
+    f=tmpfile();assert(f);
+    fputs("[Statedef 99002]\nanim=512\n[State 99002,1]\ntype=LifeAdd\ntrigger1=time=46\nvalue=LifeMax/5\n"
+          "[State 99002,2]\ntype=ChangeState\ntrigger1=time=90\nvalue=0\n"
+          "[Statedef 99003]\nanim=512\n[State 99003,1]\ntype=LifeAdd\ntriggerall=var(2)\ntrigger1=time=46\nvalue=500\n",f);
+    rewind(f);script_file(f,p,0);fclose(f);
+    assert(raw_state(99002)->heal==5 && !raw_state(99003)->heal);
+    f=tmpfile();assert(f);
+    fputs("[Begin Action 512]\n-1,0,0,0,30\n",f);rewind(f);
+    raw.used=1;memset(&p->book,0,sizeof p->book);
+    assert(direct_technique(p,f,4,1000,raw_state(99002)));fclose(f);
+    action(p,IDLE);game.life=1000;p->hp=700;p->power=1000;
+    assert(start_tech(p,4,1)==1);
+    for(int i=1;i<=90;i++) {
+        advance_tech(p);
+        assert(p->hp==(i<46?700:900));
+    }
+    assert(!p->book.current && !p->power);
+    puts("Direct timed LifeAdd and conditional rejection OK");
     puts("Timed PlaySnd, AIR element triggers and asymmetric HitDef pause OK");
 }

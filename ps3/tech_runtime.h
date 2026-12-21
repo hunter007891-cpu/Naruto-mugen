@@ -82,6 +82,7 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
     }
     return temp;
 }
+#include "branch_runtime.h"
 static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     int count;
     if(!read_words(&p,end,&count,1) || count<0 || count>24 ||
@@ -96,7 +97,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
            m->sounds>12 || m->key<1 || m->key>33 || m->key==24 || m->cost<(m->key<=10) || m->cost>9000) return 0;
-        m->duration=0;
+        m->events=m->duration=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
@@ -109,6 +110,10 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
                a->pause<0 || a->pause>90 || a->stun<0 || a->stun>90 ||
                a->push < -400000 || a->push>400000 || a->lift < -400000 || a->lift>400000) return 0;
             for(int k=0;k<4;k++) if(a->velocity[k][1]<-400000 || a->velocity[k][1]>400000) return 0;
+            if(a->kind==EVENT_TRACK) {
+                if(!valid_event(a)) return 0;
+                m->events++;
+            }
             if(a->kind<TEMPLATE && (!a->kind || a->attack) && a->start+a->duration>m->duration) m->duration=a->start+a->duration;
         }
         // Unbound helpers in the barrage start at P1, before the run.
@@ -195,7 +200,7 @@ static void tech_audio(Book *b) {
     if(b->cues.count) {
         for(int j=0;j<m->count;j++) {
             Part *s=m->part+j;
-            int age=b->tick-s->start;
+            int age=b->tick+b->skip[j]-s->start;
             if(b->drag[j] || age<0 || age>s->duration || s->hidden || s->kind>=TEMPLATE || (s->kind&3)==2) continue;
             fire_cues(b,s->id,age,0,0,0,NULL);
         }
@@ -256,7 +261,7 @@ static void place_helpers(Actor *p) {
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
         int barrage=m->id==3100 && a->id>=3111 && a->id<=3113 && a->kind;
-        if(a->kind>=TEMPLATE || !(a->kind&4) || b->tick<a->start) continue;
+        if(a->kind==EVENT_TRACK || a->kind>=TEMPLATE || !(a->kind&4) || b->tick<a->start) continue;
         if(!b->ready[j]) {
             b->ready[j]=1;
             if(barrage) {
@@ -284,6 +289,8 @@ static int start_tech(Actor *p,int key,int dir) {
            (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;b->current=i+1;b->tick=b->helperTick=0;
+        b->held=b->branchEnd=b->reversed=b->targetDelay=0;
+        memset(b->skip,0,sizeof b->skip);
         memset(b->origin,0,sizeof b->origin);
         memset(b->ready,0,sizeof b->ready);
         memset(b->drag,0,sizeof b->drag);
@@ -355,7 +362,11 @@ static void advance_tech(Actor *p) {
             b->current=b->pauseLeft=0;action(p,IDLE);return;
         }
     }
-    if(++b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,IDLE);return;}
+    b->tick++;
+    if(m->events && !branch_tick(p,m)) {
+        b->pauseLeft=b->current=0;action(p,IDLE);return;
+    }
+    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!s->kind && s->limit<0 && b->tick<=s->start) {
@@ -389,12 +400,13 @@ static void advance_tech(Actor *p) {
             }
         }
         if(!t) b->velocity=a->vx;
+        if(a->attack&REPEAT_HIT) t=track_time(m,a,b->tick);
         for(int k=0;k<4;k++) {
             int *v=a->velocity[k];
             if(v[0]==t && v[2]==2) {p->vy=v[1];continue;}
             if(v[0]==t && (!v[2] || (b->contactType==2 && b->contactState==a->id))) b->velocity=v[1];
         }
-        if(a->limit<0 && (p->vy || p->y)) {
+        if((a->limit<0 || m->events) && (p->vy || p->y)) {
             p->subY+=p->vy;p->vy+=p->motion.gravity;p->y=p->subY/1000;
             if(p->subY>=0) p->y=p->subY=p->vy=0;
         }
@@ -417,7 +429,8 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
            ((*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
         ArtFrame f;int hit[64];
         if(s->kind==SHURIKEN && (!free || free->stop)) continue;
-        if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:age,&f,hit)) continue;
+        int frameAge=!free && (s->attack&REPEAT_HIT)?track_time(m,s,b->tick):age;
+        if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:frameAge,&f,hit)) continue;
         if(s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
         if(!f.n) continue;
         if(!target) target=target_frame(q,&temp);
@@ -429,6 +442,9 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             int dx=p->dir*tech_x(b,s,j,age),dy=tech_y(b,s,j,age);
             if(free) {dx=free_x(free,s)-p->x;dy=free_y(free,s)-p->y;}
             else if(s->kind&4) {dx-=p->x+(p->dir-1)*b->origin[j][0];dy-=p->y;}
+            if(!s->kind && reverse_strike(p,q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy})) {
+                (*last)=age+1;return 0;
+            }
             helper_override(q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy});
             int overlap=0;
             for(int k=0;k<target->nh;k++) {
@@ -444,11 +460,23 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             int score=fire_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
                                 p->x+dx,p->y+dy,facing,q);
             if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return 0;
+            if(s->attack&CONTACT_FOLLOW) {
+                int owner=free?free->move:b->current;
+                Technique *source=b->list+owner-1;
+                int k=template_index(source,s->near);
+                if(k>=0) {
+                    Part *next=source->part+k;
+                    int saved=b->current;b->current=owner;
+                    spawn_one(b,k,p->x+dx+facing*next->x*4,p->y+dy+next->y*4,facing);
+                    b->current=saved;
+                }
+            }
             int independent=(free && s->kind>=TEMPLATE) || (!free && b->drag[j]);
-            int common=independent?0:s->pause<s->targetPause?s->pause:s->targetPause;
+            int targetPause=(s->attack&REPEAT_HIT)?b->targetDelay:s->targetPause;
+            int common=independent?0:s->pause<targetPause?s->pause:targetPause;
             if(independent && free) free->stop=s->pause;
             if(common>game.hitstop) game.hitstop=common;
-            q->freeze=s->targetPause-common;
+            q->freeze=targetPause-common;
             if(!independent && s->pause-common>p->freeze) p->freeze=s->pause-common;
             int damage=s->damage+tech_roll(b,s->randomDamage);
             int push=s->push;
@@ -465,7 +493,15 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 if(s->attack&GRAB_OPEN) b->capture=1;
                 return 0;
             }
-            if(!free && damage) b->capture=0;
+            if(!free && damage) {
+                b->capture=0;
+                if(m->events) for(int k=0;k<m->count;k++) {
+                    Part *e=m->part+k;
+                    if(e->kind==EVENT_TRACK && e->near==BOUNCE_OP && e->id==s->id) {
+                        b->velocity=4000*e->x;p->vy=4000*e->y;
+                    }
+                }
+            }
             q->fallLock=(s->attack&4) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             if(score && s->attack!=2) {

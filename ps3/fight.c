@@ -16,6 +16,7 @@ static void action(Actor *p,int state);
 static void queue_button(Actor *,int);
 #include "stance.h"
 static int wall(int side);
+static int width(const Actor *,int);
 #include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
@@ -654,6 +655,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
             r=(Rect){p->helperX+(p->dir>0?-b.r:b.l)*24/10,20+b.t*24/10,
                      p->helperX+(p->dir>0?-b.l:b.r)*24/10,20+b.b*24/10};
         }
+        if(reverse_strike(p,q,r)) return 0;
         helper_override(q,r);
         for(int j=0;j<b->nh;j++) {
             Rect h=world(q,b->hurt[j]);
@@ -711,6 +713,17 @@ static int bound_position(int v,int min,int max) {return v<min?min:v>max?max:v;}
 // Separate the two push boxes before hit testing, including wall pressure.
 static void separate(Actor *p,int dir) {
     if(p->book.capture || p[1].book.capture) return;
+    for(int i=0;i<2;i++) {
+        Book *b=&p[i].book;
+        Technique *m=tech_current(b);
+        if(m && m->events) {
+            int age;
+            if(m->part[body_age(m,b->tick,&age)].attack&REPEAT_HIT) {
+                p[i].x=bound_position(p[i].x,wall(-1)+width(p+i,-1),wall(1)-width(p+i,1));
+                return;
+            }
+        }
+    }
     Actor *l=dir==1?p:p+1,*r=dir==1?p+1:p;
     int low=wall(-1)+width(l,-1),high=wall(1)-width(r,1);
     l->x=bound_position(l->x,low,wall(1)-width(l,1));
@@ -908,6 +921,7 @@ static int update(Menu *m,int *key,int *held) {
             if(p[i].buffered && branch_attack(p+i,p[i].buffered-1,1)) continue;
             if(p[i].bufferTime && !--p[i].bufferTime) p[i].buffered=0;
             int finish=tech_current(book)->key==11;
+            book->held=held[i];
             advance_tech(p+i);
             if(finish && !book->current) switch_bank(p+i,0);
             continue;

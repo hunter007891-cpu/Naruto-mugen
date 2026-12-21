@@ -1,8 +1,19 @@
-# 0.39.3 | Carregamento, luta e testes
+# 0.39.4 | Carregamento, luta e testes
+
+## Sequências condicionais
+
+O compilador em `branch_tracks.py` reconhece padrões nos controladores originais e emite operações temporizadas em partes invisíveis de cada técnica. As operações compartilham o limite de partes e passam pela validação de `tech.h` e `branch_runtime.h`. O interpretador trabalha com os dois lutadores já carregados, sem leitura de texto ou alocação a cada quadro. As condições suportadas incluem contato, estado de origem, soltura do botão e janelas de resposta física.
+
+- Um projétil de dano zero pode confirmar o contato. A continuação que exige acerto consulta o resultado guardado para aquele estado. Os deslocamentos relativos usam a posição do adversário e os limites da fase.
+- A resposta física exige a janela do ReversalDef e interseção das caixas Clsn1. No fim da janela sem disparo, o personagem volta ao controle normal.
+- Para as cargas reconhecidas, a quantidade de quadros segurando o botão escolhe o ramo. A cura usa LifeAdd com teto na vida máxima. Na pasta direta, o leitor aceita cura temporizada simples e rejeita a cura quando a condição excede o suporte.
+- Os novos caminhos de perseguição dos helpers podem avançar até a próxima animação de forma independente. O código de eventos e a memória da técnica pertencem ao lutador que iniciou a sequência.
+
+O reconhecimento de padrões cobre um subconjunto da linguagem. Os bancos incrementais carregam os casos mais complexos comprovados na base. A cópia direta para chars/ não executa o compilador Python nem exige conversão do usuário. Sua cobertura de expressões, helpers e transições é menor.
 
 ## Caminho dos dados do patch
 
-1. O compilador de perfis da base lê CMD, CNS, AIR, SFF e SND. Em `patch_banks.py` uma revisão só entra quando mantém as chaves de estado e comando antes aceitas e acrescenta pelo menos uma. Quatro caminhos que falharam na simulação estão em DEFERRED. Os relatórios completos ficam em tech393.tsv e gains393.tsv.
+1. O compilador de perfis da base lê CMD, CNS, AIR, SFF e SND. Em `patch_banks.py` uma revisão só entra quando mantém as chaves de estado e comando antes aceitas e acrescenta pelo menos uma. As chaves da 0.39.3 são verificadas por perfil. Os relatórios atuais ficam em tech394.tsv e gains394.tsv. Os quatro caminhos antes adiados passaram pelo teste de simulação.
 2. Cada um dos dois bancos incrementais começa com 139 pares de posição e tamanho em big-endian. Cada registro zlib representa um perfil completo, pois seus quadros e sons usam posições locais. Isso permite manter tech.bin e cues.bin para os demais. A leitura reaproveita os buffers de descompressão. O descritor é fechado depois da leitura. O teto do banco de eventos passa de 2.400.000 para 3.000.000 bytes por jogador, mais 1,2 MB para o par em XDR. Não há cópia desses bancos completos no RSX.
 3. Durante a luta, o corpo acompanha a linha de tempo da técnica. Os clones independentes do Barrage usam o contador próprio e suas pausas de impacto para imagem, áudio e colisão. O avanço por distância não pula os mesmos quadros nos clones.
 4. Um HitDef de captura requer contato. No acerto, a entrada p1stateno ativa a continuação, que executa os deslocamentos literais de TargetBind nos elementos AIR. No erro a continuação termina sem puxar. A troca de ação cancela a captura. Os efeitos de paralisia reconhecidos usam a pausa ou o tempo de saída do estado de destino. Não se emula todo o estado personalizado do adversário.

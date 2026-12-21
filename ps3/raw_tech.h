@@ -9,7 +9,7 @@ static void raw_word(U8 **out,unsigned v) {
 }
 static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state) {
     Book *b=&p->book;
-    if(!state || !state->id || state->air || !state->damage || cost<0 || cost>9000 ||
+    if(!state || !state->id || state->air || (!state->damage && !state->heal) || cost<0 || cost>9000 ||
        b->count>=24 || p->recipe[0]==key || p->recipe[1]==key) return 0;
     Frame frames[64];
     int n=air_action(air,state->anim,p,frames,64);
@@ -21,7 +21,10 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
         size+=40+16*(r->na+r->nh);
         active+=r->na;length+=r->time;
     }
-    if(!active || !length || length>480 || size>TECH_BYTES-b->size) return 0;
+    int healing=state->heal && !state->damage;
+    if(healing && state->exitTick) length=state->exitTick;
+    if(healing && (state->healAt>=length || state->healEnd<=state->healAt)) return 0;
+    if(!n || (!active && !healing) || !length || length>480 || size>TECH_BYTES-b->size) return 0;
     int tick=state->firstHit;
     if(state->firstElement>n) return 0;
     for(int i=1;i<state->firstElement;i++) tick+=frames[i-1].time;
@@ -50,6 +53,13 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
         .pause=state->pause,.targetPause=state->targetPause,.active=tick,.damage=state->damage,
         .chip=state->guard,.attack=1};
     for(int j=0;j<4;j++) m->part[0].velocity[j][0]=-1;
+    if(healing) {
+        m->part[0].attack=0;
+        m->part[1]=(Part){.id=state->id,.offset=offset,.count=n,.hidden=1,.kind=EVENT_TRACK,
+            .near=HEAL_OP,.start=state->healAt,.duration=state->healEnd-state->healAt,
+            .x=state->heal,.y=state->divisor};
+        m->events=1;m->count=2;
+    }
     b->size=pixel;
     return 1;
 }

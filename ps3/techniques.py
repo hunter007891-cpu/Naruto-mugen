@@ -1,6 +1,7 @@
 """Index playable command paths, preserving source state IDs and AIR timing."""
 import re, struct, zlib, sys
 from pathlib import Path
+import branch_tracks as bt
 from PIL import Image
 from tech_timing import MAX_PARTS, spawn_times, coordinate, fall_time, super_pause, dynamic_damage
 from io import StringIO
@@ -66,7 +67,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=()):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=()):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -157,6 +158,13 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             ground=re.fullmatch(r'ifelse\(pos\s+y\s*([<=])\s*0,\s*(\d+),\s*(\d+)\)',head.get('anim',''))
             if ground:anim=int(ground[2 if ground[1]=='=' else 3])
         clip=clips.get(anim,[])
+        root=not depth
+        follow_contact=None
+        if expanded and kind==1 and parent:
+            follow_contact=next((c.get('value') for c in ctrls if c.get('type')=='changestate'
+                and c.get('trigger1')=='movecontact' and c.get('value') in states),None)
+        opener=expanded and kind==1 and parent and any(
+            re.fullmatch(r'helper\('+n+r'\),\s*movehit',c.get('trigger1','')) for c in parent[2])
         bound_art=False
         # Some projectile controllers put Clsn1 on a zero-time, empty
         # sprite. A BindToParent child supplies the actual looping pixels.
@@ -232,6 +240,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if damage and any(c.get('type')=='targetbind' for c in controls(child)):
                     grab=int(hit['p1stateno'])
             if status:vals=0,vals[1],vals[2],status
+        if opener and hit and hit.get('damage')=='0' and any(r[5] for r in clip):status=vals[3]
         if vals[0] or contact_only:
             push=impact(body)[0];lift=reaction(body,0)[2]
         else:push=lift=0
@@ -321,6 +330,37 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     break
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
+        counter=bt.counter(ctrls,duration) if expanded and root else None
+        if counter:
+            follow,event=counter
+            ops.append((int(n),*event))
+        if expanded and root and charge:
+            duration=charge[1];follow=0
+        if expanded and root and on_hit:
+            # Hold the projectile pose until contact or passage beyond the far edge.
+            duration=max(duration, next((time(c.get('trigger1',''),clip) or 0 for c in ctrls
+                if c.get('type')=='helper' and c.get('stateno')==str(on_hit)),0)+80)
+        if opener or follow_contact:
+            duration=480
+        if expanded and kind==64:
+            for c in ctrls:
+                if c.get('type')=='statetypeset' and c.get('movetype')=='i':
+                    cutoff=time(c.get('trigger1',''),clip)
+                    if cutoff:limit=(cutoff-1)//int(period[1])+1 if period and int(period[1]) else limit
+        if expanded and not kind and depth:
+            for e in bt.motion_events(ctrls,clip,time):
+                ops.append((int(n),e[0],start+e[1],*e[2:]))
+            for e in bt.repeat_events(ctrls,clip,time):
+                if e[1]<duration:ops.append((int(n),e[0],start+e[1],*e[2:]))
+            for h in ctrls:
+                if h.get('type')!='changestate':continue
+                match=re.fullmatch(r'ifelse\(movehit,(\d+),(\d+)\)',bt.compact(h.get('value','')))
+                if match and time(h.get('trigger1',''),clip)==duration:
+                    follow=int(match[1])
+                    ops.append((int(n),bt.FINISH,start+duration,1,0,0,0))
+        if expanded and root:
+            for e in bt.medical(ctrls,duration):
+                if not hit:ops.append((int(n),*e))
         if grab:follow=grab
         if required and required<0:
             # Bind events are data, disjoint from VelSet and velocity changes.
@@ -349,7 +389,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if frames*len(clip)>256:return
             for i in range(len(clip),len(clip)*frames):flags[anim,i]=flags.get((anim,i%len(clip)),0)
             clips[anim]=clip*frames
-        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab))
+        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab or counter))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
             reason='quadro_ou_sprite_indisponivel'
             return
@@ -378,15 +418,47 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         # A non-recoverable launch ends on landing, not when ground.hittime expires.
         if attack==1 and hit and hit.get('fall')=='1' and hit.get('fall.recover')=='0':
             attack|=4|(max(0,min(999,num(hit.get('fall.damage'))))<<8)
+        if opener:mode|=16
+        if follow_contact and attack:
+            mode|=16
+            near=int(follow_contact);attack|=128
+        if expanded and not kind and depth and any(e[0]==int(n) and e[1]==bt.REPEAT for e in ops):
+            attack|=64
         tracks.append(pack(near,far,-required if required>0 else limit,int(n),mode,start,duration,x,y,vx,off,count,*vals,push,lift,active,
                            int(period[1]) if period else 0,vy,rx,ry,varia,delta,targetPause,hitmask,int(hidden),*event_data,attack))
         seen=seen|{n}
+        if follow_contact and attack:
+            before=len(tracks)
+            visit(follow_contact,0,64,0,0,scale,depth+1,seen)
+            if len(tracks)==before or not tracks[before][-1]:invalid.append('movecontact')
+        if root and charge:
+            lo,hi,button,paths=charge
+            cursor=hi
+            for dest,threshold in paths.items():
+                before=len(tracks)
+                visit(str(dest),cursor,0,0,0,1,depth+1,seen)
+                added=[struct.unpack('>41i',r) for r in tracks[before:]]
+                if not added or not any(a[-1] for a in added):
+                    invalid.append('hold');break
+                end=max(a[5]+a[6] for a in added if not a[4] or a[-1])
+                ops.append((int(n),bt.CHARGE,lo,hi-lo+1,threshold,button,cursor,end))
+                cursor=end
         if follow and follow!=int(n) and follow!=3401:
+            owner_slot=len(tracks)-1
             nx=x+int(duration*vx/4000) if kind else x
             ny=y+int(duration*vy/4000) if kind else y
             if bound and parent:
                 ny+=slide_y(parent[2],start+duration-parent[3])
             visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,-1 if grab else on_hit)
+            if expanded and kind==1 and near and far and vx and len(tracks)>owner_slot+1:
+                # Subtree positions were integrated through the full dash.
+                # At P2BodyDist contact, rebase only this helper's children.
+                for c in controls(states.get(str(follow),'')):
+                    if c.get('type')!='posadd' or c.get('trigger1')!='time = 1':continue
+                    shift=re.fullmatch(r'p2bodydistx([+-]\d+)',bt.compact(c.get('x','')))
+                    if shift and 'p2bodydist' in c.get('triggerall',''):
+                        ops.append((int(n),bt.CHASE,start,duration,owner_slot,len(tracks),int(shift[1])))
+                        break
         for h in ctrls:
             if h.get('type')!='helper' or bound_art:continue
             choice=re.fullmatch(r'ifelse\(var\(13\)\s*=\s*1,\s*(\d+),\s*(\d+)\)',h.get('stateno',''))
@@ -442,7 +514,17 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             print(index,folder.name,n,key,label,'pendente','sequencia_nao_validada',sep='\t',file=report)
             continue
         reason="estado_ausente"
-        tracks=[];sounds=[];art=[];bindings=[]
+        expanded=n in extend and any(
+            (c.get('type')=='lifeadd' and c.get('value','').startswith(('lifemax/','4','300'))) or
+            c.get('type')=='reversaldef' or
+            (c.get('type')=='changestate' and 'ifelse(time' in c.get('value','')) or
+            (c.get('type')=='hitdef' and 'p1stateno' in c and 'p2stateno' in c) or
+            (c.get('type')=='changestate' and 'helper(' in c.get('trigger1','') and 'movehit' in c.get('trigger1','')) or
+            (c.get('type')=='helper' and any(cc.get('type')=='changestate' and cc.get('trigger1')=='movecontact' for cc in controls(states.get(c.get('stateno'),''))))
+            for c in controls(states.get(str(n),'')))
+        tracks=[];sounds=[];art=[];bindings=[];ops=[];invalid=[]
+        root_controls=controls(states.get(str(n),''))
+        charge=bt.release(root_controls) if expanded else None
         save=len(data);old=cache.copy();previous=animations.copy()
         visit(str(n),0,0,0,0,1,0,set())
         if recast and tracks:
@@ -467,6 +549,13 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                         at=next(struct.unpack_from('>i',t,20)[0] for t in templates if struct.unpack_from('>i',t,16)[0]==65)
                         if length and len(sounds)<12:sounds.append(pack(at,off,length))
         combat=key in (10,11) or any(t[-1] for t in tracks)
+        if expanded and tracks and ops:
+            off,count=struct.unpack_from('>2i',tracks[0],40)
+            for state,op,at,span,x,y,extra,*end in ops:
+                if not 0<=at<=960 or len(tracks)>=MAX_PARTS:
+                    invalid.append('event_limit');break
+                tracks.append(pack(op,extra,end[0] if end else 0,state,bt.EVENT,at,span,x,y,0,off,count,*([0]*15),1,*([0]*13)))
+                if op==bt.HEAL:combat=True
         if any(t[-1]&32 for t in tracks):
             # A grab without a damaging follow-up must never lock a player.
             combat=bool(bindings and any(t[-1]&1 and struct.unpack_from('>i',t,16)[0]==0 for t in tracks))
@@ -476,6 +565,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 for at,dx,dy in bindings:
                     # Hidden, non-drawing binding track. Reserved kind 62.
                     tracks.append(pack(0,0,0,n,62,at,1,dx,dy,0,off,count,*([0]*15),1,*([0]*13)))
+        if invalid:combat=False
         if tracks and combat and len(data)>9000000:overflow=True;reason='memoria'
         if not tracks or not combat or len(data)>9000000:
             print(index,folder.name,n,key-24 if recast else key,label,'pendente',reason,sep='\t',file=report)
@@ -502,7 +592,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 leaps.append(pack(state,int(when[1]),int(cond[2]),int(cond[1]=='!='),speed(c.get('x')),speed(c['y'])))
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
-        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)
@@ -524,9 +614,10 @@ def generate(root,out,rows):
     (out/'tech.new').replace(out/'tech.bin')
 
 def one(task):
-    i,folder,attacks,*deferred=task
+    i,folder,attacks,*options=task
+    deferred,extend=options if options else ((),())
     report=StringIO()
-    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred)
+    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred,extend=extend)
     return blob,report.getvalue()
 
 if __name__=='__main__':

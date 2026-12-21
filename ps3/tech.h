@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include "cues.h"
 enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
+enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
+enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
@@ -12,7 +14,7 @@ typedef struct {
 typedef struct {
     int id,key,cost,count,sounds,superTime,moveTime,invulnerable,darken,dim,fadeStart,fadeStep;
     Part part[TECH_PARTS];
-    int sound[12][3],duration,hold,until,period,from,threshold;
+    int sound[12][3],duration,hold,until,period,from,threshold,events;
 } Technique;
 typedef struct {
     Technique list[24];
@@ -25,7 +27,8 @@ typedef struct {
     int ready[TECH_PARTS];
     int count,size,current,tick,hits[TECH_PARTS],counts[TECH_PARTS],cursor[12],input[10],ages[10],previous;
     unsigned char gates[640];
-    int helperTick,capture;
+    int skip[TECH_PARTS];
+    int helperTick,capture,held,branchEnd,reversed,targetDelay;
     int pending,contactState,contactType,pauseLeft,velocity;
     unsigned seed;
     int jitter[TECH_PARTS][3];
@@ -38,8 +41,17 @@ static inline Technique *tech_current(Book *b) {
 }
 // Real simulation time for unbound helpers. A root ChangeState may skip
 // animation frames and HitDef pauses may freeze only the two combatants.
+static inline int track_time(const Technique *m,const Part *s,int tick) {
+    int age=tick-s->start;
+    if(s->attack&REPEAT_HIT) for(int k=0;k<m->count;k++) {
+        const Part *e=m->part+k;
+        if(e->kind==EVENT_TRACK && e->near==REPEAT_OP && e->id==s->id && tick>=e->start)
+            age=tick-e->start+e->x;
+    }
+    return age;
+}
 static inline int part_age(const Book *b,const Part *s,int slot) {
-    if(!b->drag[slot]) return b->tick-s->start;
+    if(!b->drag[slot]) return b->tick+b->skip[slot]-s->start;
     int age=b->helperTick-s->start;
     if(b->counts[slot] && age>=b->hits[slot]) {
         int stopped=age-b->hits[slot]+1;
@@ -55,7 +67,7 @@ static inline int body_age(const Technique *m,int tick,int *age) {
         index=m->hold-1;
         *age=tick-m->part[index].start;
         if(*age-*age%m->period>m->threshold) *age=m->from+*age%m->period;
-    } else *age=tick-m->part[index].start;
+    } else *age=track_time(m,m->part+index,tick);
     return index;
 }
 int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);

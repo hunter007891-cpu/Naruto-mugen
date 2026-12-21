@@ -1,12 +1,12 @@
-# Mugen Battle Clímax 0.39.3 para PS3
+# Mugen Battle Clímax 0.39.4 para PS3
 
-**Atualização para NMBC00039** · [Patch 0.39.3, versão 01.03 no XMB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.3.pkg)
+**Atualização para NMBC00039** · [Patch 0.39.4, versão 01.04 no XMB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.4.pkg)
 
-Ative o HEN e feche o jogo. Se já tem a base 0.39, instale apenas o patch cumulativo pelo Package Manager. Ele inclui as correções da 0.39.1 e da 0.39.2. Quem tem 0.38 ou anterior precisa instalar a base 0.39 primeiro. O patch isolado não contém o jogo. Guarde uma cópia dos seus arquivos personalizados.
+Ative o HEN e feche o jogo. Se já tem a base 0.39, instale apenas o patch cumulativo pelo Package Manager. Ele inclui as correções das versões 0.39.1 a 0.39.3. Quem tem 0.38 ou anterior precisa instalar a base 0.39 primeiro. O patch isolado não contém o jogo. Guarde uma cópia dos seus arquivos personalizados.
 
-[PKG base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Vídeo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Combate393.mp4) · [Iwabe por pasta](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Iwabe393.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.3.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip)
+[PKG base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) · [Downloads](https://github.com/hunter007891-cpu/Naruto-mugen/tree/entrega-combate-39) · [Naruto Rikudou](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Combate394.mp4) · [Minato KCM](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Minato394.mp4) · [Sasuke Indra](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Indra394.mp4) · [Iwabe por pasta na 0.39.3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Iwabe393.mp4) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.4.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip)
 
-**0.39.3** • 34 técnicas e uma ramificação de combo adicionais em 32 perfis. O teste do Barrage contra Sasuke Kid registrou cinco golpes de perto. Há 458 candidatos pendentes. [Bancos para recompilar o patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.3.zip)
+**0.39.4** • 42 entradas adicionais em 29 perfis, incluindo cargas, curas, contra-ataques e sequências que dependem de contato. Restam 416 candidatos pendentes. [Bancos para recompilar o patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.4.zip)
 
 Para acrescentar um lutador, copie a pasta completa para `/dev_hdd0/game/NMBC00039/USRDIR/chars/`. Abra a seleção e use R1 para a próxima página. No treino ou na luta, pressione Start, escolha Lista de Golpes e confirme com X. Use cima/baixo para folhear, esquerda/direita para trocar de jogador e círculo para voltar. Os comandos seguem o mapeamento escolhido. A importação aceita um subconjunto do MUGEN.
 
@@ -20,6 +20,10 @@ Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar p
 | Dash | Toque duas vezes para a frente. Solte a direção entre os toques. Também funciona uma vez no ar quando há animação compatível |
 | Agachar | Segure ↓. Os comandos ↓ + botão são lidos antes da movimentação |
 | Salto neutro, para frente ou para trás | ↑, ↗ ou ↖ com o adversário à direita |
+| Naruto Rikudou, Fuuma Shuriken | ↓↙← + □ • 1.000 |
+| Minato KCM, Hiraishin Dance | ↓↘→ + □ • 1.000 |
+| Minato KCM, Hiraishin no Jutsu | ↓↙← + X • 1.000 |
+| Sasuke Indra, Amaterasu | ↓↘→ + □ • 1.500 |
 | Naruto Kid, combo com clone | △, depois △ no contato, depois △ quando o clone acertar. Comece bem perto |
 | Naruto Kid, Kage Bunshin | ↓↙← + X • 1.000 de chakra |
 | Naruto Kid, Shuriken Henge | Repita ↓↙← + X enquanto os clones estiverem ativos • mais 500 |
@@ -33,6 +37,6 @@ Versão de teste com interpretação parcial do MUGEN. Use L1 e R1 para trocar p
 | Hagoromo | ↓ + X, □, △ ou ○ para Mangekyo, Rinnegan, Senpo ou Jinchuuriki. Custo de 3.000. Use ↓ + ○ na forma ativa para voltar |
 | Boruto time skip | ↓ + ○ para Jogan, com custo adaptado de 500. Repita para voltar. Na forma ativa, ↓↙← + □ executa Cortes de Raiton |
 
-Foram importadas 685 entradas de técnicas nos 134 perfis iniciais e 22 nas cinco formas novas. Consulte as pendências no relatório. NMBC00039 permite manter a 0.38 instalada.
+Foram importadas 727 entradas de técnicas nos 134 perfis iniciais e 22 nas cinco formas novas. Consulte as pendências no relatório. NMBC00039 permite manter a 0.38 instalada.
 
-[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.3.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
+[Baixar fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.4.zip) · [Recursos](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) · [Instruções de compilação](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)

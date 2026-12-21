@@ -8,6 +8,7 @@ typedef struct {
     int id,anim,damage,guard,stun,pause,speed,vx,vy,airx,airy,shake,gain,air;
     SoundId sound[3];
     int targetPause,firstHit,firstElement;
+    int heal,divisor,healAt,healEnd,exitTick;
     int next[3],onGuard[3],start[3];
 } RawState;
 static struct {
@@ -82,6 +83,26 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
     if(!st && !cmd) return;
+    // A timed self-heal is valid without an attacking Clsn1. Only
+    // unconditional literal controllers enter this fast path.
+    if(st && !*b->trig[0] && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
+        int el,at=literal_tick(b->trig[1],&el);
+        if(!strcmp(b->kind,"changestate") && !strcmp(b->value,"0") && !el && at>0)
+            st->exitTick=at;
+        if(!strcmp(b->kind,"lifeadd") && !st->heal && !el && !strchr(b->value,',')) {
+            int divisor=!strncmp(b->value,"lifemax/",8);
+            int amount=raw_int(b->value+(divisor?8:0),1,999,0);
+            int end=at+1,parsed=0,x,y;
+            if(sscanf(b->trig[1],"&(time>=%4d)%n",&x,&parsed)==1 && parsed && !b->trig[1][parsed]) {
+                at=x;end=480;
+            } else if(sscanf(b->trig[1],"&(time=[%4d,%4d])%n",&x,&y,&parsed)==2 && parsed && !b->trig[1][parsed]) {
+                at=x;end=y+1;
+            }
+            if(at>0 && at<end && end<=480 && amount) {
+                st->heal=amount;st->divisor=divisor;st->healAt=at;st->healEnd=end;
+            }
+        }
+    }
     if(st && !strcmp(b->kind,"playsnd")) {
         if(st->sound[0].group<0) raw_sound(st->sound,b->value);
         int element,tick=literal_tick(b->trig[1],&element);
