@@ -8,7 +8,7 @@ pairs=defaultdict(dict)
 for line in tests.read_text().splitlines()[1:]:
     i,x,y,d,f,s,g=map(int,line.split('\t'))
     if g:pairs[i,x,y][d]=f,s,g
-print('''# Sequências de dois botões da 0.39.6
+print('''# Sequências de dois botões da 0.39.7
 
 Cada célula lista o segundo botão que acertou depois do primeiro. Entre parênteses aparece a primeira distância testada que funcionou em cada sentido, direita e esquerda. O alvo ficou parado. Uma célula vazia indica ausência de confirmação no teste. As sequências têm duas entradas separadas.
 

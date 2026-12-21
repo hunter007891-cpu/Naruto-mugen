@@ -1,4 +1,4 @@
-# Especiais 0.39.6
+# Especiais 0.39.7
 
 Atalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.
 
@@ -102,12 +102,12 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
 | 1000|sempou rasengan|↓↘→ X|1000 |
-| 1300|kurama hunt|—|pendente |
+| 1300|kurama hunt|↓↘→ □|1000 |
 | 30400|rasenrengan|—|pendente |
 | 1100|kage bunshin no jutsu|↓↙← X|1000 |
 | 1200|fuuma shuriken|↓↙← □|1000 |
 | 1500|cho oodama rasengan|↓↙← △|1500 |
-| 17300|super 1|—|pendente |
+| 17300|super 1|↓↘→ □+X ou ↓ X|2000 |
 | 3000|super 2|↓↘→ □+△ ou ↓ □|2500 |
 | 3900|super 3|—|pendente |
 
@@ -174,7 +174,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 17300|cs2 counter|↓↙← □|1000 |
 | 1500|genjutsu sharingan|↓↙← △|500 |
 | 3000|katon|↓↘→ □+X ou ↓ X|2000 |
-| 18100|black chidori true|—|pendente |
+| 18100|black chidori true|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|katon gouryuuka no jutsu|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Sasuke_Hebi
@@ -200,7 +200,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1300|snake shield|↓↙← □|1500 |
 | 1500|genjutsu sharingan|↓↙← △|500 |
 | 3000|chidori eiso|↓↘→ □+X ou ↓ X|2000 |
-| 18100|black chidori true|—|pendente |
+| 18100|black chidori true|↓↘→ □+△ ou ↓ □|2500 |
 | 6000|yamata no jutsu|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Sasuke_Hebi_BC
@@ -226,7 +226,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1300|chidori nagashi|↓↙← □|1500 |
 | 1500|genjutsu sharingan|↓↙← △|500 |
 | 3000|chidori eiso|↓↘→ □+X ou ↓ X|2000 |
-| 3100|tsukuyomi|—|pendente |
+| 3100|tsukuyomi|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|amaterasu|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Sasuke_Taka
@@ -260,7 +260,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
 | 1900|susano lv2 arrow|↓↘→ □+△ ou ↓ □|1500 |
-| 1000|chidori(hold)|—|pendente |
+| 1000|chidori(hold)|↓↘→ X|1000 |
 | 1200|amaterasu|↓↘→ □|1500 |
 | 1400|shinra tensie|↓↘→ △|1000 |
 | 1100|katon(hold)|↓↙← X|1500 |
@@ -743,7 +743,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1100|hiraishin no jutsu|↓↙← X|1000 |
 | 1300|hiraishin lv2|—|pendente |
 | 1600|bijuudama|—|pendente |
-| 1400|rasenrangan|—|pendente |
+| 1400|rasenrangan|↓↘→ □+X ou ↓ X|2000 |
 | 1500|bijuudama|↓↘→ □+△ ou ↓ □|2500 |
 | 1800|bijuudama|↓↘→ X+△ ou ↓ △|3000 |
 
@@ -931,7 +931,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|bushin|↓↙← □|1000 |
 | 1500|genjutsu sharingan|↓↙← △|500 |
 | 3000|amaterasu|↓↘→ □+X ou ↓ X|2000 |
-| 3100|tsukuyomi|—|pendente |
+| 3100|tsukuyomi|↓↘→ □+△ ou ↓ □|2500 |
 | 3200|totsuka no tsurugi|↓↘→ X+△ ou ↓ △|3000 |
 
 ## G6_Kisame
@@ -1143,7 +1143,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|shura no ko|↓↘→ X|1000 |
 | 1200|shura missiles|↓↘→ □|1000 |
 | 1400|shinra tensei|↓↘→ △|1000 |
-| 1100|kyukon no jutsu|—|pendente |
+| 1100|kyukon no jutsu|↓↙← X|1000 |
 | 1300|jigokudo|—|pendente |
 | 1500|fujutsu kyuin|—|pendente |
 | 3000|chibaku tensei|—|pendente |
@@ -1425,7 +1425,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1500|koto amatsukami: kobo|↓↙← △|500 |
 | 3000|mokuton kajukai korin|↓↘→ □+X ou ↓ X|2000 |
 | 3100|kuchiyose kyubi|↓↘→ □+△ ou ↓ □|2500 |
-| 3200|kuchiyose gedo mazo|—|pendente |
+| 3200|kuchiyose gedo mazo|↓↘→ X+△ ou ↓ △|3000 |
 
 ## Zetsu_Rumble
 

@@ -21,7 +21,7 @@ def main():
     entered=pairs(free,4); landed=pairs(free,5); continuous=pairs(guard,6)
     for title,rows in [('entrada',entered),('contato',landed),('sem intervalo observado',continuous)]:
         print(title,len(rows),len({k[0] for k in rows}),len({k[:2] for k in rows}),file=sys.stderr)
-    print('''# Conexões e teste de defesa da 0.39.6
+    print('''# Conexões e teste de defesa da 0.39.7
 
 Cada linha representa uma abertura e uma técnica. Faça o comando logo no impacto, invertendo as direções se o adversário estiver à esquerda. Distâncias em unidades do port, primeiro com o adversário à direita, depois à esquerda. Cada valor é a primeira distância que funcionou entre 100 e 380, em passos de 40. O teste usou chakra cheio e um alvo de índice 100.
 

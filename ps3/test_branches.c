@@ -25,6 +25,8 @@ int main(int argc,char **argv) {
         assert(m);
         int prison=(id==68 || id==70 || id==82) && state==1400;
         int split=((prison && id!=68) || (state==1300 && (id==34 || id==45 || id==72 || id==113)))?500:0;
+        int cinematic=((id==16 || id==69) && state==3100) || (id==106 && state==3200);
+        if(cinematic) split=2000;
         if(prison) {
             int sphere=0;
             for(int j=0;j<m->count;j++) {
@@ -60,12 +62,14 @@ int main(int argc,char **argv) {
                 p->hp=healing?100:1000;
                 b->current=b->pauseLeft=0;
                 assert(start_tech(p,key,d)==1 && p->power==9000-cost+split);
-                int start=p->hp,sent=0;
+                int start=p->hp,sent=0,screenTicks=0,climbed=0;
                 for(int t=0;t<1250;t++) {
                     int held=buttons && b->current && b->tick+1<at[v]?buttons:0;
                     int strikeNow=!sent && reverse>=0 && gap!=950 && !b->pauseLeft && b->current && b->tick>=reverse+1;
                     sent|=strikeNow;
                     update(&menu,(int[]){0,strikeNow?OK:0},(int[]){held,strikeNow?OK:0});
+                    screenTicks+=capture_scene(b);
+                    climbed|=p->y<0;
                     if(p->combo>combo) combo=p->combo;
                     if(b->current && (state==1215 || (id==8 && state==1300))) {
                         int age,idx=body_age(m,b->tick,&age);
@@ -75,6 +79,12 @@ int main(int argc,char **argv) {
                 assert(!b->current && !b->capture && !q->freeze && q->state!=HURT && !p->y && !q->y);
                 assert(p->hp<=game.life);
                 int damage=10000-q->hp;
+                if(cinematic) {
+                    assert(damage==(screenTicks?(id==106?400:350):0));
+                    assert(!screenTicks || screenTicks==(id==106?380:400));
+                    assert(!capture_scene(b));
+                }
+                if(state==18100)assert(climbed);
                 if(split)assert(p->power==9000-cost+(damage?0:split));
                 if(prison) {
                     assert(!damage || damage==145);
@@ -85,6 +95,16 @@ int main(int argc,char **argv) {
                 if(damage>peak) peak=damage;
                 if(p->hp-start>hp) hp=p->hp-start;
                 hits+=damage>0;retaliated+=!!b->reversed;count++;runs++;
+            }
+            if(cinematic) {
+                reset(d,150);game.life=1000;
+                update(&menu,(int[]){0,0},(int[]){0,BACK});
+                assert(q->state==GUARD && start_tech(p,key,d)==1);
+                for(int t=0;t<550;t++) {
+                    update(&menu,(int[]){0,0},(int[]){0,BACK});
+                    assert(!capture_scene(b) && !b->capture && q->hp==10000);
+                }
+                assert(!b->current && p->power==9000-cost+split);
             }
             if(prison) {
                 // Guard, interrupted hold, lethal damage disabled until
@@ -112,6 +132,7 @@ int main(int argc,char **argv) {
                     if(mode==2)assert(caught && stopped && !q->hp && !q->power);
                 }
             }
+            fprintf(stderr,"profile %d state %d dir %d peak %d hits %d heal %d\n",id,state,d,peak,hits,hp);
             assert(healing ? hp>0 && !hits : hits>0);
             if(reverse>=0) assert(retaliated>0 && retaliated<count);
             if(id==8 && state==1300) assert(finish && peak==214);

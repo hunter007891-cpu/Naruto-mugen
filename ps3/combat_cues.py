@@ -30,7 +30,7 @@ def samples(blob):
         if not len(a):return b''
         return np.interp(np.arange(0,len(a),rate/16000),np.arange(len(a)),a).astype('>i2').tobytes()
 
-def compile_actor(task):
+def compile_actor(task, texture_scale=.65):
     i,folder,ids,common=task
     files,d=definition(folder)
     def resource(k):return files[field(d,k).strip('"')]
@@ -131,7 +131,7 @@ def compile_actor(task):
             if max(abs(dx),abs(dy))>2048 or not (0<sx<=4 and 0<sy<=4):continue
             # Reuse the same texture for different authored sizes. Store the
             # draw ratio, keeping positions in original world coordinates.
-            ratio=max(1.,max(sx,sy)/.65)
+            ratio=max(1.,max(sx,sy)/texture_scale)
             sx,sy=round(sx/ratio,5),round(sy/ratio,5)
             key=a,sx,sy
             if key not in pix:

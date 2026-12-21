@@ -821,7 +821,8 @@ static void additive_rows(const unsigned char *pixels,int pitch,int height,int t
         }
     }
 }
-static void technique_paint(Actor *p,int detached) {
+// pass 1 draws the scene behind P2, pass 2 draws its authored overlays.
+static void technique_pass(Actor *p,int detached,int pass) {
     const Book *b=&p->book;
     const Technique *m=detached?NULL:b->list+b->current-1;
     int age=0,body=detached?0:body_age(m,b->tick,&age);
@@ -829,6 +830,9 @@ static void technique_paint(Actor *p,int detached) {
         const struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
+        int layer=a->kind&~8;
+        if(pass==1 && layer!=SCENE_BACKDROP) continue;
+        if(pass==2 && layer!=SCENE_SCREEN && layer!=SCENE_TARGET && a->kind!=5) continue;
         if(!free && (b->released[j] || a->kind>=TEMPLATE || (!a->kind && wave_hidden(m,b->tick)))) continue;
         int t=free?helper_age(a,free->age):part_age(b,a,j);
         if(!free && !a->kind) t=age;
@@ -836,6 +840,7 @@ static void technique_paint(Actor *p,int detached) {
         ArtFrame f;
         if(!tech_frame(b,a,art_tick(a,t),&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
+        if(pass) sx=sy=4000;
         if(a->kind>=SHURIKEN) sy=sy*a->near/1000;
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
@@ -848,6 +853,23 @@ static void technique_paint(Actor *p,int detached) {
         if(a->kind&8) dir=-dir;
         int left=project(origin+p->dir*dx)+dir*f.x*sx/1000-(dir<0?w:0);
         int top=ground+((base+tech_y(b,a,j,t))*zoom+f.y*sy)/1000;
+        if(pass) {
+            // Cover the output without stretching the source image axes.
+            if(layer==SCENE_BACKDROP) {
+                int fit=(W*1000+w-1)/w,fitY=(H*1000+h-1)/h;
+                if(fitY>fit) fit=fitY;
+                w=w*fit/1000;h=h*fit/1000;
+                left=(W-w)/2;top=(H-h)/2;
+            } else {
+                int screenLayer=layer==SCENE_SCREEN;
+                int x=screenLayer?(p->dir>0?0:W):W/2;
+                int y=screenLayer?0:ground;
+                dx=(a->x+b->jitter[j][0])*4+t*a->vx/1000;
+                int dy=(a->y+b->jitter[j][1])*4+t*a->vy/1000;
+                left=x+p->dir*dx+dir*f.x*4-(dir<0?w:0);
+                top=y+dy+f.y*4;
+            }
+        }
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
         int opacity=a->kind==RICOCHET && t>=10?256-20*t:255;
         if(opacity<=0) continue;
@@ -899,8 +921,8 @@ static void dash_effect(Actor *p) {
 }
 static void fighter_layer(Actor *p,int aura) {
     dash_effect(p);
-    technique_paint(p,1);
-    if(p->book.current) {technique_paint(p,0);return;}
+    technique_pass(p,1,0);
+    if(p->book.current) {technique_pass(p,0,0);return;}
     if(staging(p)) return;
     if(p->charging && p->state==IDLE && p->artCount[9]) {
         SparkFrame ring={0,160,24,0,0,2,220};
@@ -1012,6 +1034,18 @@ static void victory(const Menu *m) {
 }
 static void battle(const Menu *m) {
     if(game.finished && game.endTick>=96) {victory(m);return;}
+    for(int i=0;i<2;i++) if(capture_scene(&game.p[i].book)) {
+        Actor *caster=game.p+i,*victim=game.p+1-i;
+        int priorZoom=zoom,priorCenter=center,priorGround=ground;
+        center=victim->x;ground=H*3/4+(game.shake?(game.shake%2?3:-3):0);zoom=1000;
+        memset(screen,0,W*H*sizeof(Pixel));
+        technique_pass(caster,0,1);
+        fighter_layer(victim,m->cfg.value[KID_AURA]);
+        technique_pass(caster,0,2);
+        zoom=priorZoom;center=priorCenter;ground=priorGround;
+        if(game.paused) pause_panel(m);
+        return;
+    }
     int changed=cached!=20+m->stage;
     if(changed) {
         char file[128];

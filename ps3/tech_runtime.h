@@ -415,6 +415,13 @@ static void advance_tech(Actor *p) {
         Part *a=m->part+j;
         int t=b->tick-a->start;
         if(a->kind || t<0 || t>=a->duration) continue;
+        // The destination's explicit PosSet is also applied on the timeout
+        // path, so a malformed or zero-gravity motion cannot leave P1 aloft.
+        if(!t && m->events) for(int k=0;k<m->count;k++) {
+            Part *e=m->part+k;
+            if(e->kind==EVENT_TRACK && e->near==LAND_OP && e->far==b->tick)
+                p->y=p->vy=p->subY=0;
+        }
         if(a->near || a->far) {
             Actor *q=game.p+(p==game.p);
             int gap=(q->x-p->x)*p->dir-p->motion.front-q->motion.front;

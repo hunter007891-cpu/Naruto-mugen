@@ -113,6 +113,8 @@ void sound_update(const Menu *m,int effect) {
         if(effect>=0) {playing=effect;pos=0;}
     }
     const uint8_t *v=m->cfg.value;
+    int noMusic=m->screen==FIGHT &&
+        (capture_scene(&game.p[0].book) || capture_scene(&game.p[1].book));
     float volume=0.398107f*v[SOUND]*v[MASTER]/(400.f*32768.f);
     int read=*(volatile u64 *)(uintptr_t)port.readIndex;
     // Stay eight 256-sample blocks ahead of the audio port, even after a slow load.
@@ -138,6 +140,7 @@ void sound_update(const Menu *m,int effect) {
             }
             value=samples[next++/2]*v[MUSIC];
             }
+            if(noMusic) value=0;
             if(playing>=0 && pos<length[playing]) value+=effects[playing][pos++]*v[EFFECT];
             if(m->screen==FIGHT && !game.paused) for(int side=0;side<2;side++) {
                 Actor *a=game.p+side;

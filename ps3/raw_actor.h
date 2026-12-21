@@ -97,6 +97,47 @@ static void raw_schedule(RawState *st,const Block *b) {
     }
     if(mask && (mask&(mask-1))) st->hitElements=(int)mask;
 }
+// Store a complete literal PlaySnd schedule or none of it. A rejected
+// condition must not accidentally become the voice at tick zero.
+static void raw_play_schedule(const Block *b,const RawState *st) {
+    SoundId id;char tail;
+    const char *v=b->value+(*b->value=='s');
+    if(b->unknownTrigger || sscanf(v,"%5d,%5d%c",&id.group,&id.number,&tail)!=2 ||
+       id.group<0 || id.number<0) return;
+    int ticks[96],elements[96],n=0;
+    int span=480,used=0,period=0,phase=0;
+    if(*b->trig[0]) {
+        if(sscanf(b->trig[0],"&(time<%3d)%n",&span,&used)!=1 || !used ||
+           b->trig[0][used] || span<1 || span>480) return;
+    }
+    used=0;
+    if(sscanf(b->trig[1],"&(timemod=%3d,%3d)%n",&period,&phase,&used)==2 &&
+       used && !b->trig[1][used]) {
+        // Only bounded repeats, with a literal end and no other groups.
+        if(!*b->trig[0] || *b->trig[2] || *b->trig[3] || *b->trig[4] ||
+           period<1 || phase<0 || phase>=period) return;
+        for(int t=phase;t<span;t+=period) {
+            if(n>=96)return;
+            ticks[n]=t;elements[n++]=0;
+        }
+    } else {
+        if(*b->trig[0])return;
+        for(int g=1;g<=4;g++) {
+            if(!*b->trig[g])continue;
+            int el,t=literal_tick(b->trig[g],&el);
+            if(t<0)return;
+            int j=0;
+            while(j<n && (ticks[j]!=t || elements[j]!=el))j++;
+            if(j==n){ticks[n]=t;elements[n++]=el;}
+        }
+    }
+    if(n>CUE_MAX-raw.events)return;
+    for(int i=0;i<n;i++) {
+        int k=raw.events++;
+        raw.play[k].state=st->id;raw.play[k].sound=id;
+        raw.play[k].tick=ticks[i];raw.play[k].element=elements[i];
+    }
+}
 static void parse_block(Block *b,RawState *st,int cmd) {
     if(!strcmp(b->kind,"command") && *b->name) {
         char sequence[64]={0};
@@ -141,17 +182,9 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
     if(st && !strcmp(b->kind,"playsnd")) {
-        if(st->sound[0].group<0) raw_sound(st->sound,b->value);
-        int element,tick=literal_tick(b->trig[1],&element);
-        const char *v=b->value+(*b->value=='s');
-        SoundId id;char tail;
-        if(tick>=0 && !*b->trig[0] && !*b->trig[2] && !*b->trig[3] && !*b->trig[4] &&
-           sscanf(v,"%5d,%5d%c",&id.group,&id.number,&tail)==2 &&
-           id.group>=0 && id.number>=0 && raw.events<CUE_MAX) {
-            int k=raw.events++;
-            raw.play[k].state=st->id;raw.play[k].sound=id;
-            raw.play[k].tick=tick;raw.play[k].element=element;
-        }
+        int prior=raw.events;
+        raw_play_schedule(b,st);
+        if(prior<raw.events && st->sound[0].group<0) raw_sound(st->sound,b->value);
     }
     if(st && !strcmp(b->kind,"hitdef")) raw_schedule(st,b);
     if(st && !strcmp(b->kind,"hitdef") && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {

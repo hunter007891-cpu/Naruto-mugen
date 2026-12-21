@@ -7,11 +7,21 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-    struct { int id, state, relative, button; } trials[]={
+#ifdef TEST_CAPTURE
+    struct { int id, state, relative, button, hold; } trials[]={
+        {7,1300,1,RANDOM,0}, {7,17300,0,OK,0},
+        {12,18100,0,RANDOM,0}, {14,18100,0,RANDOM,0}, {16,3100,0,RANDOM,0},
+        {19,1000,1,OK,0}, {19,1000,1,OK,80}, {55,1400,0,OK,0},
+        {69,3100,0,RANDOM,0}, {85,1100,-1,OK,0}, {106,3200,0,HELP,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo\thold");
+#else
+    struct { int id, state, relative, button, hold; } trials[]={
         {8,1300,-1,RANDOM}, {19,1200,1,RANDOM},
         {55,1215,1,RANDOM}, {55,1100,-1,OK}
     };
     puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo");
+#endif
     for(unsigned n=0;n<sizeof trials/sizeof trials[0];n++) {
         rewind(stdin);
         int id=trials[n].id;
@@ -30,16 +40,22 @@ int main(void) {
                 b->previous=b->pauseLeft=b->current=0;
                 memset(b->input,0,sizeof b->input);
                 int peak=0,entered=0;
-                for(int t=0;t<650;t++) {
+                for(int t=0;t<850;t++) {
                     int key=t==7?trials[n].button:0;
-                    int held=t<3?DOWN:t<5?DOWN|side:t<7?side:t<13?side|trials[n].button:0;
+                    int held=trials[n].relative ?
+                        (t<3?DOWN:t<5?DOWN|side:t<7?side:t<13?side|trials[n].button:t<trials[n].hold?trials[n].button:0)
+                        : (t<13?DOWN|key:0);
                     update(&menu,(int[]){key,0},(int[]){held,0});
                     Technique *m=tech_current(b);
                     if(m && m->id==trials[n].state) entered=1;
                     if(p->combo>peak) peak=p->combo;
                 }
                 assert(!b->current && !b->capture && !q->freeze);
-                printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
+                printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
+#ifdef TEST_CAPTURE
+                printf("\t%d",trials[n].hold);
+#endif
+                putchar('\n');
             }
         }
     }

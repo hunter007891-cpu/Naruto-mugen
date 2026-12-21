@@ -2,6 +2,7 @@
 import re, struct, zlib, sys
 from pathlib import Path
 import branch_tracks as bt
+import capture_states as cs
 from PIL import Image
 from tech_timing import MAX_PARTS, spawn_times, coordinate, fall_time, super_pause, dynamic_damage
 from io import StringIO
@@ -67,7 +68,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=()):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=()):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -79,8 +80,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     active_form=FORMS[index-134][1] if index>=134 else 0
     text=base_expressions(text,folder.name)
     # Startup offsets that are never assigned in this fighter's states.
+    zero_offsets=set()
     for v in (11,14):
         if not re.search(r'(?m)^\s*(?:v\s*=\s*'+str(v)+r'\s*$|var\('+str(v)+r'\)\s*[:]?=)',text):
+            zero_offsets.add(v)
             text=re.sub(r'(?m)^([ \t]*anim\s*=\s*\d+)\s*\+\s*\(?var\('+str(v)+r'\)\)?[ \t]*$',r'\1',text)
     if folder.name=='Boruto time skip':
         def jogan(m):
@@ -225,7 +228,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         # when the original HitDef supplies a real hold or target timer.
         status=grab=0
         victim=[]
-        if hit and key<=9 and not kind and not depth and not vals[0] and not contact_only and any(row[5] for row in clip):
+        scene=0
+        if hit and key<=9 and not kind and (not depth or (expanded and charge)) and not vals[0] and not contact_only and any(row[5] for row in clip):
             pauses=pair(hit.get('pausetime','0,0'))
             target=next((c for c in ctrls if c.get('type')=='targetstate' and
                         re.sub(r'\s+','',c.get('trigger1',''))=='movehit=1'),None)
@@ -240,7 +244,12 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 damage=hit_values(child,False)[0]
                 if expanded and not damage:
                     victim=bt.victim_life(states[hit['p2stateno']])
-                if (damage or victim) and any(c.get('type')=='targetbind' for c in controls(child)):
+                cc=cs.resolve_loops(controls(child),zero_offsets)
+                if expanded and victim and extra_capture:
+                    scene=cs.scene_length(cc,controls(states[hit['p2stateno']]),time)
+                linked=expanded and extra_capture and cs.bound_attack(cc,states,controls,clips,fields,time,
+                             resolve_animation(fields(child.split('[')[0]),cc,-1))
+                if scene or ((damage or victim or linked) and any(c.get('type')=='targetbind' for c in cc)):
                     grab=int(hit['p1stateno'])
             if status:vals=0,vals[1],vals[2],status
         if opener and hit and hit.get('damage')=='0' and any(r[5] for r in clip):status=vals[3]
@@ -337,6 +346,13 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     break
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
+        if extra_capture and not kind:
+            jump=cs.landing(ctrls,states,controls,time)
+            if jump and len(events)<4:
+                lo,height,follow,launch,vy0=jump
+                duration=120
+                events.append((launch,speed(vy0),2))
+                ops.append((int(n),17,start+lo,duration-lo,height,0,start+duration))
         counter=bt.counter(ctrls,duration) if expanded and root else None
         if expanded and root and not counter and not hit:
             counter=bt.hit_override(body,duration)
@@ -372,6 +388,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if not hit:ops.append((int(n),*e))
         if grab:
             follow=grab
+            if scene:
+                layers=cs.layers(controls(states[str(grab)]),start+duration,scene,clips,pictures,pack,time,pair,speed)
+                if not any(struct.unpack_from('>i',a,16)[0]==cs.BACKDROP for a in layers):
+                    invalid.append('no_background')
+                art.extend(layers)
             if victim:
                 victim+=bt.victim_life(states[hit['p2stateno']],'poweradd')
                 # A split PowerAdd charges the second portion only on capture.
@@ -387,11 +408,22 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             for op,t,span,hp,kill,periodic in victim:
                 ops.append((grab,op,start+duration+t,span,hp,kill,periodic))
         if required and required<0:
+            loop=cs.bound_attack(cs.resolve_loops(ctrls,zero_offsets),states,controls,clips,fields,time,anim) if extra_capture else None
+            if loop:
+                elem,begin,end=loop
+                # Preserve the held AIR element until the helper leaves its state.
+                hold=sum(max(1,r[3]) for r in clip[:elem])
+                duration=end+sum(max(1,r[3]) for r in clip[elem:])
+                ops.append((int(n),bt.REPEAT,start+begin,end-begin,hold,1,0))
+                ops.append((int(n),bt.REPEAT,start+end,1,hold,0,0))
             # Bind events are data, disjoint from VelSet and velocity changes.
             for h in ctrls:
                 if h.get('type')!='targetbind' or not re.fullmatch(r'-?\d+\s*,\s*-?\d+',h.get('pos','')):continue
                 tick=time(h.get('trigger1',''),clip)
                 span=1
+                if extra_capture and h.get('triggerall'):
+                    if bt.compact(h['triggerall'])!='var(13)=0' or re.search(r'(?m)^\s*(?:v\s*=\s*13\s*$|var\(13\)\s*:=)',text):continue
+                    h={k:v for k,v in h.items() if k!='triggerall'}
                 if tick is None and not h.get('triggerall'):
                     match=re.fullmatch(r'time<(\d+)',bt.compact(h.get('trigger1','')))
                     if match and 0<int(match[1])<=duration:tick,span=0,int(match[1])
@@ -411,6 +443,18 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if c.get('type')=='helper':
                     duration=max(duration,(time(c.get('trigger1',''),clip) or 0)+1)
         duration=max(1,min(480,duration))
+        # An AIR sequence with positive frame times repeats until the
+        # authored timed DestroySelf. Keep the original clip and axes for
+        # all other users of that AIR number.
+        if extra_capture and kind==1 and not bound_art and all(f[3]>0 for f in clip) and any(
+                c.get('type')=='destroyself' and time(c.get('trigger1',''),clip)==duration for c in ctrls):
+            cycle=sum(f[3] for f in clip)
+            copies=(duration+cycle-1)//cycle
+            if copies>1 and copies*len(clip)<=256:
+                alias=-(2000000+int(n))
+                clips[alias]=clip*copies
+                for j in range(copies*len(clip)):flags[alias,j]=flags.get((anim,j%len(clip)),0)
+                anim=alias
         if bound_art:
             loop=sum(max(1,r[3]) for r in clip)
             frames=(duration+loop-1)//loop
@@ -545,7 +589,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             print(index,folder.name,n,key,label,'pendente','sequencia_nao_validada',sep='\t',file=report)
             continue
         reason="estado_ausente"
-        expanded=n in extend and any(
+        expanded=n in capture_set or n in extend and any(
             (c.get('type')=='lifeadd' and c.get('value','').startswith(('lifemax/','4','300'))) or
             c.get('type') in ('reversaldef','hitoverride') or
             (c.get('type')=='changestate' and 'ifelse(time' in c.get('value','')) or
@@ -553,6 +597,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             (c.get('type')=='changestate' and 'helper(' in c.get('trigger1','') and 'movehit' in c.get('trigger1','')) or
             (c.get('type')=='helper' and any(cc.get('type')=='changestate' and cc.get('trigger1')=='movecontact' for cc in controls(states.get(c.get('stateno'),''))))
             for c in controls(states.get(str(n),'')))
+        extra_capture=n in capture_set
         tracks=[];sounds=[];art=[];bindings=[];ops=[];invalid=[]
         root_controls=controls(states.get(str(n),''))
         charge=bt.release(root_controls) if expanded else None
@@ -592,7 +637,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             scripted=[e for e in ops if e[1]==bt.VICTIM_LIFE]
             end=max((a[5]+a[6] for a in map(lambda t:struct.unpack('>41i',t),tracks) if not a[4]),default=0)
             if scripted and any(e[2]+e[3]>end for e in scripted):invalid.append('short_capture')
-            combat=bool(bindings and (scripted or any(t[-1]&1 and struct.unpack_from('>i',t,16)[0]==0 for t in tracks)))
+            screen=any(struct.unpack_from('>i',a,16)[0]==cs.BACKDROP for a in art)
+            combat=bool((bindings or screen) and (scripted or any(t[-1]&1 and
+                        (extra_capture or struct.unpack_from('>i',t,16)[0]==0) for t in tracks)))
+            if screen and len(tracks)+len(art)>MAX_PARTS:invalid.append('scene_limit')
             if len(tracks)+len(bindings)>MAX_PARTS:combat=False
             if combat:
                 off,count=struct.unpack_from('>2i',tracks[0],40)
@@ -626,7 +674,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 leaps.append(pack(state,int(when[1]),int(cond[2]),int(cond[1]=='!='),speed(c.get('x')),speed(c['y'])))
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
-        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend,capture_set)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)
@@ -649,9 +697,9 @@ def generate(root,out,rows):
 
 def one(task):
     i,folder,attacks,*options=task
-    deferred,extend=options if options else ((),())
+    deferred,extend,extra=(options+[(),(),()])[:3]
     report=StringIO()
-    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred,extend=extend)
+    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred,extend=extend,capture_set=extra)
     return blob,report.getvalue()
 
 if __name__=='__main__':

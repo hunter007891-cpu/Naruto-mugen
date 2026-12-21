@@ -143,6 +143,16 @@ int main(void) {
         }
         assert(strikes==4-i && !p->book.current);
     }
+    before=raw.events;
+    f=tmpfile();assert(f);
+    fputs("[Statedef 99007]\nanim=514\n[State 99007,1]\ntype=PlaySnd\nvalue=S5,51\n"
+          "triggerall=time < 200\ntrigger1=TimeMod=30,0\n"
+          "[State 99007,2]\ntype=PlaySnd\nvalue=S2,6\ntrigger1=time=100\ntrigger2=time=150\ntrigger3=time=200\ntrigger4=time=200\n"
+          "[State 99007,3]\ntype=PlaySnd\nvalue=S1,1\ntrigger1=time=30\ntrigger2=var(1)\n",f);
+    rewind(f);script_file(f,p,0);fclose(f);
+    assert(raw.events==before+10);
+    for(int i=0;i<10;i++) assert(raw.play[before+i].tick==(i<7?30*i:100+50*(i-7)));
+    puts("PlaySnd TimeMod, alternate triggers and duplicate trigger rejection OK");
     puts("Direct TimeMod, multiple AIR activations, literal conditions and shared pixels OK");
     puts("Direct timed LifeAdd and conditional rejection OK");
     puts("Timed PlaySnd, AIR element triggers and asymmetric HitDef pause OK");

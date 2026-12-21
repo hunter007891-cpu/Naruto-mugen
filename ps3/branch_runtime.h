@@ -2,11 +2,12 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>DEFER_COST_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>LAND_OP) return 0;
     switch(e->near) {
         case BODY_SHIFT_OP:return e->far>=-1000 && e->far<=e->y && e->y<=1000 && e->x>=-1000 && e->x<=1000;
         case RELEASE_OP:return e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
         case OVERRIDE_OP:return (unsigned)e->x<=1000 && (unsigned)e->y<=1;
+        case LAND_OP:return e->x>=-250 && e->x<=0 && e->far==e->start+e->duration;
         case DEFER_COST_OP:return e->duration==1 && e->start>0 && e->x>0 && e->x<=9000;
         case VICTIM_POWER_OP:
         case VICTIM_LIFE_OP:return e->x>0 && e->x<=999 && (unsigned)e->y<=1 && (unsigned)e->far<100;
@@ -31,6 +32,12 @@ static int branch_tick(Actor *p,Technique *m) {
         if((e->near==REVERSE_OP || e->near==OVERRIDE_OP) && b->tick==m->part[0].duration && !b->reversed) return 0;
         if(b->tick<e->start || b->tick>=e->start+e->duration) continue;
         switch(e->near) {
+        case LAND_OP:
+            if(p->vy>=0 && p->y>=4*e->x) {
+                p->y=p->vy=p->subY=0;
+                b->tick=e->far;
+            }
+            break;
         case CHARGE_OP: {
             int button=e->y==0?OK:e->y==1?RANDOM:HELP;
             if(!b->branchEnd && b->tick>=e->x &&

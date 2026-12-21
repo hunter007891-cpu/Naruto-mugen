@@ -26,7 +26,14 @@ int main(int argc,char **argv) {
             p->power=m->cost-1;
             assert(start_tech(p,m->key,1)==-1);
             p->power=m->cost;
-            assert(start_tech(p,m->key,1)==1 && !p->power);
+            // Some moves reserve a portion of the entry cost for confirmed contact.
+            int deferred=0;
+            for(int k=0;k<m->count;k++) {
+                Part *e=m->part+k;
+                if(e->kind==EVENT_TRACK && e->near==DEFER_COST_OP) deferred+=e->x;
+            }
+            assert(deferred>=0 && deferred<=m->cost);
+            assert(start_tech(p,m->key,1)==1 && p->power==deferred);
             p->x=400;q->x=640;p->motion.front=q->motion.front=52;
             p->motion.sx=p->motion.sy=q->motion.sx=q->motion.sy=4000;
             q->frames[0]=(Frame){.nh=1,.hurt={{-15,-60,15,0}}};

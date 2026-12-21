@@ -3,7 +3,7 @@
 #include "cues.h"
 enum {TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
-enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP};
+enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
@@ -47,9 +47,20 @@ static inline int track_time(const Technique *m,const Part *s,int tick) {
     if(s->attack&REPEAT_HIT) for(int k=0;k<m->count;k++) {
         const Part *e=m->part+k;
         if(e->kind==EVENT_TRACK && e->near==REPEAT_OP && e->id==s->id && tick>=e->start)
-            age=tick-e->start+e->x;
+            age=(e->y==1 && tick<e->start+e->duration)?e->x:tick-e->start+e->x;
     }
     return age;
+}
+// Backdrop markers are restricted to the caster and the actual hit window.
+enum {SCENE_BACKDROP=50,SCENE_SCREEN=34,SCENE_TARGET=18};
+static inline int capture_scene(const Book *b) {
+    if(!b->capture || !b->current) return 0;
+    const Technique *m=&b->list[b->current-1];
+    for(int k=0;k<m->count;k++) {
+        const Part *a=&m->part[k];
+        if(a->kind==SCENE_BACKDROP && !a->attack && b->tick>=a->start && b->tick<a->start+a->duration) return 1;
+    }
+    return 0;
 }
 static inline int art_tick(const Part *a,int age) {
     if(a->kind>=SHURIKEN) return age%4;
