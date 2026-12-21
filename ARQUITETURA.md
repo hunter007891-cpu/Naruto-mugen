@@ -1,3 +1,11 @@
+# 0.39.6 | Duração de efeitos e consumo de chakra
+
+O compilador separa a duração do desenho AIR da permanência do Explod da captura. Quando existe RemoveExplod temporizado do mesmo ID, o efeito passivo pode repetir o ciclo até o instante declarado. O campo near da parte visual guarda o período. A função art_tick só aplica o ciclo ao desenho. Colisões e tempos de execução continuam no relógio da técnica.
+
+O custo total continua sendo o requisito de entrada. Se as parcelas negativas dos dois StateDefs somam o custo declarado, o compilador emite DEFER_COST_OP. O início desconta a primeira parcela. A segunda só é cobrada no início do estado de confirmação. O leitor rejeita parcelas repetidas e valores inválidos. VICTIM_POWER_OP aplica o PowerAdd negativo do estado da vítima apenas durante a captura. Um bloqueio já ativo, um erro de alcance ou o fim do vínculo impedem novos descontos.
+
+O manifesto do lote de técnicas continua manifest395.tsv. Os relatórios e resultados da versão 01.06 usam o sufixo 396. As correções dos efeitos temporizados e do custo dividido desta revisão são do compilador da base. O importador direto de pastas ainda não interpreta esses padrões completos.
+
 # 0.39.5 | Colisões e efeitos
 
 - O código de importação direta em raw_actor.h e raw_tech.h distingue reativações literais por TimeMod e por elementos AIR alternativos. O relógio começa na ação. Cada janela só aceita um contato. Não deslocamos o próximo disparo se o primeiro acerto ocorreu tarde. As referências repetidas aos pixels SFF usam a mesma cópia no lutador carregado.
