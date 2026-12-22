@@ -1,16 +1,27 @@
-# Mugen Battle Clímax 0.39.10 para PS3
+# Mugen Battle Clímax 0.39.11 para PS3 HEN
+
+**[Baixar o patch 0.39.11 para PS3 · 12,63 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg)**
+
+Se o XMB indica **01.10** em NMBC00039, feche o jogo, ative o HEN e instale somente este PKG pelo gerenciador de pacotes. Confira **01.11** no XMB. Guarde uma cópia das personalizações locais. Para começar do zero, instale na ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg).
+
+No treino com Sasuke Kid, use **↓↘→ + X** com o alvo à direita e 500 de chakra. Inverta a direção se mudar de lado. A sequência agora repete os contatos enquanto as caixas se cruzam e lança o alvo no final. Kawaki e Momoshiki recuperaram o quadro de reação e as caixas da ação 5000.
+
+[Vídeo lado a lado das duas versões do port](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3911.mp4) · [Acerto](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Impact3911.mp4) · [Defesa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Block3911.mp4) · [Relatório e limitações](RELATORIO.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.11.zip) · [Recursos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.11.zip)
+
+## Histórico
+
+### 0.39.10
 
 **[Baixar o patch 0.39.10 para PS3 HEN · 18,24 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg)**
 
 Instale sobre a 0.39.9, ID NMBC00039. Feche o jogo, ative o HEN e use o gerenciador de pacotes. Confira a versão 01.10 no XMB. Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg). Quem já tem a 01.09 só precisa do último arquivo. Preserve uma cópia de personalizações locais.
 
-[Vídeo lado a lado, 01.09 e 01.10](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3910.mp4) · [Treino com Minato](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Minato3910.mp4) · [Treino com Mei](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Mei3910.mp4) · [Relatório](RELATORIO.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.10.zip) · [Bancos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.10.zip)
+[Vídeo lado a lado, 01.09 e 01.10](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3910.mp4) · [Treino com Minato](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Minato3910.mp4) · [Treino com Mei](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Mei3910.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3910.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.10.zip) · [Bancos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.10.zip)
 
 Com o oponente à direita, faça ↓↘→ + X para o Rasengan do Minato base ou ↓↘→ + △ para o Rasenrengan. Para o Mizurappa de Mei, Utakata, Yahiko e Gyūki, faça ↓↙← + X. Inverta as direções horizontais ao mudar de lado. Com Gyūki, deixe espaço à frente para o jato alcançar o adversário.
 
 Os vídeos mostram o pacote instalado no RPCS3. A comparação usa duas versões do port. Ainda há diferenças em relação ao PC. [Lista de especiais e custos](ESPECIAIS.md).
 
-## Histórico
 
 ### 0.39.9
 

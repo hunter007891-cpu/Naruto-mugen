@@ -1,60 +1,82 @@
-# Mugen Battle Clímax para PS3 HEN · 0.39.10
+# Mugen Battle Clímax para PS3 HEN · 0.39.11
 
-**Seis especiais voltaram a funcionar nos testes do port.** O PKG de 18.238.976 bytes atualiza a 0.39.9 do jogo NMBC00039. Confira 01.10 no XMB. A instalação inicial usa a ordem base 0.39 → 0.39.8 → 0.39.9 → 0.39.10. A atualização não requer conversão no computador.
+**O Chidori do Sasuke Kid passou de um para dez contatos no teste contra Naruto Kid.** A revisão também recuperou as reações de Kawaki e Momoshiki e a troca de pose em capturas. Esta versão ainda tem diferenças em relação ao PC.
 
-[Comparação 0.39.9 e 0.39.10](Comparacao3910.mp4) · [Treino com Minato](Minato3910.mp4) · [Treino com Mei](Mei3910.mp4) · [Código e dados dos testes](Fonte-0.39.10.zip)
+[Baixar o PKG de 12.752.800 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) · [Comparar 01.10 e 01.11](Comparacao3911.mp4) · [Treino](Impact3911.mp4) · [Defesa](Block3911.mp4) · [Código e testes](Fonte-0.39.11.zip)
 
-## Comandos e resultados
+Instale sobre a 0.39.10 em NMBC00039. Feche o jogo, ative o HEN e instale o PKG pelo gerenciador de pacotes. Confira 01.11 no XMB. Para instalação nova, consulte os [links na ordem](README.md). O ZIP de recursos é destinado à compilação. O patch reutiliza os comandos, cenários, sons e tabelas de técnicas da instalação anterior.
 
-Teste com o adversário à direita. Inverta as setas horizontais se mudar de lado. Cada linha reúne 804 ensaios com entradas simuladas, 134 oponentes, duas orientações e distâncias iniciais de 200, 400 e 600 unidades internas. A coluna de contato conta os testes em que o adversário perdeu vida. O número de acertos é o maior valor observado no contador de combo.
+## Como conferir no controle
 
-|Perfil e estado|Golpe|Comando padrão|Chakra|Ativações|Com dano|Acertos máximos|
-|---|---|---|---:|---:|---:|---:|
-|Minato base 1000|Rasengan|↓↘→ X|500|804|804|8|
-|Minato base 1400|Rasenrengan|↓↘→ △|1.000|804|804|10|
-|Mei 1100|Suiton Mizurappa|↓↙← X|1.000|804|804|8|
-|Utakata 1100|Suiton Mizurappa|↓↙← X|1.000|804|804|8|
-|Yahiko 1100|Suiton Mizurappa|↓↙← X|1.500|804|804|8|
-|Gyūki 3494|Mizurappa|↓↙← X|2.000|804|558|8|
+Escolha treino, Sasuke Kid e Naruto Kid. Com 500 de chakra e o adversário à direita, faça ↓↘→ + X. À esquerda, use ↓↙← + X. Teste também com o adversário configurado para defender. O clarão da guarda precede a quebra no quinto bloqueio. A partir da quebra o alvo pode receber os demais acertos. A regra de cinco bloqueios já existia no port.
 
-✔️ Os seis comandos entraram e terminaram em 4.824 ensaios. Houve dano em 4.578. As 246 tentativas sem dano foram do Gyūki na menor distância. O CNS ancora o jato em (100, −110). A primeira coordenada horizontal mínima das caixas do efeito é −18. O alvo pode ficar atrás do início do jato. Mantive os valores do personagem. A equivalência desse comportamento com o PC requer medição. O Rasengan do Minato causou dano sem lançamento final em 12 ensaios contra Kawaki e Momoshiki. Os dados completos estão em pulse3910.tsv.
+## Comparação do combate
 
-## O que mudou no jogo
+Os números abaixo são simulações nativas da lógica em C com os bancos do port. São 804 tentativas por perfil, 134 alvos parados, dois lados e três distâncias iniciais de 200, 400 e 600 unidades internas. Cada tentativa usa o caminho de entrada do controle e 850 passos. A referência anterior usa o commit 81f46ab com a mesma sequência de comandos. Os valores de combo e dano são máximos observados.
 
-- Minato base usa os estados 1000–1003 e 1400–1403. O compilador resolve a forma do pai, a posição de BindToParent e a escala de AngleDraw. A rotação aditiva de 1051 e de 1451/1452 é independente da colisão de 1050 e 1450. O segundo especial respeita o mínimo de P2BodyDist para reposicionamento.
-- Cada HitDef usa o período de três ticks e pausa local de seis. A troca de velocidade de saída e pausa da vítima segue o tempo do pai em 59 ou 80. A falta de contato antecipa a recuperação em 34 ou 45 ticks. A guarda mantém a sequência e usa o dano de defesa. O teste de alvo fixo, bloqueio e erro passou nas duas direções.
-- O Mizurappa exige até 46 caixas Clsn1 por quadro. O limite de 16 impedia compilar a animação. O leitor agora valida até 64 e lê todas as coordenadas. A pose do emissor fica no elemento AIR definido por ChangeAnim enquanto o helper existe. O jato dura 60 ticks, com TimeMod de cinco, condição Time < 50 e limite HitCount < 8. O estado 1150 usa o áudio do SND da própria pasta.
-- A cor amarelada do efeito de Mei aparece no SFF dela, inclusive em 3060,17. A última imagem 3060,59 não está no SFF de Mei. O AIR reserva dois ticks sem caixas. O port conserva esse intervalo transparente. Não usei a imagem de outro lutador.
-- Os bancos de técnicas e áudio trazem apenas os cinco perfis alterados. A tabela de CRC rejeitou trocas nas oito categorias de recursos testadas. O maior conjunto de pixels e sons da tabela de técnicas passou a ocupar 8.961.520 bytes entre esses perfis, abaixo do teto de 9.000.000. Para Mei, o limite de dimensão do novo jato é 72 pixels no armazenamento, com escala de exibição e coordenadas independentes. Os golpes existentes dela mantiveram as texturas anteriores. Não houve aumento do orçamento global dos bancos.
-
-## Fidelidade e testes
-
-A referência de dados é o RAR DirectX do MediaFire, SHA-256 `c3a96105857516abb3436f18d24ae2c4f15e8a63d92842034d14bfbf4110dd17`. Reutilizei a extração e a instalação PSL1GHT da execução anterior. A correspondência de DEF e dependências foi confirmada para 134 de 134 pastas, inclusive o teste de rejeição de ACT alterado. A identificação da pasta não prova equivalência da luta.
-
-- ✔️ Compilação PSL1GHT sem avisos no log. Passaram 25 testes Python e as verificações nativas de check.sh. A segunda geração dos bancos produziu os mesmos bytes. Os 37 caminhos anteriores dos cinco perfis mantiveram o conteúdo dos quadros, caixas, sons embutidos e parâmetros após normalizar endereços. O compilador também verificou a preservação dos eventos prévios.
-- ✔️ O teste de técnicas percorreu 754 caminhos nos 134 perfis, 91.813 quadros de trilhas e 523 contatos na distância fixa de 240. Combinações simultâneas, gasto e rejeição por chakra insuficiente passaram. As 8.844 entradas de regressão de captures ficaram idênticas à 0.39.9.
-- 🟡 Os testes chains3910.tsv e guards3910.tsv cobrem 3.918 casos cada. Nos ensaios contra o alvo de referência, Mei, Utakata e Yahiko conseguiram conectar Mizurappa sem interrupção após os três botões iniciais em ambas as direções. Minato conseguiu iniciar os novos especiais após quadrado, com intervalo de recuperação do alvo. Gyūki ficou fora desse teste de cancelamento por falta de regra correspondente no banco. Não forcei novos cancels.
-- 🟡 A análise das chaves 1–9 do elenco inicial passou de 752 para 758 linhas aceitas. Há 318 candidatas pendentes nesse grupo, das quais 271 ficaram sem um caminho validado de HitDef e Clsn1, 30 sem quadro ou sprite utilizável, 10 sem animação disponível e 7 sem o estado. Incluindo rotas internas e formas extras, pending3910.tsv tem 385 registros. A contagem do teste de 754 caminhos exclui quatro comandos de repetição que usam chaves internas acima de 9.
-- ❌ Ainda faltam comparação quadro a quadro com o PC e teste desta versão no PS3 físico. Permanecem limitações do interpretador em condições dinâmicas, transformações, IA, PalFX e cenas complexas. Dois sons de outros estados foram solicitados pelos scripts e não localizados nos SND locais, Mei 1005 S7,7 e Gyūki 3497 S4,6. Não inseri substitutos.
-
-## Instalação e gravações
-
-RPCS3 0.0.44-20769, OpenGL, tela de 1280 × 720. O instalador confirmou a versão 01.10 e depois encerrou com código 134 na desmontagem do processo. A conferência de oito entradas encontrou seis arquivos idênticos, EBOOT com cabeçalho e tamanho alinhado esperados e um diretório. Os 444 bytes citados no aviso de tamanho conferem com metadados e alinhamento. As sessões de treino partiram do EBOOT instalado e voltaram ao menu.
-
-|Trecho do vídeo|Amostras de FPS do RPCS3|Média|Mínimo|Máximo|
+|Perfil de Sasuke|Estado|Chakra|Acertos 01.10 → 01.11|Dano 01.10 → 01.11|
 |---|---:|---:|---:|---:|
-|Minato, 25 a 44 s|19|59,34|56,99|60,55|
-|Mei, 32 a 47 s|15|58,78|49,20|60,25|
+|Kid|1000|500|1 → 10|18 → 180|
+|Kid CS2|17000|1.000|2 → 11|76 → 220|
+|Hebi|1000|500|1 → 10|18 → 180|
+|Hebi CS2|17000|1.000|2 → 11|76 → 220|
+|Hebi BC|1000|500|1 → 10|18 → 180|
+|Akatsuki|1000|1.000|2 → 11|67 → 175|
+|Taka|1000|1.000|2 → 11|67 → 175|
+|War|1000|1.000|11 → 20|92 → 200|
+|The Last|1000|1.000|2 → 11|67 → 175|
+|BTM|1000|1.000|11 → 20|89 → 170|
 
-O vídeo de Mei registrou 13 FPS na abertura e 29,20 durante o carregamento. Os MP4 usam H.264 a 30 quadros por segundo e áudio AAC. O texto de FPS vem da janela do emulador. A comparação de Minato alinha a primeira caminhada, confere a ordem dos comandos e usa o áudio da versão nova. Compara duas versões do port. Os testes de Utakata, Yahiko e Gyūki foram nativos no computador.
+✔️ Nas 8.040 tentativas da 01.11, as dez variantes iniciaram, deram dano, lançaram o alvo e terminaram. O teste verificou expiração da cor e dos efeitos, inclusive ao inverter o lado. A cor foi aplicada em todos os ensaios. Um efeito vinculado foi observado em 7.236. A regra de Hebi CS2 para 17000 não forneceu esse efeito ao compilador. O estado 1000 de BTM tem o nome genérico do arquivo. Sasuke Indra tem uma rota de carga diferente e ficou no conjunto de regressão.
 
-[Menu](Menu3910.png) · [Seleção](Selecao3910.png) · [Rasengan](Rasengan3910.png) · [Rasenrengan](Rasenrengan3910.png) · [Mizurappa](Mizurappa3910.png)
+O CNS de Sasuke Kid declara HitDef incondicional, 18 de dano, 9 sob guarda, pausa 10/8 e pausa de guarda 5/3. O motor anterior consumia o contato no primeiro acerto. Agora reavalia os quadros com Clsn1 ativa quando o HitDef satisfaz a regra de lançamento temporizado. Bloqueia um segundo contato no mesmo tick. O lançamento depende da colisão e de Time ≥ 80. O número de acertos resulta do cruzamento de caixas, da pausa e do movimento. Os testes de guarda fixa registraram dez bloqueios em cada sentido e zero contatos com o alvo fora do alcance.
 
-## Arquivos
+O Explod 9028 acompanha P2 por 35 ticks, respeitando NumExplod. A cor PalFX reinicia a cada contato válido e expira após 45 ticks do último acerto. Uma defesa isolada produz a faísca S7000 no eixo indicado por sparkxy, sem mudar a cor do alvo. A animação longa é lida até o limite de remoção. Os testes verificam o posicionamento, o valor RGB inicial, a oscilação e a expiração.
 
-O pacote contém PARAM.SFO, ICON0.PNG, USRDIR/EBOOT.BIN, tech3910.bin, cues3910.bin, guide.bin e cancel.bin em USRDIR. SHA-256 do PKG `fc49ba5b73ff6dbbca4e807e5680aaaf0f98e0eb5653f1a6c3f526bc61fe94b9`.
+## Reações de golpe e capturas
 
-- Motor em ps3/tech.h, tech_runtime.h, branch_runtime.h, cue_runtime.h e bank_ids.h.
-- Compilação em ps3/bound_helpers.py, techniques.py, capture_states.py, branch_tracks.py, combat_cues.py, extend_patch.py, bank_ids.py, index_pc.py e patch.sh.
-- Validação e captura em ps3/test_bound.c, test_bound_helpers.py, test_motion.c, test_tech.c, check_bound.sh, check_motion.sh, check_identity.sh, verify_overlay.py, capture.sh, compare_minato.sh e video.sh.
-- Documentação em README.md, ps3/README.md, ARQUITETURA.md, ESPECIAIS.md e RELATORIO.md. O ZIP de fonte inclui TSV, registros de compilação, instalação, controles e FPS.
+- O diagnóstico encontrou dois slots HURT vazios. A primeira simulação usava o quadro seguinte na tabela. No jogo, o carregador passava à pose parada. Para a comparação publicada, o teste anterior foi corrigido para reproduzir essa escolha. Assim, os 30 lançamentos ausentes na primeira simulação não contam como falha comprovada do console. O Rasengan do Minato base obteve o mesmo resultado com a referência corrigida.
+- A pasta de Kawaki também contém arquivos de Hiruzen. A exportação da reação usa explicitamente kawaki.air e kawaki.sff, grupo 5000, imagem 21, quatro ticks. No SFF de Momoshiki, uma segunda imagem 5000,0 transparente de 1 × 1 ocultava a primeira. O reparo usa a primeira ocorrência, por cinco ticks. Cada quadro recupera duas caixas Clsn2. O gerador valida a preservação dos registros e pixels antigos.
+- Para as capturas detectadas nos perfis 7 e 55, o compilador segue P1StateNo e P2StateNo. O estado da vítima pede o primeiro elemento de 5051 e AngleDraw de −90° a partir de 20 ticks. A imagem foi girada no carregamento dos dados de compilação, mantendo as caixas do AIR. O helper usa o TargetBind de primeiro acerto em (0, 40). Há 125 registros com pose utilizável. Quando ausente, permanece a reação já carregada. A seleção das variantes considera a forma base mapeada, com suporte parcial à variável 10.
+- Em 8.844 testes de regressão de capturas e outros comandos, 248 resultados mudaram, todos no estado 1400 de Minato KCM. As tentativas com dano passaram de 428 para 494 em 804. Das 494, 312 tiveram 20 acertos e 182 tiveram 19. As 66 novas conexões não implicam acerto garantido. Contra Kawaki e Momoshiki houve 20 contatos a 200 e 400 unidades e nenhum a 600 em ambos os lados.
+- Entre os 4.824 testes de Rasengan, Rasenrengan e Mizurappa, houve dez diferenças de um contato a menos com as novas caixas de Kawaki e Momoshiki, nos perfis 59, 97 e 105. Permanecem 246 tentativas sem dano de Gyūki na distância curta. Os valores exatos dessas interações ainda exigem comparação com o PC.
+
+## Integridade e custo no PS3
+
+✔️ Os arquivos de origem coincidiram com os 134 conjuntos registrados. O teste de identidade rejeitou nove substituições de bancos, inclusive uma troca de efeitos. As 139 entradas de impacto, 134 perfis e cinco formas, passaram pela validação de estrutura e CRC. A auditoria de técnicas percorreu 754 caminhos, 91.813 quadros de trilhas e 523 contatos a 240 unidades. Passaram os 25 testes Python e as verificações nativas de check.sh. Os dados reproduzíveis estão em Fonte-0.39.11.zip. Os scripts de comparação da versão anterior estão em baseline para uso no commit 81f46ab com USRDIR 01.10.
+
+O banco de impacto indexa 1.818 estados em 135 perfis. As categorias se sobrepõem. São 450 regras de cor em 111 perfis, 1.465 faíscas locais de guarda, nove de acerto, 24 efeitos vinculados a P2, 47 pausas de defesa e 18 seletores de lançamento. A indexação não demonstra que cada estado é alcançável. Os números descrevem metadados de golpes existentes.
+
+Cada jogador usa até 2.097.152 bytes de pixels de impacto, com máximo observado de 2.041.048. O motor carrega os dois perfis ativos e reutiliza o buffer de descompressão. A seção BSS do ELF cresceu de 165.087.168 para 169.450.624 bytes. Esse número exclui a pilha, a memória dinâmica, o sistema e a VRAM. A rotação de captura é pré-calculada. Até oito instâncias de impacto convivem por jogador, com reciclagem da mais antiga quando todas estão ocupadas.
+
+## Limites da comparação
+
+A fonte primária é o RAR DirectX fornecido, SHA-256 `c3a96105857516abb3436f18d24ae2c4f15e8a63d92842034d14bfbf4110dd17`. Consultei a [documentação dos controladores MUGEN](https://www.mugen-net.work/wiki/index.php/M.U.G.E.N_Documentation:State_Controller_Reference) e a implementação pública de [contato](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/src/char.go) e [cores](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/src/image.go) do IKEMEN GO como referências. A playlist do YouTube respondeu HTTP 403. Os vídeos fornecidos foram referências visuais. Não houve execução sincronizada do programa DirectX.
+
+- 🟡 O banco considera o primeiro HitDef por estado. Há condições adicionais em Rock Lee, Raikage Ay e Kankuro que ainda não são resolvidas integralmente. Dois pedidos de AIR 7000 do perfil 110 não encontraram a animação. Três efeitos, nos perfis 16, 21 e 26, tiveram a resolução de armazenamento reduzida. Não foi usada arte de outro personagem para preencher lacunas.
+- 🟡 A importação por pasta aceita parâmetros literais de cor e pausa de guarda para um HitDef. Expressões dinâmicas, vários HitDef, helpers, IA, transformações e cenas complexas ainda têm suporte parcial. O banco compilado tem cobertura maior. O patch não acrescenta vozes nem troca os sons existentes.
+- ❌ Das 1.076 entradas candidatas das chaves 1–9, 758 permanecem aceitas e 318 sem validação. São 271 sem caminho confirmado entre HitDef e Clsn1, 30 sem quadro ou sprite utilizável, dez sem animação e sete sem estado. O arquivo pending3910.tsv inclui também outras rotas e formas. O suporte universal e a equivalência quadro a quadro com o PC continuam sem comprovação. Esta versão não foi testada em um PS3 físico.
+
+## Compilação e instalação
+
+Reutilizei a instalação PSL1GHT, o RPCS3 0.0.44-20769, OpenGL, Xvfb, PulseAudio e FFmpeg. Compilação PPU sem avisos ou erros no log. SHA-256 do PKG `9b7c5ac545c160c8b0c0dbbb9f4a7c3ed2e36295bf533b71a7dfd02fcd34097e`.
+
+O instalador headless confirmou NMBC00039 versão 01.11 e encerrou com código 134 na saída. O aviso de 379 bytes correspondeu aos metadados e ao alinhamento. Verifiquei as sete entradas, incluindo o diretório USRDIR. PARAM.SFO, ICON0.PNG, impact3911.bin, p111.gz e p121.gz conferiram por SHA-256. O EBOOT.BIN final conferiu byte a byte, sem preenchimento adicional. Os dois treinos iniciaram pelo EBOOT instalado e retornaram ao menu.
+
+[Menu](Menu3911.png) · [Seleção](Selecao3911.png) · [Acerto](Chidori3911.png) · [Guarda](Defesa3911.png)
+
+Os MP4 de treino usam 1280 × 720, H.264 a 30 quadros por segundo e áudio AAC. As legendas mostram amostras da janela do RPCS3. Na comparação, alinhei a primeira caminhada e conferi a ordem dos comandos, preservando o áudio da 01.11. A gravação usa entrada de teclado mapeada pelo emulador. As medições se referem ao emulador nesta máquina.
+
+|Trecho|Amostras|FPS médio|Mínimo|Máximo|
+|---|---:|---:|---:|---:|
+|Acerto, 26,60 a 45,00 s|18|59,89|58,22|60,31|
+|Defesa, 34,17 a 52,57 s|19|59,75|58,00|60,26|
+
+A abertura do vídeo com defesa caiu a 12,20 FPS. As médias de combate não garantem 60 FPS em todas as situações.
+
+## Arquivos alterados
+
+- Motor em ps3/fight.c, fight.h, view.c, tech.h, tech_runtime.h, cue_runtime.h, impact.h, impact_runtime.h, raw_actor.h e raw_impact.h.
+- Geração e pacote em ps3/bank_ids.py, bank_ids.h, impact_bank.py, impact_ids.h, capture_pose.py, restore_hurt.py e patch.sh.
+- Testes e gravações em ps3/check_identity.sh, check_impact.sh, check_install.py, check_motion.sh, test_impact.c, test_motion.c, capture.sh, video.sh, compare_impact.sh e compare_impact.py.
+- Documentação em README.md, ARQUITETURA.md, ps3/README.md e RELATORIO.md.

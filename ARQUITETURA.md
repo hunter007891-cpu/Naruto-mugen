@@ -1,3 +1,15 @@
+# 0.39.11 | Reação ao golpe e efeitos de contato
+
+O compilador impact_bank.py usa os estados de movimento das tabelas m e os IDs das trilhas de tech3910.tsv. Para cada perfil, resolve as dependências do DEF, consulta os controles de HitDef e Explod e grava somente os estados com regras utilizáveis. Cada registro comprimido tem CRC próprio. O leitor valida o perfil, tamanhos, sequências de quadros e limites de pixels antes de publicar as regras. Os índices e durações são big-endian.
+
+A simulação avalia Clsn1 contra Clsn2. Para HitDef incondicional com o mesmo seletor temporal de queda nas velocidades aérea e terrestre, permite novo contato no próximo tick ativo da trilha. A defesa processa a pausa própria e a do alvo. PalFX pertence à vítima. Uma faísca de defesa usa a frente da vítima e a altura da origem do golpe. Um Explod vinculado a P2 segue o eixo da vítima, com limite de uma instância por ID local. A tabela de seno inteira evita trigonometria por pixel.
+
+O motor reutiliza os buffers de descompressão e mantém até 2 MiB de pixels, 128 regras, 512 elementos AIR e oito instâncias de impacto por jogador. A entrada de um personagem limpa as regras e a cor anterior. O encerramento do round invalida as instâncias e a cor. O leitor direto de CNS aceita vetores literais e sinaliza expressões não suportadas. Ele não consulta as texturas de outra pasta.
+
+O módulo capture_pose.py verifica os seletores de ChangeAnim, AngleDraw e SelfState da vítima e associa o TargetBind ao helper da captura. A estrutura do perfil mantém o relógio do atacante separado dos dados da vítima. A função captured_pose consulta o mesmo elemento de AIR na colisão e na renderização.
+
+O reparo restore_hurt.py identifica lacunas no índice HURT da base. Usa o AIR declarado e a primeira entrada do SFF para uma chave repetida. Insere os metadados da ação 5000 e anexa os pixels, mantendo todos os registros e pixels anteriores. A impressão do corpo é recalculada por bank_ids.py. A revisão não implementa toda a seleção de variantes de GetHitVar.
+
 # 0.39.10 | Efeitos vinculados e colisões por quadro
 
 A seleção consulta os registros big-endian de tech3910.bin e cues3910.bin antes dos bancos 393 e dos bancos da base. A tabela gerada por bank_ids.py contém apenas uma impressão CRC esperada por perfil e recurso. Um registro ausente pode usar uma versão anterior somente quando o conteúdo confere. Os dois novos arquivos contêm cinco perfis, com 139 entradas de índice. O carregador reutiliza os buffers de descompressão por lutador. Os 134 slots, os cinco índices de formas e as pastas de importação continuam independentes.
