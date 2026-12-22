@@ -1,64 +1,51 @@
-# PS3 | 0.39.11
+# PS3 | 0.39.12
 
-A atualização instala sobre a 0.39.10 em NMBC00039. Para reproduzir a 0.39.10 consulte o commit 81f46ab.
+O jogador instala o PKG sobre NMBC00039 versão 01.11. Os passos abaixo são para recompilar.
 
 ## Compilar o patch
 
-Extraia o Fonte-0.39.11.zip em /workspace/Naruto-mugen, no Debian 13 x86-64. Use PSL1GHT, Python 3, Pillow, NumPy, zlib e GCC. Salve Recursos-0.39.zip e Recursos-Patch-0.39.11.zip na raiz do projeto e use diretórios de saída novos. A instalação do jogador exige apenas o PKG sobre a versão indicada.
+Extraia [Fonte-0.39.12.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.12.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) e [Recursos-Patch-0.39.12.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.12.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
 
     bash tools/setup.sh
     S=/workspace/scratch
     mkdir -p "$S/v39"
     unzip -o Recursos-0.39.zip -d "$S/v39"
-    unzip -o Recursos-Patch-0.39.11.zip -d "$S/changes3911"
+    unzip -o Recursos-Patch-0.39.12.zip -d "$S/changes3912"
     ELF_ONLY=1 bash ps3/build.sh --reuse
     bash ps3/check.sh
     bash ps3/patch.sh
 
-O instalador fica em /workspace/scratch/Patch-0.39.11.pkg e patchpath3911 indica a árvore da compilação. O ZIP de fonte inclui os fontes integrados em upstream, as licenças e os arquivos de evidência. Preserve a seleção e o controle padrão para repetir os vídeos.
+O resultado é /workspace/scratch/Patch-0.39.12.pkg. O arquivo patchpath3912 indica o diretório de compilação. O ZIP inclui a árvore integrada do executável em upstream, as licenças e os resultados dos testes.
 
-## Verificar a instalação
+## Conferir o pacote instalado
 
-No RPCS3 instale a base 0.39, a 0.39.8, a 0.39.9, a 0.39.10 e por último a 0.39.11. Com o emulador fechado, defina USRDIR para o diretório instalado. O caminho abaixo é o do ambiente de teste.
+Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualização aplicada e ROOT como a raiz do DirectX extraído com chars e stages.
 
-    USRDIR="$S/.config/rpcs3/dev_hdd0/game/NMBC00039/USRDIR"
-    python3 ps3/check_install.py "$S/Patch-0.39.11.pkg" "$(cat "$S/patchpath3911")/build/pkg" "$USRDIR/.."
+    USRDIR="$GAME/USRDIR"
+    python3 ps3/check_install.py "$S/Patch-0.39.12.pkg" "$(cat "$S/patchpath3912")/build/pkg" "$GAME"
     bash ps3/check_identity.sh "$USRDIR"
-    bash ps3/check_direct.sh "$USRDIR"
+    bash ps3/check_sources.sh "$USRDIR" "$ROOT" slots
+    bash ps3/check_direct.sh "$USRDIR" "$ROOT"
     bash ps3/check_impact.sh "$USRDIR"
-    bash ps3/check_motion.sh "$USRDIR" impact >"$S/impact-run.tsv"
-    cmp "$S/impact-run.tsv" after3911.tsv
-    python3 -B ps3/compare_impact.py before3911.tsv "$S/impact-run.tsv"
-    bash ps3/check_bound.sh "$USRDIR"
-    python3 -B ps3/verify_overlay.py "$USRDIR" >"$S/readback.tsv"
-    cmp "$S/readback.tsv" verify3911.tsv
-    bash ps3/check_motion.sh "$USRDIR" pulse >"$S/beam.tsv"
-    cmp "$S/beam.tsv" pulse3911.tsv
-    bash ps3/check_motion.sh "$USRDIR" captures >"$S/regression.tsv"
-    cmp "$S/regression.tsv" inputs3911.tsv
-    bash ps3/check_chains.sh "$USRDIR" >"$S/free.tsv"
-    bash ps3/check_chains.sh "$USRDIR" guard >"$S/guard.tsv"
+    bash ps3/check_windows.sh "$USRDIR"
+    bash ps3/check_motion.sh "$USRDIR" windows > "$S/run.tsv"
+    python3 ps3/compare_windows.py before3912.tsv "$S/run.tsv"
+    cmp after3912.tsv "$S/run.tsv"
 
-## Regenerar os recursos da atualização
+Para repetir a medição anterior use o commit 6dcdd58, copie baseline/check_motion.sh e baseline/test_motion.c para ps3 nessa cópia e execute check_motion.sh com o USRDIR da 01.11 e o argumento windows.
 
-Use USRDIR da instalação 01.10 para o procedimento abaixo. ROOT é a pasta extraída do DirectX com chars e data. O ZIP de fonte fornece slots, tech3910.tsv, os resultados de comparação e os cabeçalhos gerados. As pastas originais ficam somente para leitura. O diretório temporário usa links para os bancos já instalados.
+## Regenerar a tabela a partir do PC
 
-    set -e
-    out=$(mktemp -d "$S/verify3911.XXXXXX")
-    mkdir "$out/game"
-    ln -s "$USRDIR"/* "$out/game/"
-    python3 -B ps3/restore_hurt.py "$ROOT" "$USRDIR" "$out" <slots >"$out/hurt.tsv"
-    for i in 111 121; do ln -sfn "$out/p$i.gz" "$out/game/p$i.gz"; done
-    python3 -B ps3/impact_bank.py "$ROOT" "$USRDIR" tech3910.tsv "$out" <slots >"$out/impact.tsv"
-    python3 -B ps3/bank_ids.py "$out/game" "$USRDIR/retreat.bin" tech3910.tsv "$out/profile.tsv" <slots >"$out/bank_ids.h"
-    cmp "$out/impact_ids.h" ps3/impact_ids.h
-    cmp "$out/bank_ids.h" ps3/bank_ids.h
-    for f in impact3911.bin p111.gz p121.gz; do cmp "$out/$f" "$S/changes3911/$f"; done
-    bash ps3/check_sources.sh "$USRDIR" "$ROOT" slots >"$out/cache.tsv"
+Use os bancos da 01.11 ou 01.12. O gerador lê somente os bancos comuns a ambas, o diretório do PC e os índices inclusos no ZIP. Os dados originais ficam intactos.
 
-## Gravar a comparação no RPCS3
+    out=$(mktemp -d "$S/generate.XXXXXX")
+    python3 -B ps3/element_hits.py "$ROOT" "$USRDIR" tech3910.tsv "$out" <slots >"$out/windows.tsv"
+    cmp "$out/windows3912.bin" "$S/changes3912/windows3912.bin"
+    cmp "$out/window_ids.h" ps3/window_ids.h
 
-Use tools/pulse.sh e tools/virtual.sh. Com Arcade destacado, rode WAIT_BOOT=3 bash ps3/capture.sh :0 1280x720 prefx na versão 01.10 e repita com impact na 01.11. Para a defesa, use WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 block antes de abrir a 01.11 com o cache da PPU pronto. Indique o número correto da tela virtual. Finalize com bash ps3/video.sh impact, bash ps3/video.sh block e bash ps3/compare_impact.sh antes de descartar os vídeos brutos.
+## Capturas
+
+Com o jogo no menu, configuração padrão, Xvfb dedicado em :0 e áudio Game.monitor, use WAIT_BOOT=3 bash ps3/capture.sh :0 1280x720 preay na 01.11 e repita com ay na 01.12. Reinicie o jogo a cada execução. Para Kimimaro use kimimaro. Ajuste WAIT_BOOT se a gravação começar antes do menu. Use bash ps3/video.sh ay, bash ps3/video.sh kimimaro e bash ps3/compare_ay.sh para codificar os resultados.
 
 ## Compilação da base histórica 0.39 com o commit f2ed9a0
 

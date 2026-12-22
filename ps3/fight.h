@@ -43,6 +43,8 @@ typedef struct {
     int recipe[2],introSamples; int16_t introPCM[96000];
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
     Tint tint;
+    Rebound rebound;
+    int reboundAge;
     int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
     int fallLock,fallDamage,landedDamage;

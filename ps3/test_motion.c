@@ -7,7 +7,13 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-#if defined(TEST_IMPACT)
+#if defined(TEST_WINDOWS)
+    struct { int id, state, relative, button, hold; } trials[]={
+        {60,1000,1,OK,0},{99,1000,1,OK,0},{81,1100,-1,OK,0},
+        {103,2000,1,RANDOM,0},{96,1800,0,HELP,0},{31,3100,0,HELP,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo\tlaunch\tend");
+#elif defined(TEST_IMPACT)
     struct { int id, state, relative, button, hold; } trials[]={
         {11,1000,1,OK,0},{12,17000,1,OK,0},{13,1000,1,OK,0},
         {14,17000,1,OK,0},{15,1000,1,OK,0},{16,1000,1,OK,0},
@@ -63,7 +69,7 @@ int main(void) {
                 int color=0,bound=0;
                 memset(b->impacts.live,0,sizeof b->impacts.live);
 #endif
-#if defined(TEST_PULSE) || defined(TEST_IMPACT)
+#if defined(TEST_PULSE) || defined(TEST_IMPACT) || defined(TEST_WINDOWS)
                 int launch=0,end=0;
 #endif
                 for(int t=0;t<850;t++) {
@@ -74,7 +80,7 @@ int main(void) {
                     update(&menu,(int[]){key,0},(int[]){held,0});
                     Technique *m=tech_current(b);
                     if(m && m->id==trials[n].state) entered=1;
-#if defined(TEST_PULSE) || defined(TEST_IMPACT)
+#if defined(TEST_PULSE) || defined(TEST_IMPACT) || defined(TEST_WINDOWS)
                     if(q->fallLock && q->vy<0) launch=1;
                     if(entered && !m && !end) end=t;
 #endif
@@ -87,7 +93,7 @@ int main(void) {
                 }
                 assert(!b->current && !b->capture && !q->freeze);
                 printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
-#if defined(TEST_PULSE) || defined(TEST_IMPACT)
+#if defined(TEST_PULSE) || defined(TEST_IMPACT) || defined(TEST_WINDOWS)
                 assert(entered && end);
                 printf("\t%d\t%d",launch,end);
 #endif

@@ -1,4 +1,5 @@
 #pragma once
+#include "window_runtime.h"
 // All frames and PCM ranges are checked once, before publishing the index.
 static int read_cues(CueBank *c,const U8 *src,const U8 *end) {
     int count;
@@ -26,7 +27,7 @@ static int read_cues(CueBank *c,const U8 *src,const U8 *end) {
         }
     }
     memcpy(c->data,src,size);
-    c->count=count;
+    c->used=size;c->count=count;
     return 1;
 }
 static int load_cues(Book *b,int id) {
@@ -46,7 +47,7 @@ static int load_cues(Book *b,int id) {
     }
     fclose(f);
     if(!ok) return 0;
-    if(!load_impact(b,id)) return 0;
+    if(!load_impact(b,id) || !load_windows(b,id)) return 0;
     // Associate only a real parent and child in the same technique.
     for(int j=0;j<b->cues.count;j++) {
         const Cue *e=b->cues.events+j;
@@ -99,7 +100,7 @@ static int normal_sound(Book *b,int state,int tick) {
     return found;
 }
 // A negative tick is a confirmed contact. A miss must never play HitSound.
-static int fire_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor *target) {
+static int dispatch_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor *target,int selected) {
     CueBank *c=&b->cues;
     int lo=0,hi=c->count,score=1;
     while(lo<hi) {
@@ -109,7 +110,7 @@ static int fire_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor 
     }
     for(int i=lo;i<c->count && c->events[i].state==state;i++) {
         Cue *e=c->events+i;
-        if(e->tick!=tick) continue;
+        if(e->tick!=tick || (selected && (e->kind==0 || e->kind==2))) continue;
         if(!e->kind) play_voice(c,e);
         if(e->kind==3) score=0;
         if(e->kind==2 && e->offset>game.shake) game.shake=e->offset;
@@ -123,6 +124,9 @@ static int fire_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor 
             ((e->flags&1)?target->y:y)+e->y,(e->flags&2)?-dir:dir,0,e};
     }
     return score;
+}
+static int fire_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor *target) {
+    return dispatch_cues(b,state,tick,x,y,dir,target,0);
 }
 static void cue_tick(CueBank *c) {
     for(int i=0;i<BURSTS;i++) {

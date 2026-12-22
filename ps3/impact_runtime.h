@@ -59,7 +59,7 @@ static int load_impact(Book *b,int id) {
            f->ratio<1 || f->ratio>16000) return 0;
     }
     memcpy(b->impactPixels,p,end-p);
-    a->frames=hdr[2];a->count=hdr[1];
+    a->pixelBytes=end-p;a->frames=hdr[2];a->count=hdr[1];
     return 1;
 }
 static const ImpactRule *impact_rule(const Book *b,int state) {
@@ -103,7 +103,7 @@ static void impact_spawn(ImpactSet *a,int ref,int id,int x,int y,int dir,int lif
     int use=0;
     for(int k=0;k<IMPACT_LIVE;k++) {
         ImpactSprite *s=a->live+k;
-        if(s->ref && id && s->id==id) return; // NumExplod(id) = 0
+        if(s->ref && id>0 && s->id==id) return; // NumExplod(id) = 0
         if(!s->ref || (a->live[use].ref && s->age>a->live[use].age)) use=k;
     }
     if(!life) {

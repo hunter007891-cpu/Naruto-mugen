@@ -11,12 +11,15 @@ typedef struct {
     int heal,divisor,healAt,healEnd,exitTick;
     int next[3],onGuard[3],start[3];
     HitPalette palette;
-    int badPalette,blockPause[2];
+    int badPalette,blockPause[2],firstWindow,numWindows,badWindows;
 } RawState;
+enum { RAW_WINDOWS=512 };
 static struct {
     char names[9][64],unsupported[64][32];
     int kinds;
     RawState states[1536];
+    int windowCount;
+    HitWindow windows[RAW_WINDOWS];
     int events;
     struct {int state,tick,element;SoundId sound;} play[CUE_MAX];
     int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
@@ -50,9 +53,12 @@ static void raw_sound(SoundId *s,const char *v) {
 }
 typedef struct {
     char kind[32],value[96],trig[5][320],name[64],sequence[64];
-    int vel,unknownTrigger;
+    int vel,unknownTrigger,invalid;
+    HitWindow hit;
 } Block;
 #include "MugenCombatAnalyzer.h"
+#include "raw_impact.h"
+#include "raw_windows.h"
 // Parse only an entire literal predicate. Never treat an expression,
 // e.g. Time = 0 && Var(2), as a literal keyframe.
 static int literal_tick(const char *s,int *element) {
@@ -188,7 +194,13 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         raw_play_schedule(b,st);
         if(prior<raw.events && st->sound[0].group<0) raw_sound(st->sound,b->value);
     }
-    if(st && !strcmp(b->kind,"hitdef")) raw_schedule(st,b);
+    if(st && !strcmp(b->kind,"hitdef")) {
+        if(!st->hitDefs) st->firstWindow=raw.windowCount;
+        if(!st->badWindows && !collect_elements(st,b)) {
+            st->badWindows=1;raw.windowCount=st->firstWindow;st->numWindows=0;
+        }
+        raw_schedule(st,b);
+    }
     if(st && !strcmp(b->kind,"hitdef") && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
         int element,tick=literal_tick(b->trig[1],&element);
         if(tick>=0) {st->firstHit=tick;st->firstElement=element;}
@@ -231,7 +243,6 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
 }
-#include "raw_impact.h"
 static void script_file(FILE *f,Actor *p,int cmd) {
     char line[1024];
     RawState *s=NULL;
@@ -285,6 +296,11 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         }
         if(!strcmp(k,"type")) {
             snprintf(b.kind,sizeof b.kind,"%.31s",v);
+            if(!strcmp(v,"hitdef")) {
+                b.hit.stun=12;b.hit.recover=1;
+                b.hit.fx=(HitPalette){.mul={256,256,256},.color=256};
+                b.hit.sound[0][0]=b.hit.sound[3][0]=-1;
+            }
             if(!head && source>=-3 && strcmp(v,"hitdef") && strcmp(v,"velset") &&
                strcmp(v,"playsnd") && strcmp(v,"changestate") && strcmp(v,"selfstate")) {
                 int j=0;
@@ -310,6 +326,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
             }
         }
         if(!s || strcmp(b.kind,"hitdef")) continue;
+        window_field(&b,k,v);
         char *y=strchr(v,',');
         if(!strncmp(k,"palfx.",6) && !raw_palette(&s->palette,k+6,v)) s->badPalette=1;
         if(!strcmp(k,"guard.pausetime") && !raw_vector(v,s->blockPause,2,0,90)) {
@@ -627,8 +644,8 @@ static int raw_load(Actor *p,const char *path,int side) {
     // Overwrite only our own per-player diagnostic, never a file inside chars/.
     FILE *report=fopen(side?ROOT "player2.log":ROOT "player1.log","wb");
     if(report) {
-        fprintf(report,"%s\t%s\tstates=%d\tcmd=%d\tedges=%d\tskipped=%d\n",
-                ok?"PARCIAL":"INCOMPATIVEL",path,raw.n,p->cmd.count,p->cmd.used,p->cmd.skipped);
+        fprintf(report,"%s\t%s\tstates=%d\tcmd=%d\tedges=%d\tskipped=%d\telements=%d\n",
+                ok?"PARCIAL":"INCOMPATIVEL",path,raw.n,p->cmd.count,p->cmd.used,p->cmd.skipped,p->book.windows.count);
         for(int i=0;i<raw.kinds;i++) fprintf(report,"SEM_CONTROLADOR\t%s\n",raw.unsupported[i]);
         for(int i=0;i<p->cmd.used;i++) {
             const MugenRule *r=p->cmd.rules+i;
@@ -639,8 +656,8 @@ static int raw_load(Actor *p,const char *path,int side) {
     }
     if(!ok) return 0;
     FILE *snd=resolve_def(file,path,d.sound)?fopen(file,"rb"):NULL;
+    raw_tech_audio(p,snd);
     if(snd) {
-        raw_tech_audio(p,snd);
         for(int k=0;k<13;k++) {
             RawState *s=raw_state(p->motion.attack[k]);
             if(!s || !s->id) continue;

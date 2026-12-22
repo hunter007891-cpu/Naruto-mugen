@@ -37,7 +37,7 @@ def timed_launch(hit):
         hit.get('hitonce','0')!='0' or 'triggerall' in hit):return [0]*3
     return [int(m[2]),int(m[1]),int(m[3])]
 
-def compile_profile(folder,ids,profile):
+def compile_profile(folder,ids,profile,additional=None):
     _,text=sources(folder)
     sections=re.split(r'(?m)^\s*\[statedef\s+(\d+)\s*(?:,[^\]\n]*)?\]',text)
     states={}
@@ -100,6 +100,8 @@ def compile_profile(folder,ids,profile):
             if cap==56:break
         print(profile,'omitted',a,file=sys.stderr)
         return 0
+    if additional is not None:
+        return [get_anim(anim,scale) for anim,scale in additional],frames,data
     for n in sorted(ids):
         cs=controls(states.get(n,''))
         hits=[c for c in cs if c.get('type')=='hitdef']

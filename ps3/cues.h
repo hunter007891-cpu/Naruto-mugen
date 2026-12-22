@@ -5,7 +5,7 @@ typedef struct { int state, tick, kind, offset, length, x, y, flags; } Cue;
 typedef struct { int off, samples, pos; } Voice;
 typedef struct { int x,y,dir,age; const Cue *cue; } Burst;
 typedef struct {
-    int count,voices;
+    int count,voices,used;
     Cue events[CUE_MAX];
     Voice active[VOICES];
     Burst burst[BURSTS];

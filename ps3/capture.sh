@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+if [[ ${3:-} == preay || ${3:-} == ay || ${3:-} == kimimaro ]]; then tag=${3}3912; fi
 if [[ ${3:-} == prefx || ${3:-} == impact || ${3:-} == block ]]; then tag=${3}3911; fi
 if [[ ${3:-} == mei || ${3:-} == rasengan || ${3:-} == base399 ]]; then tag=${3}3910; fi
 if [[ ${3:-} == obito || ${3:-} == antes ]]; then tag=${3}399; fi
@@ -40,6 +41,8 @@ keys Up Up Up Up; pause; keys x; sleep 1
 if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
+    preay3912|ay3912) keys Down Down Down Down Down Down Left Left Left; pause ;;
+    kimimaro3912) keys Up Up Up Up Up Up; pause ;;
     impact3911|prefx3911|block3911) keys Down Right Right; pause ;;
     rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
     mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
@@ -79,7 +82,13 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == *3911 ]]; then
+if [[ $tag == *3912 ]]; then
+    for step in .32 .43 .55;do
+        hold Right "$step";sleep .35
+        if [[ $tag == kimimaro3912 ]];then reverse x;else motion x;fi
+        sleep 5
+    done
+elif [[ $tag == *3911 ]]; then
     hold Right .32; sleep .35; motion x; sleep 5
     hold Right .4; sleep .3
     xdotool keydown Down; sleep .09; keys x; xdotool keyup Down; sleep 5

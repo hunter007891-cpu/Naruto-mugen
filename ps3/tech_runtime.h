@@ -257,6 +257,7 @@ static int tech_roll(Book *b,int range) {
     int v=(int)((b->seed>>8)%1000)%abs(range);
     return range<0?-v:v;
 }
+#include "contact_runtime.h"
 #include "helpers.h"
 // Snapshot postype=P2 when the helper is born. Walking away must be possible.
 static int flying(const Part *a) {
@@ -492,18 +493,22 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         }
         if(!s->attack || age<s->active || age<0 || age>=s->duration) continue;
         const ImpactRule *rule=impact_rule(b,s->id);
+        const WindowSet *set=&b->windows;
+        int scheduled=set->count && element_window(set,s->id,256)!=NULL;
         int rearm=rule && rule->launch && !s->kind && !direct;
         if(rearm && *last==age+1) continue;
         if(pulse && *last && age+1-*last<s->period+s->pause) continue;
-        if(((s->kind&16) && (*count)) || (s->limit>0 && (*count)>=s->limit) ||
-           (!direct && !rearm && (*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
+        if(((s->kind&16) && (*count)) || (!scheduled && s->limit>0 && (*count)>=s->limit) ||
+           (!scheduled && !direct && !rearm && (*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
         ArtFrame f;int hit[4*TECH_CLSN];
         if(s->kind==SHURIKEN && (!free || free->stop)) continue;
         int frameAge=!free && (s->attack&REPEAT_HIT)?track_time(m,s,b->tick):age;
         if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:frameAge,&f,hit)) continue;
-        int window=direct?direct_window(s,age,f.element):(s->hitmask?f.element+1:age+1);
+        const HitWindow *wh=scheduled?element_window(set,s->id,f.element+1):NULL;
+        if(scheduled && (!wh || *last==wh->element)) continue;
+        int window=wh?wh->element:direct?direct_window(s,age,f.element):(s->hitmask?f.element+1:age+1);
         if(direct && (!window || window==*last)) continue;
-        if(!direct && s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
+        if(!scheduled && !direct && s->hitmask && (f.element>=30 || !(s->hitmask&(1<<f.element)) || (*last)==f.element+1)) continue;
         if(!f.n) continue;
         if(!target) target=target_frame(q,&temp);
         for(int u=0;u<f.n;u++) {
@@ -529,7 +534,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 (*last)=window;(*count)++;
                 return 0;
             }
-            if((s->attack&UNBLOCKABLE) && q->state==GUARD) action(q,IDLE);
+            if(((s->attack&UNBLOCKABLE) || (wh && wh->release.unblock && wh->element==f.element+1)) && q->state==GUARD) action(q,IDLE);
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
             if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
             (*last)=window;
@@ -537,8 +542,9 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if(timed && q->state!=GUARD && timed->x>game.hitstop) game.hitstop=timed->x;
             int facing=(free?free->dir:p->dir)*((s->kind&8)?-1:1);
             impact_contact(b,rule,q,p->y+dy,facing,age);
-            int score=fire_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
-                                p->x+dx,p->y+dy,facing,q);
+            if(wh) element_contact(b,wh,q,age,facing);
+            int score=dispatch_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
+                                p->x+dx,p->y+dy,facing,q,wh!=NULL);
             if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return s->chip;
             if(s->attack&CONTACT_FOLLOW) {
                 int owner=free?free->move:b->current;
@@ -555,7 +561,8 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             int independent=pulse || (free && s->kind>=TEMPLATE) || (!free && b->drag[j]);
             int targetPause=(s->attack&REPEAT_HIT)?b->targetDelay:s->targetPause;
             if(launch) targetPause=pulse->far;
-            int ownPause=s->pause;
+            int ownPause=wh?wh->pause:s->pause;
+            if(wh) targetPause=wh->target;
             if(rule && rule->guardPause>=0 && q->state==GUARD) {
                 ownPause=rule->guardPause;targetPause=rule->guardTarget;
             }
@@ -564,17 +571,31 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if(common>game.hitstop) game.hitstop=common;
             q->freeze=targetPause-common;
             if(!independent && ownPause-common>p->freeze) p->freeze=ownPause-common;
-            int damage=s->damage+tech_roll(b,s->randomDamage);
+            int damage=wh?wh->damage:s->damage+tech_roll(b,s->randomDamage);
             int timedLaunch=rearm && age>=rule->launch;
             int push=launch?pulse->x*4000:rearm?rule->vx*4000:s->push;
             for(int k=0;k<4;k++)
                 if(s->velocity[k][2]==3 && f.element>=s->velocity[k][0]) push=s->velocity[k][1];
+            int airborne=q->y<0 || q->vy;
+            if(wh) push=airborne?wh->ax:wh->gx;
             *recoil=-(free?free->dir:p->dir)*((s->kind&8)?-push:push);
             if(q->state==GUARD) {
                 if(free && s->kind==SHURIKEN) ricochet(b,free);
-                return chip(damage,s->chip);
+                return chip(damage,wh?wh->chip:s->chip);
             }
             q->vy=launch?pulse->y*4000:timedLaunch?rule->vy*4000:s->lift;q->stun=s->stun;
+            q->rebound.state=0;
+            if(wh) {
+                q->stun=wh->stun;
+                q->vy=airborne?(q->y<p->y+dy?wh->above:wh->ay):wh->gy;
+                if(wh->release.state && age+1>=wh->release.after) {
+                    q->rebound=wh->release;q->reboundAge=0;
+                    q->dir=-facing;
+                    int vx=wh->release.vx-(p->cmd.vars[2]==1?wh->release.bonus:0);
+                    *recoil=-4000*facing*vx;
+                    q->vy=4000*wh->release.vy;
+                }
+            }
             if(s->attack&(STATUS_HIT|GRAB_OPEN)) {
                 q->scriptedHit=1;
                 if(s->attack&GRAB_OPEN) b->capture=1;
@@ -595,7 +616,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     }
                 }
             }
-            q->fallLock=(launch || timedLaunch || (s->attack&4)) && (q->y<0 || q->vy<0);
+            q->fallLock=(launch || timedLaunch || q->rebound.state || (wh?wh->fall:(s->attack&4))) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             if(score && s->attack!=2) {
                 p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;

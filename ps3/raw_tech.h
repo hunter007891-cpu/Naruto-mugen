@@ -70,6 +70,7 @@ static int direct_technique(Actor *p,FILE *air,int key,int cost,RawState *state)
         .pause=state->pause,.targetPause=state->targetPause,.active=tick,.damage=state->damage,
         .chip=state->guard,.attack=1};
     for(int j=0;j<4;j++) m->part[0].velocity[j][0]=-1;
+    if(!healing) import_windows(p,state,&m->part[0]);
     if(healing) {
         m->part[0].attack=0;
         m->part[1]=(Part){.id=state->id,.offset=offset,.count=n,.hidden=1,.kind=EVENT_TRACK,
@@ -105,7 +106,7 @@ static void raw_tech_audio(Actor *p,FILE *snd) {
     static int16_t samples[48000];
     static struct {SoundId id;int off,n;} cache[CUE_MAX];
     int used=0,bytes=0;
-    for(int j=0;j<13+b->count;j++) {
+    for(int j=0;snd && j<13+b->count;j++) {
         Technique *m=j>=13?b->list+j-13:NULL;
         int id=m?m->id:p->motion.attack[j];
         RawState *s=id?raw_state(id):NULL;
@@ -156,4 +157,27 @@ static void raw_tech_audio(Actor *p,FILE *snd) {
             c->events[slot]=(Cue){.state=id,.tick=tick,.offset=cache[z].off,.length=cache[z].n};
         }
     }
+    for(int i=0;i<b->windows.count;i++) {
+        HitWindow *h=b->windows.hit+i;
+        for(int k=0;k<=3;k+=3) {
+            SoundId id={h->sound[k][0],h->sound[k][1]};
+            h->sound[k][0]=h->sound[k][1]=0;
+            if(!snd || id.group<0) continue;
+            int z=0;
+            while(z<used && (cache[z].id.group!=id.group || cache[z].id.number!=id.number)) z++;
+            if(z==used) {
+                if(used>=CUE_MAX) {p->cmd.skipped++;continue;}
+                int n=pcm(snd,id,samples,48000,16000);
+                if(n<=0 || n>(CUE_BYTES-bytes)/2) {p->cmd.skipped++;continue;}
+                cache[z].id=id;cache[z].off=bytes;cache[z].n=n;used++;
+                U8 *data=(U8 *)c->data;
+                for(int r=0;r<n;r++) {
+                    data[bytes++]=(uint16_t)samples[r]>>8;
+                    data[bytes++]=(uint16_t)samples[r]&255;
+                }
+            }
+            h->sound[k][0]=cache[z].off;h->sound[k][1]=cache[z].n;
+        }
+    }
+    c->used=bytes;
 }

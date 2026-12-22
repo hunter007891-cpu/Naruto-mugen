@@ -1,3 +1,15 @@
+# 0.39.12 | Vários impactos por estado
+
+O gerador element_hits.py lê os estados das trilhas em tech3910.tsv, reutiliza os recursos de cada pasta e compila os HitDef com condições AnimElem explícitas, inclusive alternativas com || ou grupos de trigger consecutivos. Cada par estado e elemento precisa ser único. Os registros de windows3912.bin usam inteiros big-endian, compressão zlib e CRC individual. A tabela de índices preserva as 139 posições anteriores. Só nove registros contêm dados. O áudio PCM existente é reutilizado por posição e tamanho. Somente amostras ausentes são anexadas.
+
+window_runtime.h carrega os dados após a validação de sons e impactos. Cada Book possui até 64 ativações ordenadas. A consulta binária encontra o elemento mais recente do estado. Cada trilha consome uma ativação por contato e uma nova ativação pode rearmar o golpe. A falta de colisão mantém a ativação disponível enquanto a trilha permitir. A câmera e os comandos continuam no caminho anterior. O custo por passo não inclui leitura de arquivos nem alocação da tabela.
+
+contact_follow.py extrai um subconjunto de TargetState, P2StateNo, VelSet, ChangeState, LifeAdd e SelfState. contact_runtime.h calcula a saída por distância, borda ou relógio. O motor limpa o rebote ao interromper a reação e ao concluir o round. Os dois emissores por jogador usam os limites de tempo e as animações locais do helper compatível. Apenas contato sem guarda ativa as faíscas sobre o alvo.
+
+O leitor de pastas raw_windows.h valida números inteiros e aceita até quatro grupos alternativos, com elementos de 1 a 64 e limite adicional da animação lida. Rejeita a tabela inteira da técnica diante de condições ambíguas, referências fora da animação ou gatilhos incompatíveis. O caminho anterior continua disponível e o contador de regras ignoradas registra a limitação. Os pares SND são locais à pasta e a resolução ocorre na etapa de áudio. A falta de SND não deixa índices de grupo sendo interpretados como offsets.
+
+Os testes check_windows.sh e check_motion.sh com argumento windows exercitam o leitor, os bancos, o controle e a simulação. compare_windows.py compara chaves de cenário, entrada e saída de cada técnica, incluindo perdas de dano. Consulte RELATORIO.md para o alcance e os resultados.
+
 # 0.39.11 | Reação ao golpe e efeitos de contato
 
 O compilador impact_bank.py usa os estados de movimento das tabelas m e os IDs das trilhas de tech3910.tsv. Para cada perfil, resolve as dependências do DEF, consulta os controles de HitDef e Explod e grava somente os estados com regras utilizáveis. Cada registro comprimido tem CRC próprio. O leitor valida o perfil, tamanhos, sequências de quadros e limites de pixels antes de publicar as regras. Os índices e durações são big-endian.

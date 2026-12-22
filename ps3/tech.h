@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "cues.h"
 #include "impact.h"
+#include "hit_windows.h"
 enum {TECH_CLSN=64, TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
 enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP,PULSE_OP,MISS_OP,BODY_MIN_OP,WINDOW_OP};
@@ -36,6 +37,7 @@ typedef struct {
     int jitter[TECH_PARTS][3];
     CueBank cues;
     ImpactSet impacts;
+    WindowSet windows;
     unsigned char bytes[TECH_BYTES];
     uint32_t impactPixels[IMPACT_BYTES/4];
 } Book;

@@ -19,7 +19,7 @@ typedef struct { int off,w,h,x,y,time,mode,ratio; } ImpactFrame;
 typedef struct { int ref,id,x,y,dir,age,life; } ImpactSprite;
 enum { IMPACT_RULES=128, IMPACT_FRAMES=512, IMPACT_LIVE=8, IMPACT_BYTES=2097152 };
 typedef struct {
-    int count,frames;
+    int count,frames,pixelBytes;
     // Custom P2StateNo clock and the victim's own first AIR element.
     int parent,begin,end,helper,bindX,bindY;
     int offset,w,h,x,y,nh,hurt[64];

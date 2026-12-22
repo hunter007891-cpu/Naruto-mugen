@@ -6,6 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 extra=()
 if [[ ${2:-} == pulse ]];then extra+=(-DTEST_PULSE);fi
+if [[ ${2:-} == windows ]];then extra+=(-DTEST_WINDOWS);fi
 if [[ ${2:-} == impact ]];then extra+=(-DTEST_IMPACT);fi
 if [[ ${2:-} == projectiles ]];then extra+=(-DTEST_PROJECTILE);fi
 if [[ ${2:-} == captures ]];then extra+=(-DTEST_CAPTURE);fi

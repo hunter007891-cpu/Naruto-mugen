@@ -175,6 +175,7 @@ static int load(Actor *p,int id) {
     return 1;
 }
 static void action(Actor *p,int state) {
+    if(state!=HURT) p->rebound.state=0;
     p->book.capture=p->scriptedHit=0;
     p->vx=0;
     if(state!=HURT) p->fallLock=p->fallDamage=0;
@@ -462,6 +463,7 @@ static void advance(Actor *p,int key,int held,int dir) {
             p->vy=p->airDash?-8000:-16000;
         }
     }
+    rebound_tick(p);
     if(p->warpLock) p->warpLock--;
     if(p->flash) p->flash--;
     else if(p->trail>p->hp) p->trail-=5;
@@ -882,7 +884,7 @@ static int update(Menu *m,int *key,int *held) {
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
         cue_tick(&a->book.cues);
-        if(!super || paused[i]) impact_tick(a);
+        if(!super || paused[i]) {impact_tick(a);contact_tick(&a->book);}
         if(a->fxAge && ++a->fxAge>120) a->fxAge=0;
     }
     if(game.shake) game.shake--;
@@ -1016,6 +1018,7 @@ static int update(Menu *m,int *key,int *held) {
         damage[i]+=p[1-i].book.victimDamage;
         p[1-i].book.victimDamage=0;
         if(p[i].landedDamage) {
+            if(!damage[i] && !recoil[i]) recoil[i]=p[i].vx;
             damage[i]+=p[i].landedDamage;
             p[i].landedDamage=0;
         }
@@ -1059,6 +1062,8 @@ static void round_end(void) {
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
             memset(a->book.impacts.live,0,sizeof a->book.impacts.live);
+            memset(a->book.windows.live,0,sizeof a->book.windows.live);
+            a->rebound.state=0;
             a->tint.fx.time=0;
             a->shot=(Flight){0};
             a->back.tick=a->back.remaining=a->back.fxAge[0]=a->back.fxAge[1]=0;
