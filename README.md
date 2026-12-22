@@ -1,6 +1,20 @@
-# Mugen Battle Clímax 0.39.9 para PS3
+# Mugen Battle Clímax 0.39.10 para PS3
 
-[Comparação com a 0.39.8](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao399.mp4) · [Treino completo com Obito](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Obito399.mp4) · [Resultado por pasta](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/compare399.tsv) · [Relatório](RELATORIO.md)
+**[Baixar o patch 0.39.10 para PS3 HEN · 18,24 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg)**
+
+Instale sobre a 0.39.9, ID NMBC00039. Feche o jogo, ative o HEN e use o gerenciador de pacotes. Confira a versão 01.10 no XMB. Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg). Quem já tem a 01.09 só precisa do último arquivo. Preserve uma cópia de personalizações locais.
+
+[Vídeo lado a lado, 01.09 e 01.10](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3910.mp4) · [Treino com Minato](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Minato3910.mp4) · [Treino com Mei](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Mei3910.mp4) · [Relatório](RELATORIO.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.10.zip) · [Bancos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.10.zip)
+
+Com o oponente à direita, faça ↓↘→ + X para o Rasengan do Minato base ou ↓↘→ + △ para o Rasenrengan. Para o Mizurappa de Mei, Utakata, Yahiko e Gyūki, faça ↓↙← + X. Inverta as direções horizontais ao mudar de lado. Com Gyūki, deixe espaço à frente para o jato alcançar o adversário.
+
+Os vídeos mostram o pacote instalado no RPCS3. A comparação usa duas versões do port. Ainda há diferenças em relação ao PC. [Lista de especiais e custos](ESPECIAIS.md).
+
+## Histórico
+
+### 0.39.9
+
+[Comparação com a 0.39.8](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao399.mp4) · [Treino completo com Obito](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Obito399.mp4) · [Resultado por pasta](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/compare399.tsv) · [Relatório 0.39.9](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/RELATORIO399.md)
 
 **[Patch 0.39.9 • 5,88 MB • XMB 01.09](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg)**. Requer a 0.39.8 instalada. Ative o HEN, feche o jogo e faça uma cópia das suas personalizações. Se a instalação ainda estiver na 0.39 até 0.39.7, instale antes a [0.39.8 cumulativa](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg). Para começar do zero instale a [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg), a 0.39.8 e depois a 0.39.9. Confira o ID NMBC00039.
 

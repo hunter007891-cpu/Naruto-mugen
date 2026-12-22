@@ -2,8 +2,13 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>LAND_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>WINDOW_OP) return 0;
     switch(e->near) {
+        case PULSE_OP:return (unsigned)e->far<=120 && e->duration==1 &&
+            e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
+        case WINDOW_OP:return (unsigned)e->x<=120 && e->duration>0 && e->duration<=480;
+        case MISS_OP:return e->duration==1 && e->far>e->start && e->far<=960;
+        case BODY_MIN_OP:return e->far>=-1000 && e->far<=1000 && e->x>=-1000 && e->x<=1000;
         case BODY_SHIFT_OP:return e->far>=-1000 && e->far<=e->y && e->y<=1000 && e->x>=-1000 && e->x<=1000;
         case RELEASE_OP:return e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
         case OVERRIDE_OP:return (unsigned)e->x<=1000 && (unsigned)e->y<=1;
@@ -47,10 +52,22 @@ static int branch_tick(Actor *p,Technique *m) {
             }
             break;
         }
+        case MISS_OP:
+            // MoveContact also counts a guarded hit. Check this helper only.
+            for(int k=0;k<m->count;k++) {
+                const Part *a=m->part+k;
+                if(a->kind==1 && a->attack && a->id==e->id && !b->counts[k] &&
+                   a->start<=b->tick && a->start+a->duration==e->far) {
+                    b->tick=e->far;
+                    break;
+                }
+            }
+            break;
+        case BODY_MIN_OP:
         case BODY_SHIFT_OP: {
             int widths=p->motion.front+q->motion.front;
             int gap=(q->x-p->x)*p->dir-widths;
-            if(gap>=4*e->far && gap<=4*e->y) {
+            if(gap>=4*e->far && (e->near==BODY_MIN_OP || gap<=4*e->y)) {
                 p->x=bound_position(q->x+p->dir*(4*e->x-widths),wall(-1)+width(p,-1),wall(1)-width(p,1));
                 p->warped=1;p->subX=0;
             }
@@ -135,7 +152,7 @@ static int reverse_strike(Actor *p,Actor *q,Rect incoming) {
         Part *e=m->part+j;
         if(e->kind!=EVENT_TRACK || e->near!=REVERSE_OP ||
            b->tick<e->start || b->tick>=e->start+e->duration) continue;
-        ArtFrame f;int boxes[64];
+        ArtFrame f;int boxes[4*TECH_CLSN];
         if(!tech_frame(b,m->part,b->tick,&f,boxes)) return 0;
         for(int k=0;k<f.n;k++) {
             int *r=boxes+4*k;

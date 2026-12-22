@@ -58,6 +58,10 @@ def bound_attack(ctrls, states, controls, clips, fields, time, anim):
         if c.get('type')!='changeanim' or not c.get('elem','').isdigit():continue
         if c.get('value')!=str(anim):continue
         expr=''.join(c.get('trigger1','').split())
+        # Normalize the inclusive starting tick of a single live helper.
+        exact=re.fullmatch(r'time>=(\d+)&&numhelper\((\d+)\)=1',expr)
+        if exact and int(exact[1])>0:
+            expr=f'time>{int(exact[1])-1}&&numhelper({exact[2]})>0'
         m=re.fullmatch(r'time>(\d+)&&(?:numhelper\((\d+)\)>0|helper\((\d+)\),stateno=\3)',expr)
         if not m:continue
         ref=m[2] or m[3]

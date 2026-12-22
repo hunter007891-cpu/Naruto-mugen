@@ -7,13 +7,13 @@ trap 'rm -rf -- "$tmp"' EXIT
 gcc -DROOT='"./"' -O1 -Wall -std=c11 -fsanitize=undefined -fno-sanitize-recover=undefined ps3/test_identity.c ps3/menu.c -lz -o "$tmp/check"
 (cd "$game"; "$tmp/check")
 # Keep the installed files read-only. Only the substituted slot exists in
-# the temporary file. The other five tables point to the real installation.
+# the temporary file. The other tables point to the real installation.
 python3 -B - "$game" "$tmp" <<'PY'
 import struct, subprocess, sys, zlib
 from pathlib import Path
 
 game,tmp=map(Path,sys.argv[1:])
-files=['poses','retreat','tech393','cues393','guide','cancel']
+files=['poses','retreat','tech393','cues393','tech3910','cues3910','guide','cancel']
 sandbox=tmp/'substitutions'
 sandbox.mkdir()
 for name in files+['tech','cues']:

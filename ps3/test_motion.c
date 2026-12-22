@@ -7,7 +7,14 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-#if defined(TEST_PROJECTILE)
+#if defined(TEST_PULSE)
+    struct { int id, state, relative, button, hold; } trials[]={
+        {53,1000,1,OK,0}, {53,1400,1,HELP,0},
+        {59,1100,-1,OK,0}, {97,1100,-1,OK,0},
+        {105,1100,-1,OK,0}, {129,3494,-1,OK,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo\tlaunch\tend");
+#elif defined(TEST_PROJECTILE)
     struct { int id, state, relative, button, hold; } trials[]={
         {8,1200,1,RANDOM,0}, {56,3100,0,RANDOM,0}
     };
@@ -45,6 +52,9 @@ int main(void) {
                 b->previous=b->pauseLeft=b->current=0;
                 memset(b->input,0,sizeof b->input);
                 int peak=0,entered=0;
+#ifdef TEST_PULSE
+                int launch=0,end=0;
+#endif
                 for(int t=0;t<850;t++) {
                     int key=t==7?trials[n].button:0;
                     int held=trials[n].relative ?
@@ -53,10 +63,18 @@ int main(void) {
                     update(&menu,(int[]){key,0},(int[]){held,0});
                     Technique *m=tech_current(b);
                     if(m && m->id==trials[n].state) entered=1;
+#ifdef TEST_PULSE
+                    if(q->fallLock && q->vy<0) launch=1;
+                    if(entered && !m && !end) end=t;
+#endif
                     if(p->combo>peak) peak=p->combo;
                 }
                 assert(!b->current && !b->capture && !q->freeze);
                 printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
+#ifdef TEST_PULSE
+                assert(entered && end);
+                printf("\t%d\t%d",launch,end);
+#endif
 #ifdef TEST_CAPTURE
                 printf("\t%d",trials[n].hold);
 #endif

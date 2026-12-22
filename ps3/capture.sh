@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+if [[ ${3:-} == mei || ${3:-} == rasengan || ${3:-} == base399 ]]; then tag=${3}3910; fi
 if [[ ${3:-} == obito || ${3:-} == antes ]]; then tag=${3}399; fi
 if [[ ${3:-} == iwabe ]]; then tag=iwabe398; fi
 if [[ ${3:-} == ponte || ${3:-} == recuo || ${3:-} == itachi || ${3:-} == chidori || ${3:-} == minato || ${3:-} == indra || ${3:-} == tenten || ${3:-} == zabuza || ${3:-} == indrakid ]]; then tag=${3}398; fi
@@ -37,6 +38,8 @@ sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
 keys Down Right; pause; keys x; sleep 2
 case $tag in
+    rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
+    mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
     recuo398) pause ;;
     iwabe398|obito399|antes399) keys e Right Right; sleep 2 ;;
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
@@ -73,7 +76,15 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == obito399 || $tag == antes399 ]]; then
+if [[ $tag == rasengan3910 || $tag == base3993910 ]]; then
+    hold Right .32; sleep .4; motion x; sleep 6
+    hold Right .35; sleep .35; motion v; sleep 6
+    hold Right .42; sleep .35; motion x; sleep 5
+elif [[ $tag == mei3910 ]]; then
+    reverse x; sleep 4
+    hold Right .6; sleep .4; reverse x; sleep 4
+    hold Right .48; sleep .4; motion x; sleep 5
+elif [[ $tag == obito399 || $tag == antes399 ]]; then
     # Test folder G6_Obito sorts before Iwabe after the two packaged extras.
     hold Right .32; sleep .35
     hold Left .038; sleep .036; hold Left .05; sleep 1.25

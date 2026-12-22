@@ -53,6 +53,7 @@ def compile_actor(task, texture_scale=.65):
         if key not in cache:
             blob=(snd if src=='s' else common).get(pair)
             if not blob:
+                print(i,state,'missing SND',src,pair,file=sys.stderr)
                 miss+=1
                 return
             try:pcm=samples(blob)

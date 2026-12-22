@@ -35,7 +35,8 @@ static int load_cues(Book *b,int id) {
     U8 rec[8];
     if(!f) return 0;
     uLongf patch;
-    int ok=overlay(ROOT "cues393.bin",id,&patch,expected[id].cues) && read_cues(&b->cues,plane,plane+patch);
+    int ok=(overlay(ROOT "cues3910.bin",id,&patch,expected[id].cues) ||
+        overlay(ROOT "cues393.bin",id,&patch,expected[id].cues)) && read_cues(&b->cues,plane,plane+patch);
     if(!ok
        && (unsigned)id<139 && get_at(f,id*8,rec,8)) {
         unsigned size=network32(rec+4);

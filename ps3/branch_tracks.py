@@ -72,8 +72,11 @@ def motion_events(ctrls,clip,time):
         if 'triggerall' in c:
             if c.get('type')=='posadd' and 'y' not in c:
                 span=re.fullmatch(r'p2bodydistx=\[(-?\d+),(-?\d+)\]',compact(c['triggerall']))
+                minimum=re.fullmatch(r'p2bodydistx>=(-?\d+)',compact(c['triggerall']))
                 dx=re.fullmatch(r'p2bodydistx([+-]\d+)',compact(c.get('x','')))
                 at=time(c.get('trigger1',''),clip)
+                if minimum and dx and at is not None:
+                    yield BODY_MIN,at,1,int(dx[1]),0,int(minimum[1])
                 if span and dx and at is not None:
                     yield BODY_SHIFT,at,1,int(dx[1]),int(span[2]),int(span[1])
             continue
@@ -180,3 +183,5 @@ def victim_life(body,controller='lifeadd'):
         if lo>hi or not lo or hi>=480 or (not every and hi!=lo):return []
         result.append((VICTIM_POWER if controller=="poweradd" else VICTIM_LIFE,lo,hi-lo+1,-int(h['value']),int(h.get('kill','1')),every))
     return result
+
+PULSE,MISS,BODY_MIN,WINDOW=18,19,20,21

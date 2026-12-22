@@ -1,4 +1,4 @@
-# Especiais 0.39.8
+# Especiais 0.39.10
 
 Atalhos do port com o adversário à direita. Inverta as setas horizontais do outro lado. A coluna de custo marca como pendentes as rotas que ficaram fora do banco. A lista cobre apenas os candidatos analisados.
 
@@ -709,9 +709,9 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 
 |Estado|Nome no arquivo|Atalho|Chakra|
 |---|---|---|---|
-| 1000|rasengan|—|pendente |
+| 1000|rasengan|↓↘→ X|500 |
 | 1200|shuriken kage bunshin|↓↘→ □|500 |
-| 1400|rasenrengan|—|pendente |
+| 1400|rasenrengan|↓↘→ △|1000 |
 | 1600|kuchiyose yatai kuzushi no jutsu|—|pendente |
 | 1300|hiraisin lv2|↓↙← □|1000 |
 | 1500|kiiroi senko|↓↙← △|1000 |
@@ -792,7 +792,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 1000|yoton yokai no jutsu|↓↘→ X|1000 |
 | 1400|suiton shigure|—|pendente |
-| 1100|suiton mizurappa|—|pendente |
+| 1100|suiton mizurappa|↓↙← X|1000 |
 | 1300|suiton daibakufu no jutsu|—|pendente |
 | 1500|suiton water pillars|↓↙← △|1000 |
 | 3000|lava breath|↓↘→ □+X ou ↓ X|2000 |
@@ -1298,7 +1298,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 |---|---|---|---|
 | 1200|suiton houmatsurou no jutsu|—|pendente |
 | 1400|suiton santouka|↓↘→ △|1000 |
-| 1100|suiton mizurappa|—|pendente |
+| 1100|suiton mizurappa|↓↙← X|1000 |
 | 1300|explosive houmatsurou no jutsu|↓↙← □|1000 |
 | 1500|houmatsurou mode|—|pendente |
 | 3000|suiton chou houmatsu no jutsu|↓↘→ □+X ou ↓ X|2000 |
@@ -1406,7 +1406,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 1000|suiton suiryudan no jutsu|↓↘→ X|1000 |
 | 1200|bakushiki shojin|↓↘→ □|500 |
 | 1400|suiton shigure|↓↘→ △|1000 |
-| 1100|suiton mizurappa|—|pendente |
+| 1100|suiton mizurappa|↓↙← X|1500 |
 | 1300|explosive seal|—|pendente |
 | 1500|suiton water pillars|↓↙← △|1000 |
 | 3000|ukojizai no jutsu|—|pendente |
@@ -1704,7 +1704,7 @@ Atalhos do port com o adversário à direita. Inverta as setas horizontais do ou
 | 3490|bijuu hachimaki|↓↘→ X|2000 |
 | 3491|bijuudama|↓↘→ □|2000 |
 | 3495|chakra cannon|↓↘→ △|2000 |
-| 3494|mizurappa|—|pendente |
+| 3494|mizurappa|↓↙← X|2000 |
 | 3497|assault|↓↙← □|2000 |
 | 3498|cho chakra cannon|↓↙← △|5000 |
 

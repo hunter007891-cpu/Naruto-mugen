@@ -2,6 +2,7 @@
 import re, struct, zlib, sys
 from pathlib import Path
 import branch_tracks as bt
+import bound_helpers as bh
 import capture_states as cs
 from PIL import Image
 from tech_timing import MAX_PARTS, spawn_times, coordinate, fall_time, super_pause, dynamic_damage
@@ -68,7 +69,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=()):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -104,8 +105,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     cache={}
     moves=[]
     used=set()
-    def sprite(key,scale,flip):
-        ident=key,scale
+    def sprite(key,scale,flip,cap):
+        ident=key,scale,cap
         if ident in cache:return cache[ident]
         if min(key)<0:return (0,1,1,0,0,1000)
         im,x,y=sff.sprite(key)
@@ -114,7 +115,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         im=im.crop(bounds)
         x-=bounds[0];y-=bounds[1]
         # Keep original coordinates for CLSN. Only resample large textures.
-        factor=min(scale,side/max(im.size))
+        factor=min(scale,cap/max(im.size))
         if factor<=0:raise ValueError
         w,h=[max(1,round(v*factor)) for v in im.size]
         if im.size!=(w,h):im=im.resize((w,h),Image.Resampling.LANCZOS)
@@ -128,17 +129,39 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         if sig in animations:return animations[sig]
         frames=clips[anim][first:]
         if not frames or len(frames)>256:raise ValueError
+        # Retry wide new beams alone before reducing existing fighter textures.
+        cap=72 if compact_fx and attack and any(len(r[5])>16 for r in frames) else side
         rows=[]
         for j,(key,x,y,t,flip,hit,hurt) in enumerate(frames):
-            off,w,h,ax,ay,ratio=sprite(key,scale,flip)
+            try:off,w,h,ax,ay,ratio=sprite(key,scale,flip,cap)
+            except KeyError as err:
+                # Some original SFFs omit the last, non-colliding tail.
+                # Keep the AIR duration. Never borrow a different sprite.
+                if not (extra_capture and attack and j and j==len(frames)-1 and
+                        not hit and not hurt and err.args==(key,)):raise
+                print(index,anim,key,'missing empty tail',t,file=sys.stderr)
+                off,w,h,ax,ay,ratio=sprite((-1,-1),1,False,cap)
             boxes=hit if attack else []
-            if len(boxes)>16 or len(hurt)>64:raise ValueError
+            if len(boxes)>64 or len(hurt)>64:raise ValueError
             rows.append(pack(off,w,h,round(x*scale)+(ax-round(w*ratio/1000) if flip else -ax),
                          round(y*scale)-ay,ratio,int(flip)|flags.get((anim,j+first),0),min(600,t) if t>0 else 1,len(boxes),len(hurt))+
                          b''.join(pack(*b) for b in boxes+hurt))
         pos=len(data);data.extend(b''.join(rows))
         animations[sig]=pos,len(rows)
         return animations[sig]
+    def rotating(clip,scale,spin,duration):
+        key,x,y,_,flip,hit,hurt=clip[0]
+        if len(clip)!=1 or x or y or flip or hit or hurt:raise ValueError
+        mult,angle,step=spin
+        rows=[]
+        for phase,w,rgba in bh.rotations(sff,key,scale*mult,angle,step,duration):
+            ident=key,scale*mult,phase
+            if ident not in cache:
+                cache[ident]=len(data)
+                data.extend(rgba())
+            rows.append(pack(cache[ident],w,w,-(w//2),-(w//2),1000,2,1,0,0))
+        pos=len(data);data.extend(b''.join(rows))
+        return pos,duration
     def sound(v):
         m=re.fullmatch(r's\s*(\d+)\s*,\s*(\d+)',v)
         if not m:return (0,0)
@@ -154,6 +177,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         if n in seen or depth>7 or len(tracks)>=MAX_PARTS or start>480 or n not in states:return
         if not n.isdigit() or int(n)>2147483647 or max(abs(x),abs(y))>10000:return
         body=states[n]
+        if extra_capture and parent:
+            body=bh.resolve_form(body,form_matches(folder.name,'var(2)=1',active_form))
         head=fields(body.split('[')[0])
         ctrls=controls(body)
         anim=resolve_animation(head,ctrls,prior)
@@ -437,6 +462,49 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if h.get('type')=='helper':
                     m=re.search(r'time\s*=\s*\[\d+,\s*(\d+)\]',h.get('trigger1',''))
                     if m:duration=max(duration,int(m[1])+1)
+        if extra_capture and root:
+            # Hold the existing AIR element while NumHelper is 1. Make an
+            # isolated sequence so the same AIR in another state is untouched.
+            loop=cs.bound_attack(ctrls,states,controls,clips,fields,time,anim)
+            if loop:
+                elem,begin,end=loop
+                prefix=sum(max(1,r[3]) for r in clip[:elem])
+                if not prefix<=begin<prefix+clip[elem][3]:
+                    invalid.append('hold_outside_element')
+                else:
+                    alias=-(3000000+int(n))
+                    row=clip[elem]
+                    clips[alias]=clip[:elem]+[(*row[:3],end-prefix,*row[4:])]+clip[elem+1:]
+                    for j in range(len(clip)):flags[alias,j]=flags.get((anim,j),0)
+                    duration=end+sum(max(1,r[3]) for r in clip[elem+1:])
+                    anim=alias
+        if extra_capture and kind==1 and hit and period:
+            cutoff=re.fullmatch(r'time<(\d+)',bt.compact(hit.get('triggerall','')))
+            if cutoff and 0<int(cutoff[1])<=duration:
+                pause=next((num(c.get('time')) for c in ctrls if c.get('type')=='pause'
+                            and 'triggerall' not in c and bt.compact(c.get('trigger1',''))=='movehit=1'
+                            and c.get('movetime')=='0'),0)
+                ops.append((int(n),bt.WINDOW,start,int(cutoff[1]),pause,0,0))
+        spin=None
+        if extra_capture and bound and parent and any(
+                c.get('type')=='destroyself' and bt.compact(c.get('trigger1',''))==
+                'parent,stateno!='+parent[4] for c in ctrls):
+            # Parent StateTime advances even while the hit helper is paused.
+            duration=parent[3]+parent[5]-start
+            pulse=bh.pulse(hit) if hit else None
+            if pulse:
+                every,at,dx,dy,stop,targetPause=pulse
+                period=(None,every)
+                push=lift=0
+                ops.append((int(n),bt.PULSE,parent[3]+at,1,dx,dy,stop))
+            elif hit:
+                invalid.append('unsupported_bound_hit')
+            else:spin=bh.spin(ctrls)
+        if extra_capture and not kind:
+            for c in ctrls:
+                early=bh.early_exit(c)
+                if early and num(c.get('value'))==follow and 0<early[1]<duration:
+                    ops.append((early[0],bt.MISS,start+early[1],1,0,0,start+duration))
         # A hold (-1) does not expire before a state timer fires.
         if clip[-1][3]<0 or any(c.get('type')=='changestate' and 'numhelper' in c.get('trigger1','') for c in ctrls):
             for c in ctrls:
@@ -461,7 +529,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if frames*len(clip)>256:return
             for i in range(len(clip),len(clip)*frames):flags[anim,i]=flags.get((anim,i%len(clip)),0)
             clips[anim]=clip*frames
-        try: off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab or counter))
+        try:
+            if spin:off,count=rotating(clip,scale,spin,duration)
+            else:off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab or counter))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
             reason='quadro_ou_sprite_indisponivel'
             return
@@ -550,14 +620,19 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 dx,jx=coordinate(coords[0],when);dy,jy=coordinate(coords[1],when)
                 target=origin=='p2'
                 visit(h.get('stateno'),start+when,1,(0 if target else x)+dx,(0 if target else y)+dy,
-                      sc,depth+1,seen,jx,jy,-1,(x,y,ctrls,start),
+                      sc,depth+1,seen,jx,jy,-1,(x,y,ctrls,start,n,duration),
                       (4 if target else anchor) ^ (8 if h.get('facing')=='-1' else 0))
         for h in ctrls:
             if h.get('type')!='explod' or h.get('postype','p1')!='p1' or len(art)>=MAX_PARTS:continue
             when=time(h.get('trigger1',''),clip)
+            if extra_capture and bt.compact(h.get('trigger1',''))=='animtime=0':
+                when=duration
             a=num(h.get('anim'),-1)
             if when is None or a not in clips or start+when>960:continue
-            dx,dy=pair(h.get('pos','0,0'))
+            pos=h.get('pos','0,0')
+            if extra_capture and not active_form:
+                pos=re.sub(r'ifelse\(var\(13\)\s*=\s*1,\s*-?\d+,\s*(-?\d+)\)',r'\1',pos)
+            dx,dy=pair(pos)
             try:
                 sc=float(h.get('scale','1').split(',')[0])
                 if not 0<sc<=3:continue
@@ -567,6 +642,13 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             # The first word is unused for passive art. Store its AIR cycle
             # separately from the lifetime requested by RemoveExplod.
             loop=bt.effect_loop(h,ctrls,when,length) if expanded and required<0 and all(c[3]>0 for c in clips[a]) else 0
+            if extra_capture and not kind:
+                remove=num(h.get('removetime'),-2)
+                if 0<remove<=480:loop=remove
+                if remove==-1 and follow and any(
+                        c.get('type')=='removeexplod' and c.get('id','-1') in ('-1',h.get('id')) and
+                        time(c.get('trigger1',''),[])==0 for c in controls(states.get(str(follow),''))):
+                    loop=duration-when
             art.append(pack(length if loop else 0,0,0,a,2|anchor,start+when,loop or max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
     commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
@@ -674,6 +756,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 leaps.append(pack(state,int(when[1]),int(cond[2]),int(cond[1]=='!='),speed(c.get('x')),speed(c['y'])))
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
+        if side==112 and capture_set and not compact_fx:
+            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True)
         return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend,capture_set)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())

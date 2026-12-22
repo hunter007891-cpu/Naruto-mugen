@@ -17,7 +17,7 @@ int main(int argc,char **argv) {
             count++;
             for(int k=0;k<m->count;k++) {
                 Part *s=m->part+k;
-                ArtFrame a;int boxes[64];
+                ArtFrame a;int boxes[4*TECH_CLSN];
                 assert(tech_frame(b,s,100000,&a,boxes));frames+=s->count;
             }
             // Isolate each route. A launcher may finish before its landing.

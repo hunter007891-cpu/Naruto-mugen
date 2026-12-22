@@ -1,43 +1,58 @@
-# PS3 | 0.39.9
+# PS3 | 0.39.10
 
-Para a versão 0.39.9 use Fonte-0.39.9.zip ou o código desta revisão. A árvore de instalação é NMBC00039. O pacote pequeno pressupõe os bancos de combate e mapas instalados pela atualização cumulativa 0.39.8. Para reproduzir a compilação da 0.39.8 use o commit fe6ff5f e o guia daquela revisão.
+A atualização instala sobre a 0.39.9 em NMBC00039. Para reproduzir a 0.39.9 consulte o commit 93e9488.
 
-## Compilação do patch 0.39.9
+## Compilar o patch
 
-Em Debian 13 com PSL1GHT, Python 3.11 ou 3.12, Pillow, NumPy, GCC, zlib e utilitários de tools/setup.sh, extraia o fonte em /workspace/Naruto-mugen. Coloque os ZIPs de recursos 0.39 e 0.39.9 na raiz. Os comandos a seguir usam os bancos prontos e diretórios de saída novos.
+Extraia o Fonte-0.39.10.zip em /workspace/Naruto-mugen, no Debian 13 x86-64. Use PSL1GHT, Python 3, Pillow, NumPy, zlib e GCC. Salve Recursos-0.39.zip e Recursos-Patch-0.39.10.zip na raiz do projeto e use diretórios de saída novos. A instalação do jogador exige apenas o PKG sobre a versão indicada.
 
     bash tools/setup.sh
     S=/workspace/scratch
     mkdir -p "$S/v39"
     unzip -o Recursos-0.39.zip -d "$S/v39"
-    unzip -o Recursos-Patch-0.39.9.zip -d "$S/changes399"
+    unzip -o Recursos-Patch-0.39.10.zip -d "$S/changes3910"
     ELF_ONLY=1 bash ps3/build.sh --reuse
     bash ps3/check.sh
     bash ps3/patch.sh
 
-O instalador é /workspace/scratch/Patch-0.39.9.pkg. O diretório de compilação fica registrado em patchpath399. Instale a base 0.39, depois o patch 0.39.8 e por último a 0.39.9. Feche o RPCS3 para verificar os dados instalados.
+O instalador fica em /workspace/scratch/Patch-0.39.10.pkg e patchpath3910 indica a árvore da compilação. O ZIP de fonte inclui os fontes integrados em upstream, as licenças e os arquivos de evidência. Preserve a seleção e o controle padrão para repetir os vídeos.
+
+## Verificar a instalação
+
+No RPCS3 instale a base 0.39, a 0.39.8, a 0.39.9 e por último a 0.39.10. Com o emulador fechado, defina USRDIR para o diretório instalado. O caminho abaixo é o do ambiente de teste.
 
     USRDIR="$S/.config/rpcs3/dev_hdd0/game/NMBC00039/USRDIR"
-    python3 ps3/check_install.py "$S/Patch-0.39.9.pkg" "$(cat "$S/patchpath399")/build/pkg" "$USRDIR/.."
+    python3 ps3/check_install.py "$S/Patch-0.39.10.pkg" "$(cat "$S/patchpath3910")/build/pkg" "$USRDIR/.."
     bash ps3/check_identity.sh "$USRDIR"
-    bash ps3/check_retreat.sh "$USRDIR" >"$S/back-test.tsv"
-    cmp "$S/back-test.tsv" back399.tsv
-    python3 -B ps3/check_comparison.py . >"$S/compare-test.tsv"
-    cmp "$S/compare-test.tsv" compare399.tsv
+    bash ps3/check_direct.sh "$USRDIR"
+    bash ps3/check_bound.sh "$USRDIR"
+    python3 -B ps3/verify_overlay.py "$USRDIR" >"$S/readback.tsv"
+    cmp "$S/readback.tsv" verify3910.tsv
+    bash ps3/check_motion.sh "$USRDIR" pulse >"$S/beam.tsv"
+    cmp "$S/beam.tsv" pulse3910.tsv
+    bash ps3/check_motion.sh "$USRDIR" captures >"$S/regression.tsv"
+    cmp "$S/regression.tsv" inputs399.tsv
+    bash ps3/check_chains.sh "$USRDIR" >"$S/free.tsv"
+    bash ps3/check_chains.sh "$USRDIR" guard >"$S/guard.tsv"
 
-Os TSV e slots acima estão no ZIP de fonte. Para reproduzir a análise do PC, extraia o RAR correspondente a origin399.json em uma pasta separada e defina ROOT com a pasta contendo chars e data. Preserve ACT, SCOM1, REB1 e data/common1.cns. O teste de mutação usa links físicos em diretório temporário no mesmo volume do arquivo original e desvincula a cópia de 1.act antes de escrever.
+## Reproduzir os bancos a partir do PC
 
-    audit=$(mktemp -d "$S/verify399.XXXXXX")
-    python3 -B ps3/retreat.py "$ROOT" "$USRDIR" "$audit" <slots >"$audit/retreat.tsv"
-    python3 -B ps3/roster_index.py "$ROOT" "$audit" tech397.tsv <slots
-    cmp "$audit/retreat.tsv" retreat399.tsv
-    cmp "$audit/retreat.bin" "$USRDIR/retreat.bin"
-    cmp "$audit/profiles.bin" "$USRDIR/profiles.bin"
-    python3 -B ps3/bank_ids.py "$USRDIR" "$audit/retreat.bin" tech397.tsv "$audit/profile.tsv" <slots >"$audit/banks.h"
-    cmp "$audit/banks.h" ps3/bank_ids.h
-    bash ps3/check_sources.sh "$USRDIR" "$ROOT" slots >"$audit/cache.tsv"
+O ZIP de fonte inclui slots, focus3910.tsv, manifest395.tsv, tech397.tsv e cues397.tsv. Defina ROOT como o diretório extraído do RAR DirectX que contém chars e data, incluindo ACT e data/common1.cns. Use uma saída separada. Os arquivos dos personagens ficam intactos.
 
-Para a comparação no RPCS3, use dois perfis separados, um com a 0.39.8 e outro com a 0.39.9. Ambos precisam dos dois extras pré-processados da base e das pastas G6_Obito e Iwabe em USRDIR/chars. Rode capture.sh com os argumentos :0 1280x720 antes e depois :0 1280x720 obito em tomadas separadas, ajustando o número da tela. O roteiro parte do menu principal com controle padrão. Se o menu já estiver aberto, use WAIT_BOOT=2. Execute bash ps3/video.sh obito e bash ps3/compare_video.sh. O último usa os dois vídeos brutos da captura, disponíveis localmente após gravar.
+    out=$(mktemp -d "$S/verify3910.XXXXXX")
+    python3 -B ps3/extend_patch.py --sparse "$ROOT" "$USRDIR" . "$out" manifest395.tsv focus3910.tsv <slots
+    python3 -B ps3/roster_index.py "$ROOT" "$out" "$out/tech3910.tsv" <slots
+    python3 -B ps3/cancels.py "$ROOT" "$out/tech3910.tsv" "$out/cancel.bin" <slots >"$out/cancel3910.tsv"
+    for b in profiles tech3910 cues3910 guide cancel; do cmp "$out/$b.bin" "$USRDIR/$b.bin" || exit 1; done
+    python3 -B ps3/bank_ids.py "$USRDIR" "$USRDIR/retreat.bin" "$out/tech3910.tsv" "$out/profile.tsv" <slots >"$out/bank_ids.h"
+    cmp "$out/bank_ids.h" ps3/bank_ids.h
+    python3 -B ps3/audit_pending.py "$ROOT" "$out/tech3910.tsv" >"$out/pending.tsv"
+    python3 -B ps3/index_pc.py - "$out/tech3910.tsv" >"$out/specials.md"
+    bash ps3/check_sources.sh "$USRDIR" "$ROOT" slots >"$out/cache.tsv"
+
+## Capturas do RPCS3
+
+Com o servidor PulseAudio de tools/pulse.sh e a tela virtual de tools/virtual.sh, comece no menu principal, com Arcade destacado. Use WAIT_BOOT=2 bash ps3/capture.sh :0 1280x720 base399 na 0.39.9. Abra a 0.39.10 e repita com rasengan. Para a gravação de Mei, abra novamente o jogo com o cache de PPU pronto e rode bash ps3/capture.sh :0 1280x720 mei desde a abertura. Ajuste o número da tela quando necessário. Converta com bash ps3/video.sh rasengan e bash ps3/video.sh mei. Execute bash ps3/compare_minato.sh enquanto as tomadas brutas ainda estiverem no diretório scratch.
 
 ## Compilação da base histórica 0.39 com o commit f2ed9a0
 

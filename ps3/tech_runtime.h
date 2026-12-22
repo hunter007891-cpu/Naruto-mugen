@@ -33,7 +33,7 @@ static int tech_geometry(const Book *b,const Part *part,int tick,ArtFrame *frame
     const U8 *p=b->bytes+part->offset,*end=b->bytes+b->size;
     for(int j=0;j<part->count;j++) {
         if(!read_words(&p,end,frame,10) || frame->time<1 || frame->time>600 ||
-           frame->nh<0 || frame->nh>64 || frame->n<0 || frame->n>16 || frame->off<0 || frame->off>=b->size ||
+           frame->nh<0 || frame->nh>64 || frame->n<0 || frame->n>TECH_CLSN || frame->off<0 || frame->off>=b->size ||
            frame->w<=0 || frame->h<=0 || frame->w>4096 || frame->h>4096 ||
            frame->ratio<1 || frame->ratio>64000 || frame->x < -65536 || frame->x>65536 ||
            frame->y < -65536 || frame->y>65536 || frame->w*frame->h>(b->size-frame->off)/4 ||
@@ -147,7 +147,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if(overlay(ROOT "tech393.bin",id,&patch,expected[id].tech) && unpack_book(b,plane,plane+patch)) return 1;
+    if((overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech393.bin",id,&patch,expected[id].tech)) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
     if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
@@ -470,9 +471,27 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         int age=free?free->age:part_age(b,s,j);
         int *last=free?&free->hit:&b->hits[j],*count=free?&free->count:&b->counts[j];
         int direct=!free && m->direct;
+        // A stationary helper has its own hit pause. Parent time and the
+        // spinning visual keep advancing, including on a blocked pulse.
+        const Part *pulse=NULL,*timed=NULL;
+        if(!free && s->kind==1 && s->attack && s->period && m->events) {
+            for(int k=0;k<m->count;k++) {
+                const Part *e=m->part+k;
+                if(e->kind!=EVENT_TRACK || e->id!=s->id) continue;
+                if(e->near==PULSE_OP) pulse=e;
+                if(e->near==WINDOW_OP && e->start==s->start) {
+                    // TimeMod windows are tied to helper time, not the
+                    // first tick when a distant target entered Clsn1.
+                    timed=e;
+                    if(age>=e->duration) age=-1;
+                    direct=1;
+                }
+            }
+        }
+        if(pulse && *last && age+1-*last<s->period+s->pause) continue;
         if(((s->kind&16) && (*count)) || !s->attack || (s->limit>0 && (*count)>=s->limit) || age<s->active || age<0 || age>=s->duration ||
            (!direct && (*last) && !s->hitmask && (!s->period || age+1-(*last)<s->period))) continue;
-        ArtFrame f;int hit[64];
+        ArtFrame f;int hit[4*TECH_CLSN];
         if(s->kind==SHURIKEN && (!free || free->stop)) continue;
         int frameAge=!free && (s->attack&REPEAT_HIT)?track_time(m,s,b->tick):age;
         if(!tech_frame(b,s,s->kind==SHURIKEN?age%4:frameAge,&f,hit)) continue;
@@ -507,7 +526,9 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if((s->attack&UNBLOCKABLE) && q->state==GUARD) action(q,IDLE);
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
             if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
-            (*last)=window;(*count)++;
+            (*last)=window;
+            if(!timed || q->state!=GUARD) (*count)++;
+            if(timed && q->state!=GUARD && timed->x>game.hitstop) game.hitstop=timed->x;
             int facing=(free?free->dir:p->dir)*((s->kind&8)?-1:1);
             int score=fire_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
                                 p->x+dx,p->y+dy,facing,q);
@@ -523,15 +544,17 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     b->current=saved;
                 }
             }
-            int independent=(free && s->kind>=TEMPLATE) || (!free && b->drag[j]);
+            int launch=pulse && b->tick>=pulse->start;
+            int independent=pulse || (free && s->kind>=TEMPLATE) || (!free && b->drag[j]);
             int targetPause=(s->attack&REPEAT_HIT)?b->targetDelay:s->targetPause;
+            if(launch) targetPause=pulse->far;
             int common=independent?0:s->pause<targetPause?s->pause:targetPause;
             if(independent && free) free->stop=s->pause;
             if(common>game.hitstop) game.hitstop=common;
             q->freeze=targetPause-common;
             if(!independent && s->pause-common>p->freeze) p->freeze=s->pause-common;
             int damage=s->damage+tech_roll(b,s->randomDamage);
-            int push=s->push;
+            int push=launch?pulse->x*4000:s->push;
             for(int k=0;k<4;k++)
                 if(s->velocity[k][2]==3 && f.element>=s->velocity[k][0]) push=s->velocity[k][1];
             *recoil=-(free?free->dir:p->dir)*((s->kind&8)?-push:push);
@@ -539,7 +562,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 if(free && s->kind==SHURIKEN) ricochet(b,free);
                 return chip(damage,s->chip);
             }
-            q->vy=s->lift;q->stun=s->stun;
+            q->vy=launch?pulse->y*4000:s->lift;q->stun=s->stun;
             if(s->attack&(STATUS_HIT|GRAB_OPEN)) {
                 q->scriptedHit=1;
                 if(s->attack&GRAB_OPEN) b->capture=1;
@@ -554,7 +577,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     }
                 }
             }
-            q->fallLock=(s->attack&4) && (q->y<0 || q->vy<0);
+            q->fallLock=(launch || (s->attack&4)) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             if(score && s->attack!=2) {
                 p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;

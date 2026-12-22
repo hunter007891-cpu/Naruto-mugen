@@ -1,4 +1,4 @@
-"""Recompile changed profiles over a verified 0.39.6 overlay. Keep the base read-only."""
+"""Build cumulative 0.39.7 or sparse 0.39.10 records from a read-only base."""
 import struct, sys
 from collections import Counter
 from pathlib import Path
@@ -16,11 +16,13 @@ def record(path,index):
         return data
 
 def main():
-    root,base,old,out,manifest,extra=map(Path,sys.argv[1:])
+    sparse=sys.argv[1]=='--sparse'
+    root,base,old,out,manifest,extra=map(Path,sys.argv[2 if sparse else 1:])
+    source,target=('397','3910') if sparse else ('396','397')
     out.mkdir(parents=True,exist_ok=True)
     slots=sys.stdin.read().splitlines()
-    before=groups((old/'tech396.tsv').read_text().splitlines())
-    events=groups((old/'cues396.tsv').read_text().splitlines())
+    before=groups((old/f'tech{source}.tsv').read_text().splitlines())
+    events=groups((old/f'cues{source}.tsv').read_text().splitlines())
     verified=groups(manifest.read_text().splitlines())
     chosen=groups(extra.read_text().splitlines())
     def task(i):
@@ -37,6 +39,8 @@ def main():
             prev=accepted(before[i]);new=accepted(rows)
             if not prev<=new:raise ValueError((i,prev-new))
             added=[r for r in rows if tuple(r[:4]) in new-prev]
+            if sparse and {tuple(r[:4]) for r in chosen[i]}!=new-prev:
+                raise ValueError(f'unexpected command changes in slot {i}')
             if not added:continue
             states={n for n in motion if n>0}
             for r in rows:
@@ -52,14 +56,16 @@ def main():
             before[i]=rows
             events[i]=[[str(i),*map(str,row)] for row in sounds]
             print(i,len(added),len(data),len(sounds),missing,scale,flush=True)
-    for k,name in enumerate(['tech393.bin','cues393.bin']):
+    if sparse and set(chosen)!=set(changed):raise ValueError('no gain for requested profile')
+    suffix=target if sparse else '393'
+    for k,name in enumerate([f'tech{suffix}.bin',f'cues{suffix}.bin']):
         with (out/name).open('wb') as book:
             book.write(bytes(139*8))
-            for i in range(139):
+            for i in (sorted(changed) if sparse else range(139)):
                 data=changed[i][k] if i in changed else record(old/name,i)
                 if data:write_record(book,i,data)
     for name,rows in [('tech',before),('cues',events),('gains',{i:t[2] for i,t in changed.items()})]:
-        with (out/(name+'397.tsv')).open('w') as f:
+        with (out/(name+target+'.tsv')).open('w') as f:
             for i in sorted(rows):
                 for row in rows[i]:print(*row,sep='\t',file=f)
 if __name__=='__main__':main()

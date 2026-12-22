@@ -1,3 +1,13 @@
+# 0.39.10 | Efeitos vinculados e colisões por quadro
+
+A seleção consulta os registros big-endian de tech3910.bin e cues3910.bin antes dos bancos 393 e dos bancos da base. A tabela gerada por bank_ids.py contém apenas uma impressão CRC esperada por perfil e recurso. Um registro ausente pode usar uma versão anterior somente quando o conteúdo confere. Os dois novos arquivos contêm cinco perfis, com 139 entradas de índice. O carregador reutiliza os buffers de descompressão por lutador. Os 134 slots, os cinco índices de formas e as pastas de importação continuam independentes.
+
+O compilador lê a forma inicial do pai e resolve seletores numéricos de var(2) em helpers vinculados. A animação de colisão continua no seu próprio eixo. O efeito aditivo usa escala, ângulo e origem do SFF, com reutilização das fases de rotação. A compilação ocorre fora da luta. O console percorre o banco resultante sem rotacionar bitmaps na CPU a cada quadro.
+
+O evento PULSE usa o tempo do pai para trocar o impulso, a queda e a pausa da vítima. A pausa do helper de colisão deixa o pai e a imagem vinculada em movimento. MISS verifica o contador do helper na janela de saída antecipada. Uma defesa conta como contato nessa verificação. BODY_MIN aplica PosAdd somente se P2BodyDist satisfizer o mínimo. WINDOW limita os períodos de um HitDef temporizado e aplica Pause em MoveHit. A duração visual do helper pode ultrapassar a janela de ataque.
+
+O AIR de técnicas suporta 64 caixas de ataque e 64 de defesa. A leitura verifica os limites do bloco antes de copiar coordenadas. A reserva local de Clsn1 passa de 256 para 1.024 bytes em cada função de consulta. Os limites de 9.000.000 bytes de arte e 3.000.000 bytes de eventos por banco continuam iguais. O leitor de pastas inéditas ainda tem suporte menor que o compilador. Esta atualização cobre os perfis indicados em gains3910.tsv.
+
 # 0.39.9 | Correspondência de pastas e recuo com dois efeitos
 
 O índice profiles.bin identifica a definição e o conjunto de recursos locais, incluindo pal1 e stcommon. O empacotamento anterior deixava os ACT fora da extração. Agora a extração preserva esses arquivos e inclui o common1.cns da pasta data do PC. O leitor procura primeiro um estado na pasta do lutador, depois em data/ e por último o common1.cns incluído em pc399/. Assim uma instalação não sobrescreve o arquivo compartilhado do usuário. Ao selecionar um DEF que confere por inteiro, enter usa o perfil pré-processado do próprio personagem. Alterações de conteúdo impedem a reutilização e mantêm o caminho de importação local. A correspondência não certifica que o compilador do perfil implementou todo o script.
