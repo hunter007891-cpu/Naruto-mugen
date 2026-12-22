@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+if [[ ${3:-} == prefx || ${3:-} == impact || ${3:-} == block ]]; then tag=${3}3911; fi
 if [[ ${3:-} == mei || ${3:-} == rasengan || ${3:-} == base399 ]]; then tag=${3}3910; fi
 if [[ ${3:-} == obito || ${3:-} == antes ]]; then tag=${3}399; fi
 if [[ ${3:-} == iwabe ]]; then tag=iwabe398; fi
@@ -36,8 +37,10 @@ pause() { sleep 1.05; }
 # Training, unlimited meter. Default Rikudou vs Sasuke Kid. Alternate Minato KCM, Indra and direct import.
 sleep "${WAIT_BOOT:-8}"
 keys Up Up Up Up; pause; keys x; sleep 1
+if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
+    impact3911|prefx3911|block3911) keys Down Right Right; pause ;;
     rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
     mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
     recuo398) pause ;;
@@ -51,7 +54,7 @@ case $tag in
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == iwabe398 ]]; then keys Up Left Left; pause; fi
+if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
 # Catalog of the clean update, default training stage 3, bonus maps 29/30.
@@ -76,7 +79,12 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == rasengan3910 || $tag == base3993910 ]]; then
+if [[ $tag == *3911 ]]; then
+    hold Right .32; sleep .35; motion x; sleep 5
+    hold Right .4; sleep .3
+    xdotool keydown Down; sleep .09; keys x; xdotool keyup Down; sleep 5
+    hold Right .42; sleep .4; motion x; sleep 5
+elif [[ $tag == rasengan3910 || $tag == base3993910 ]]; then
     hold Right .32; sleep .4; motion x; sleep 6
     hold Right .35; sleep .35; motion v; sleep 6
     hold Right .42; sleep .35; motion x; sleep 5

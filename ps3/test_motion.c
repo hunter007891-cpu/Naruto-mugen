@@ -7,7 +7,14 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-#if defined(TEST_PULSE)
+#if defined(TEST_IMPACT)
+    struct { int id, state, relative, button, hold; } trials[]={
+        {11,1000,1,OK,0},{12,17000,1,OK,0},{13,1000,1,OK,0},
+        {14,17000,1,OK,0},{15,1000,1,OK,0},{16,1000,1,OK,0},
+        {17,1000,1,OK,0},{18,1000,1,OK,0},{20,1000,1,OK,0},{21,1000,1,OK,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo\tlaunch\tend\tcolor\tbound");
+#elif defined(TEST_PULSE)
     struct { int id, state, relative, button, hold; } trials[]={
         {53,1000,1,OK,0}, {53,1400,1,HELP,0},
         {59,1100,-1,OK,0}, {97,1100,-1,OK,0},
@@ -52,7 +59,11 @@ int main(void) {
                 b->previous=b->pauseLeft=b->current=0;
                 memset(b->input,0,sizeof b->input);
                 int peak=0,entered=0;
-#ifdef TEST_PULSE
+#ifdef TEST_IMPACT
+                int color=0,bound=0;
+                memset(b->impacts.live,0,sizeof b->impacts.live);
+#endif
+#if defined(TEST_PULSE) || defined(TEST_IMPACT)
                 int launch=0,end=0;
 #endif
                 for(int t=0;t<850;t++) {
@@ -63,17 +74,27 @@ int main(void) {
                     update(&menu,(int[]){key,0},(int[]){held,0});
                     Technique *m=tech_current(b);
                     if(m && m->id==trials[n].state) entered=1;
-#ifdef TEST_PULSE
+#if defined(TEST_PULSE) || defined(TEST_IMPACT)
                     if(q->fallLock && q->vy<0) launch=1;
                     if(entered && !m && !end) end=t;
+#endif
+#ifdef TEST_IMPACT
+                    if(q->tint.fx.time) color++;
+                    for(int j=0;j<IMPACT_LIVE;j++)
+                        if(b->impacts.live[j].ref && b->impacts.live[j].id) bound++;
 #endif
                     if(p->combo>peak) peak=p->combo;
                 }
                 assert(!b->current && !b->capture && !q->freeze);
                 printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
-#ifdef TEST_PULSE
+#if defined(TEST_PULSE) || defined(TEST_IMPACT)
                 assert(entered && end);
                 printf("\t%d\t%d",launch,end);
+#endif
+#ifdef TEST_IMPACT
+                assert(!q->tint.fx.time);
+                for(int j=0;j<IMPACT_LIVE;j++) assert(!b->impacts.live[j].ref);
+                printf("\t%d\t%d",color,bound);
 #endif
 #ifdef TEST_CAPTURE
                 printf("\t%d",trials[n].hold);

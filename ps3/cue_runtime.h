@@ -46,6 +46,7 @@ static int load_cues(Book *b,int id) {
     }
     fclose(f);
     if(!ok) return 0;
+    if(!load_impact(b,id)) return 0;
     // Associate only a real parent and child in the same technique.
     for(int j=0;j<b->cues.count;j++) {
         const Cue *e=b->cues.events+j;

@@ -25,7 +25,10 @@ for path in paths:
     if path.as_posix()=='USRDIR/EBOOT.BIN':
         # pkg finalizes this file and aligns it differently from regular data.
         assert n==((before.stat().st_size-48+63)//64)*64+48
-        assert after.read_bytes()[:4]==b'SCE\0'
+        original=before.read_bytes()
+        assert original[:4]==b'SCE\0'
+        assert after.read_bytes()==original+bytes(n-len(original)),path
+        print('Verified EBOOT.BIN with',n-len(original),'bytes of zero padding')
     else:
         assert hashlib.sha256(before.read_bytes()).digest()==hashlib.sha256(after.read_bytes()).digest(),path
         verified+=1

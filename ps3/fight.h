@@ -42,6 +42,7 @@ typedef struct {
     unsigned char rules[128][16];
     int recipe[2],introSamples; int16_t introPCM[96000];
     int fighter,fxAge,fxMove,fxDir,fxX,fxY,fxTargetX,fxTargetY;
+    Tint tint;
     int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
     int fallLock,fallDamage,landedDamage;
@@ -110,4 +111,26 @@ static inline Frame *stance(Actor *a) {
     }
     for(int i=0;i<s->count[k];i++) if((t-=f[i].time)<0) return f+i;
     return NULL;
+}
+
+// The grabber owns the state clock. The victim supplies the art and boxes.
+static inline int captured_pose(Actor *q,Frame *frame) {
+    const ImpactSet *pose=&q->book.impacts;
+    if(!pose->nh || q->state!=HURT || (q!=game.p && q!=game.p+1)) return 0;
+    Book *b=&game.p[q==game.p].book;
+    const ImpactSet *rule=&b->impacts;
+    Technique *m=tech_current(b);
+    if(!b->capture || !m || !rule->parent) return 0;
+    for(int i=0;i<m->count;i++) {
+        const Part *s=m->part+i;
+        int t=b->tick-s->start;
+        if(s->kind || s->id!=rule->parent || t<rule->begin || t>=rule->end || t>=s->duration) continue;
+        *frame=(Frame){.offset=pose->offset,.w=pose->w,.h=pose->h,.x=pose->x,.y=pose->y,.nh=pose->nh};
+        for(int j=0;j<pose->nh;j++) {
+            const int *v=pose->hurt+4*j;
+            frame->hurt[j]=(Rect){v[0],v[1],v[2],v[3]};
+        }
+        return 1;
+    }
+    return 0;
 }

@@ -10,6 +10,8 @@ typedef struct {
     int targetPause,firstHit,firstElement,hitPeriod,hitElements,hitDefs;
     int heal,divisor,healAt,healEnd,exitTick;
     int next[3],onGuard[3],start[3];
+    HitPalette palette;
+    int badPalette,blockPause[2];
 } RawState;
 static struct {
     char names[9][64],unsupported[64][32];
@@ -229,6 +231,7 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
 }
+#include "raw_impact.h"
 static void script_file(FILE *f,Actor *p,int cmd) {
     char line[1024];
     RawState *s=NULL;
@@ -247,6 +250,8 @@ static void script_file(FILE *f,Actor *p,int cmd) {
                 source=sscanf(k+9,"%6d",&n)==1?n:-99;
                 if(!cmd && sscanf(k+9,"%6d",&n)==1 && n>=0 && !raw_state(n) && raw.n<1536) {
                     s=raw.states+raw.n++;s->id=n;s->anim=-1;s->stun=12;
+                    s->palette=(HitPalette){.mul={256,256,256},.color=256};
+                    s->blockPause[0]=s->blockPause[1]=-1;
                     for(int j=0;j<3;j++) s->sound[j].group=-1;
                     head=1;
                 }
@@ -306,6 +311,11 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         }
         if(!s || strcmp(b.kind,"hitdef")) continue;
         char *y=strchr(v,',');
+        if(!strncmp(k,"palfx.",6) && !raw_palette(&s->palette,k+6,v)) s->badPalette=1;
+        if(!strcmp(k,"guard.pausetime") && !raw_vector(v,s->blockPause,2,0,90)) {
+            s->blockPause[0]=s->blockPause[1]=-1;
+            p->cmd.skipped++;
+        }
         if(!strcmp(k,"damage")) {s->damage=raw_int(v,0,999,0);s->guard=y?raw_int(y+1,0,999,0):0;}
         if(!strcmp(k,"pausetime")) {
             s->pause=raw_int(v,0,120,0);
@@ -611,7 +621,7 @@ static int raw_load(Actor *p,const char *path,int side) {
     FILE *air=resolve_def(file,path,d.air)?fopen(file,"rb"):NULL;
     int ok=air && raw_animations(p,air);
     if(ok) for(int j=0;j<9;j++) raw_technique(p,air,j);
-    if(ok) link_commands(p,air);
+    if(ok) {link_commands(p,air);raw_impacts(p);}
     if(air) fclose(air);
     sff_close();
     // Overwrite only our own per-player diagnostic, never a file inside chars/.

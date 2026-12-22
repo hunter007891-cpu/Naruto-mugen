@@ -617,6 +617,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
             Rect h=world(q,target->hurt[j]);
             if(l>h.r || r<h.l || y+box[1]>h.b || y+box[3]<h.t) continue;
             if(override_contact(p,q,1)) {s->active=0;return 0;}
+            impact_contact(&p->book,impact_rule(&p->book,a->helper),q,y,s->dir,s->age);
             int fire=p->fighter==86 && a->state==1100;
             int slash=p->fighter==78 && a->state==3000;
             s->hits++;
@@ -683,6 +684,11 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 p->book.contactType=p->blocked?3:2;
                 int pause=p->motion.hit[k].pause;
                 int extra=p->motion.extraPause[k];
+                const ImpactRule *impact=impact_rule(&p->book,p->motion.attack[k]);
+                impact_contact(&p->book,impact,q,p->y,p->dir,p->elapsed);
+                if(p->blocked && impact && impact->guardPause>=0) {
+                    pause=impact->guardPause;extra=impact->guardTarget-pause;
+                }
                 if(extra>0) q->freeze=extra;
                 if(extra<0) {p->freeze=-extra;pause+=extra;}
                 if(pause>game.hitstop) game.hitstop=pause;
@@ -876,6 +882,7 @@ static int update(Menu *m,int *key,int *held) {
     for(int i=0;i<2;i++) {
         Actor *a=game.p+i;
         cue_tick(&a->book.cues);
+        if(!super || paused[i]) impact_tick(a);
         if(a->fxAge && ++a->fxAge>120) a->fxAge=0;
     }
     if(game.shake) game.shake--;
@@ -1051,6 +1058,8 @@ static void round_end(void) {
             Actor *a=p+i;
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
+            memset(a->book.impacts.live,0,sizeof a->book.impacts.live);
+            a->tint.fx.time=0;
             a->shot=(Flight){0};
             a->back.tick=a->back.remaining=a->back.fxAge[0]=a->back.fxAge[1]=0;
             a->dashFX=a->barrage=a->summon=a->charging=a->freeze=a->stun=a->flash=0;

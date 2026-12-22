@@ -596,7 +596,7 @@ static void draw_frame(Actor *p,int xPos,int yPos,int dir,Frame *r,const Pixel *
             Pixel c=pixels[y*r->w+(mirror?r->w-1-x:x)];
             unsigned alpha=c&255;
             if(!alpha) continue;
-            c>>=8;
+            c=tint_rgb(&p->tint,c>>8);
             int x0=left+x*sx/1000,x1=left+(x+1)*sx/1000;
             if(x0<0) x0=0;
             if(x1>W) x1=W;
@@ -660,7 +660,43 @@ static void draw_bursts(const CueBank *c) {
         }
     }
 }
+// HitDef sparks stay at the world point of contact. A bound Explod
+// keeps following the victim after the attacker's animation finishes.
+static void draw_impacts(const Actor *a) {
+    const ImpactSet *set=&a->book.impacts;
+    const Actor *victim=game.p+(a==game.p);
+    for(int k=0;k<IMPACT_LIVE;k++) {
+        const ImpactSprite *s=set->live+k;
+        if(!s->ref) continue;
+        const ImpactFrame *f=set->art+(s->ref&1023)-1;
+        int count=s->ref>>10,age=s->age,j=0;
+        while(age>=f[j].time) {
+            age-=f[j].time;
+            if(++j==count) j=0;
+        }
+        f+=j;
+        int x=s->x+(s->id?victim->x:0),y=s->y+(s->id?victim->y:0);
+        int left=project(x+s->dir*f->x),top=ground+(y+f->y)*zoom/1000;
+        int scale=4*zoom*f->ratio/1000;
+        if(s->dir<0) left-=f->w*scale/1000;
+        for(int row=0;row<f->h;row++) {
+            int y0=clamp(top+row*scale/1000,0,H),y1=clamp(top+(row+1)*scale/1000,0,H);
+            if(y0==y1) continue;
+            const unsigned char *src=(const unsigned char *)a->book.impactPixels+f->off+row*f->w*4;
+            for(int col=0;col<f->w;col++) {
+                const unsigned char *c=src+4*(s->dir<0?f->w-1-col:col);
+                if(!c[3]) continue;
+                int x0=clamp(left+col*scale/1000,0,W),x1=clamp(left+(col+1)*scale/1000,0,W);
+                for(int v=y0;v<y1;v++) for(int u=x0;u<x1;u++) {
+                    Pixel *dst=&screen[v][u];
+                    *dst=f->mode?air_color(*dst,c,f->mode):blend(*dst,(c[0]<<16)|(c[1]<<8)|c[2],c[3]);
+                }
+            }
+        }
+    }
+}
 static void draw_spark(const Actor *a) {
+    draw_impacts(a);
     draw_bursts(&a->book.cues);
     if(!a->fxAge || a->fighter>=FIRST_MOD) return;
     Spark *s=&sparks[a->fighter==134?90:a->fighter][a->fxMove];
@@ -887,7 +923,10 @@ static void technique_pass(Actor *p,int detached,int pass) {
             const unsigned char *row=b->bytes+f.off+((y-top)*f.h/h)*f.w*4;
             for(int x=x0;x<x1;x++) {
                 const unsigned char *c=row+4*map[x];
-                if(c[3] && opacity<255) {
+                if(c[3] && !a->kind && p->tint.fx.time) {
+                    unsigned rgb=tint_rgb(&p->tint,(c[0]<<16)|(c[1]<<8)|c[2]);
+                    screen[y][x]=blend(screen[y][x],rgb,c[3]);
+                } else if(c[3] && opacity<255) {
                     unsigned char faded[4]={c[0],c[1],c[2],c[3]*opacity/255};
                     screen[y][x]=air_color(screen[y][x],faded,2);
                 } else if(c[3]) screen[y][x]=(f.flip&6)?air_color(screen[y][x],c,f.flip&6):
@@ -945,6 +984,11 @@ static void fighter_layer(Actor *p,int aura) {
             paint_effect(&ring,rings[(game.ticks/2+j*2)%5],1,
                          project(p->x)-80*scale/1000,ground-12*scale/1000,scale);
         }
+    }
+    Frame bound;
+    if(captured_pose(p,&bound)) {
+        draw_frame(p,p->x,p->y,p->dir,&bound,p->book.impactPixels);
+        return;
     }
     Frame *pose=stance(p);
     if(pose && !(aura && p->fighter==1 && p->pose==STEP+1)) {
