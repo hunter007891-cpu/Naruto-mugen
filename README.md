@@ -1,14 +1,23 @@
-# Mugen Battle Clímax 0.39.11 para PS3 HEN
+# Mugen Battle Clímax 0.39.12 para PS3 HEN
 
-**[Baixar o patch 0.39.11 para PS3 · 12,63 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg)**
+**[Baixar a atualização 0.39.12 · 614.144 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg)**
 
-Se o XMB indica **01.10** em NMBC00039, feche o jogo, ative o HEN e instale somente este PKG pelo gerenciador de pacotes. Confira **01.11** no XMB. Guarde uma cópia das personalizações locais. Para começar do zero, instale na ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg).
+Se o XMB já mostra **01.11** em NMBC00039, feche o jogo, ative o HEN e instale o PKG pelo gerenciador de pacotes. Confira **01.12** no XMB. Guarde uma cópia de personalizações locais. Para uma instalação nova, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg).
+
+**Teste rápido** — Selecione Treino, Raikage Ay e Sasuke Kid. Com 1.000 de chakra e o alvo à direita, use **↓↘→ + X**. O segundo contato do Lariat aciona o efeito elétrico e lança o adversário. Com Kimimaro, aproxime-se e use **↓↙← + X**. Inverta as direções se mudar de lado.
+
+[Antes e depois no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3912.mp4) · [Treino de Ay](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ay3912.mp4) · [Treino de Kimimaro](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Kimimaro3912.mp4) · [Captura do segundo impacto](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Lariat3912.png) · [Relatório e limitações](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3912.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.12.zip) · [Dados para compilar](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.12.zip)
+
+O pacote aplica 51 momentos de impacto em 12 estados de nove perfis e amplia a leitura direta de CNS. Há comandos e efeitos ainda sem equivalência confirmada no PC. Esta revisão foi testada no emulador.
+
+## Histórico
+
+### 0.39.11
 
 No treino com Sasuke Kid, use **↓↘→ + X** com o alvo à direita e 500 de chakra. Inverta a direção se mudar de lado. A sequência agora repete os contatos enquanto as caixas se cruzam e lança o alvo no final. Kawaki e Momoshiki recuperaram o quadro de reação e as caixas da ação 5000.
 
-[Vídeo lado a lado das duas versões do port](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3911.mp4) · [Acerto](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Impact3911.mp4) · [Defesa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Block3911.mp4) · [Relatório e limitações](RELATORIO.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.11.zip) · [Recursos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.11.zip)
+[Vídeo lado a lado das duas versões do port](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3911.mp4) · [Acerto](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Impact3911.mp4) · [Defesa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Block3911.mp4) · [Relatório e limitações](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3911.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.11.zip) · [Recursos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.11.zip)
 
-## Histórico
 
 ### 0.39.10
 
