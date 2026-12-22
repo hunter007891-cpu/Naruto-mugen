@@ -1,77 +1,60 @@
-# PS3 • 0.39.9 • Importação do RAR e recuos
+# Mugen Battle Clímax para PS3 HEN · 0.39.10
 
-[Comparação no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao399.mp4) · [Partida completa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Obito399.mp4) · [Tabela por personagem](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/compare399.tsv) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.9.zip)
+**Seis especiais voltaram a funcionar nos testes do port.** O PKG de 18.238.976 bytes atualiza a 0.39.9 do jogo NMBC00039. Confira 01.10 no XMB. A instalação inicial usa a ordem base 0.39 → 0.39.8 → 0.39.9 → 0.39.10. A atualização não requer conversão no computador.
 
-## O que mudou em jogo
+[Comparação 0.39.9 e 0.39.10](Comparacao3910.mp4) · [Treino com Minato](Minato3910.mp4) · [Treino com Mei](Mei3910.mp4) · [Código e dados dos testes](Fonte-0.39.10.zip)
 
-Na gravação comparativa, **0.39.8 à esquerda e 0.39.9 à direita**, a pasta original G6_Obito foi selecionada na página 2, posição 137, contra Sasuke Kid no treino. Aos 2,34 segundos dá para ver o recuo com o efeito giratório de Kamui na nova versão. Aos 13,56 segundos o Katon Bakufu Ranbu registra cinco acertos. Na tomada antiga os dois comandos não produziram esses resultados. A mudança do efeito de recuo não habilita o super Kamui do estado 3000.
+## Comandos e resultados
 
-- [Imagem do recuo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recuo399.png)
-- [Imagem do Katon](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Katon399.png)
-- [Seleção de Obito](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Selecao399.png)
+Teste com o adversário à direita. Inverta as setas horizontais se mudar de lado. Cada linha reúne 804 ensaios com entradas simuladas, 134 oponentes, duas orientações e distâncias iniciais de 200, 400 e 600 unidades internas. A coluna de contato conta os testes em que o adversário perdeu vida. O número de acertos é o maior valor observado no contador de combo.
 
-O arquivo do MediaFire 5psxrhosy3iz5ks tem 3.741.186.952 bytes. A API informou o SHA-256 c3a96105857516abb3436f18d24ae2c4f15e8a63d92842034d14bfbf4110dd17. Recalculei o hash do RAR local e conferi a igualdade. O teste de integridade do RAR passou. O inventário de 2.617 entradas conferiu com evidencias/inventario.json. Reextraí e comparei 1.463 arquivos de chars, incluindo 226 ACT. O arquivo de origem é idêntico ao da versão anterior.
+|Perfil e estado|Golpe|Comando padrão|Chakra|Ativações|Com dano|Acertos máximos|
+|---|---|---|---:|---:|---:|---:|
+|Minato base 1000|Rasengan|↓↘→ X|500|804|804|8|
+|Minato base 1400|Rasenrengan|↓↘→ △|1.000|804|804|10|
+|Mei 1100|Suiton Mizurappa|↓↙← X|1.000|804|804|8|
+|Utakata 1100|Suiton Mizurappa|↓↙← X|1.000|804|804|8|
+|Yahiko 1100|Suiton Mizurappa|↓↙← X|1.500|804|804|8|
+|Gyūki 3494|Mizurappa|↓↙← X|2.000|804|558|8|
 
-A extração antiga para gerar os bancos omitia os ACT e o common1.cns compartilhado. Quando a pasta completa aparecia no console, o índice não batia e o jogo usava o leitor direto, com suporte menor a comandos. Agora o índice incorpora essas dependências e o motor reutiliza o banco existente do lutador se o conjunto conferir. Não houve troca dos bancos de ataques da base. Para quem só joga na primeira página, a diferença principal são os 15 recuos adicionais.
+✔️ Os seis comandos entraram e terminaram em 4.824 ensaios. Houve dano em 4.578. As 246 tentativas sem dano foram do Gyūki na menor distância. O CNS ancora o jato em (100, −110). A primeira coordenada horizontal mínima das caixas do efeito é −18. O alvo pode ficar atrás do início do jato. Mantive os valores do personagem. A equivalência desse comportamento com o PC requer medição. O Rasengan do Minato causou dano sem lançamento final em 12 ensaios contra Kawaki e Momoshiki. Os dados completos estão em pulse3910.tsv.
 
-## Testes reproduzíveis
+## O que mudou no jogo
 
-| Verificação no computador com os recursos do port | 0.39.8 | 0.39.9 |
-|---|---:|---:|
-| Pastas originais com correspondência exata no índice | 10/134 | 134/134 |
-| Perfis com recuo reconhecido | 91 | 106 |
-| Ensaios de recuo em duas direções, no chão e no ar | 364 | 424 |
+- Minato base usa os estados 1000–1003 e 1400–1403. O compilador resolve a forma do pai, a posição de BindToParent e a escala de AngleDraw. A rotação aditiva de 1051 e de 1451/1452 é independente da colisão de 1050 e 1450. O segundo especial respeita o mínimo de P2BodyDist para reposicionamento.
+- Cada HitDef usa o período de três ticks e pausa local de seis. A troca de velocidade de saída e pausa da vítima segue o tempo do pai em 59 ou 80. A falta de contato antecipa a recuperação em 34 ou 45 ticks. A guarda mantém a sequência e usa o dano de defesa. O teste de alvo fixo, bloqueio e erro passou nas duas direções.
+- O Mizurappa exige até 46 caixas Clsn1 por quadro. O limite de 16 impedia compilar a animação. O leitor agora valida até 64 e lê todas as coordenadas. A pose do emissor fica no elemento AIR definido por ChangeAnim enquanto o helper existe. O jato dura 60 ticks, com TimeMod de cinco, condição Time < 50 e limite HitCount < 8. O estado 1150 usa o áudio do SND da própria pasta.
+- A cor amarelada do efeito de Mei aparece no SFF dela, inclusive em 3060,17. A última imagem 3060,59 não está no SFF de Mei. O AIR reserva dois ticks sem caixas. O port conserva esse intervalo transparente. Não usei a imagem de outro lutador.
+- Os bancos de técnicas e áudio trazem apenas os cinco perfis alterados. A tabela de CRC rejeitou trocas nas oito categorias de recursos testadas. O maior conjunto de pixels e sons da tabela de técnicas passou a ocupar 8.961.520 bytes entre esses perfis, abaixo do teto de 9.000.000. Para Mei, o limite de dimensão do novo jato é 72 pixels no armazenamento, com escala de exibição e coordenadas independentes. Os golpes existentes dela mantiveram as texturas anteriores. Não houve aumento do orçamento global dos bancos.
 
-Os 364 registros comparáveis foram preservados. Os 60 novos ensaios cobrem naruto_1_cola, Naruto Nanadaime, Sasuke The Last, Minato, Raikage Ay, Obito Zetsu, Masked Man, Tobi War, Obito, Obito Rikudou, Shisui, Kaguya, Chocho, Ashura e Indra. O teste verifica a distância nos dois lados, o início da movimentação, efeitos, evento de áudio quando presente, a janela de 10 contra 11 ticks e a interrupção por dano. Há 35 perfis com áudio de recuo extraído. O compilador inclui os dois eventos quando o script dispara duas cópias idênticas do mesmo som.
+## Fidelidade e testes
 
-Em cópia de teste, alterar apenas 1.act invalidou o perfil de naruto_1_cola. As seis trocas intencionais de bancos foram recusadas. As tabelas de 8.844 sequências de comandos e 1.608 entradas de projéteis permaneceram idênticas às anteriores. Consulte compare399.tsv, cache398.tsv, cache399.tsv, retreat399.tsv, back399.tsv, unit399.log e verified399.log no ZIP. A tabela usa índices internos de 0 a 133. O valor -1 em cache398.tsv indica que o leitor não reutilizou o perfil.
+A referência de dados é o RAR DirectX do MediaFire, SHA-256 `c3a96105857516abb3436f18d24ae2c4f15e8a63d92842034d14bfbf4110dd17`. Reutilizei a extração e a instalação PSL1GHT da execução anterior. A correspondência de DEF e dependências foi confirmada para 134 de 134 pastas, inclusive o teste de rejeição de ACT alterado. A identificação da pasta não prova equivalência da luta.
 
-## Instalação no PS3 HEN
+- ✔️ Compilação PSL1GHT sem avisos no log. Passaram 25 testes Python e as verificações nativas de check.sh. A segunda geração dos bancos produziu os mesmos bytes. Os 37 caminhos anteriores dos cinco perfis mantiveram o conteúdo dos quadros, caixas, sons embutidos e parâmetros após normalizar endereços. O compilador também verificou a preservação dos eventos prévios.
+- ✔️ O teste de técnicas percorreu 754 caminhos nos 134 perfis, 91.813 quadros de trilhas e 523 contatos na distância fixa de 240. Combinações simultâneas, gasto e rejeição por chakra insuficiente passaram. As 8.844 entradas de regressão de captures ficaram idênticas à 0.39.9.
+- 🟡 Os testes chains3910.tsv e guards3910.tsv cobrem 3.918 casos cada. Nos ensaios contra o alvo de referência, Mei, Utakata e Yahiko conseguiram conectar Mizurappa sem interrupção após os três botões iniciais em ambas as direções. Minato conseguiu iniciar os novos especiais após quadrado, com intervalo de recuperação do alvo. Gyūki ficou fora desse teste de cancelamento por falta de regra correspondente no banco. Não forcei novos cancels.
+- 🟡 A análise das chaves 1–9 do elenco inicial passou de 752 para 758 linhas aceitas. Há 318 candidatas pendentes nesse grupo, das quais 271 ficaram sem um caminho validado de HitDef e Clsn1, 30 sem quadro ou sprite utilizável, 10 sem animação disponível e 7 sem o estado. Incluindo rotas internas e formas extras, pending3910.tsv tem 385 registros. A contagem do teste de 754 caminhos exclui quatro comandos de repetição que usam chaves internas acima de 9.
+- ❌ Ainda faltam comparação quadro a quadro com o PC e teste desta versão no PS3 físico. Permanecem limitações do interpretador em condições dinâmicas, transformações, IA, PalFX e cenas complexas. Dois sons de outros estados foram solicitados pelos scripts e não localizados nos SND locais, Mei 1005 S7,7 e Gyūki 3497 S4,6. Não inseri substitutos.
 
-**Este é um patch incremental para NMBC00039 com 0.39.8 instalada.** Feche o jogo e guarde suas personalizações. Ative o HEN e use o Package Manager. Se o XMB já mostra 01.08, instale apenas o terceiro arquivo.
+## Instalação e gravações
 
-1. [Base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg)
-2. [Atualização cumulativa 0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg)
-3. [Atualização incremental 0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg)
+RPCS3 0.0.44-20769, OpenGL, tela de 1280 × 720. O instalador confirmou a versão 01.10 e depois encerrou com código 134 na desmontagem do processo. A conferência de oito entradas encontrou seis arquivos idênticos, EBOOT com cabeçalho e tamanho alinhado esperados e um diretório. Os 444 bytes citados no aviso de tamanho conferem com metadados e alinhamento. As sessões de treino partiram do EBOOT instalado e voltaram ao menu.
 
-Confirme 01.09 no XMB. O novo PKG tem 5.880.384 bytes e SHA-256 8a2505393fd898e8cc8f9ead2afeb4991b2ebda0501bb3079f6ca00aadd841b0. Inclui ICON0.PNG, PARAM.SFO, USRDIR/EBOOT.BIN, USRDIR/profiles.bin, USRDIR/retreat.bin e USRDIR/pc399/common1.cns. Não inclui uma segunda cópia do elenco nem substitui chars/ ou data/common1.cns.
+|Trecho do vídeo|Amostras de FPS do RPCS3|Média|Mínimo|Máximo|
+|---|---:|---:|---:|---:|
+|Minato, 25 a 44 s|19|59,34|56,99|60,55|
+|Mei, 32 a 47 s|15|58,78|49,20|60,25|
 
-## Validação e limites
+O vídeo de Mei registrou 13 FPS na abertura e 29,20 durante o carregamento. Os MP4 usam H.264 a 30 quadros por segundo e áudio AAC. O texto de FPS vem da janela do emulador. A comparação de Minato alinha a primeira caminhada, confere a ordem dos comandos e usa o áudio da versão nova. Compara duas versões do port. Os testes de Utakata, Yahiko e Gyūki foram nativos no computador.
 
-O PSL1GHT gerou ELF, SELF e PKG sem erros nem avisos de compilador no registro rebuild399.log. A BSS do ELF passou de 165.069.440 para 165.087.168 bytes. Não medi o pico de RAM e VRAM no PS3. O RPCS3 0.0.44-20769, firmware 4.93, confirmou a instalação da 01.09 sobre 01.08. O instalador sem interface abortou com código 134 no encerramento. A conta dos 442 bytes apontados no aviso confere com metadados e alinhamento. A conferência encontrou cinco arquivos idênticos por hash, EBOOT com formato e tamanho válidos e dois diretórios. A gravação foi feita executando o EBOOT instalado.
+[Menu](Menu3910.png) · [Seleção](Selecao3910.png) · [Rasengan](Rasengan3910.png) · [Rasenrengan](Rasenrengan3910.png) · [Mizurappa](Mizurappa3910.png)
 
-Usei perfis separados para a comparação. O controle de referência usou o EBOOT de empacotamento da 0.39.8 com seus bancos anteriores. Os registros app399.log identificam 01.08 e 01.09. Os 35 passos de entrada coincidiram em ordem. A comparação alinha a primeira caminhada e usa áudio da 0.39.9. As tomadas têm pequenas diferenças de tempo e FPS, portanto não validam igualdade por quadro. A gravação completa tem 1280×720, vídeo a 30 FPS e áudio AAC. Entre 30 e 52 segundos, 21 amostras do título da janela registraram média de 50,03 FPS, mínimo de 35,18 e máximo de 60,34. O controle foi emulado por teclado. Não testei este patch em PS3 físico.
+## Arquivos
 
-Restam 28 perfis sem recuo validado. O arquivo retreat399.tsv indica os motivos, incluindo estados condicionais, controladores não suportados e sprites ausentes como 15006,1 nos dois Itachi e em Konan. A seleção tem algumas células extras sem miniatura visível. O Obito ainda alterna aparência durante o idle. Não confirmei a fidelidade visual dessa alternância ao PC. A leitura do ACT para identificar o conteúdo não restaura automaticamente as paletas de todos os sprites pré-processados. Continuam os 391 candidatos a estados e variantes não resolvidos da 0.39.8. Não há certificação de 60 FPS, compatibilidade universal ou paridade integral com o PC.
+O pacote contém PARAM.SFO, ICON0.PNG, USRDIR/EBOOT.BIN, tech3910.bin, cues3910.bin, guide.bin e cancel.bin em USRDIR. SHA-256 do PKG `fc49ba5b73ff6dbbca4e807e5680aaaf0f98e0eb5653f1a6c3f526bc61fe94b9`.
 
-[Relatório anterior](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/RELATORIO398.md) · [Instruções do PSL1GHT](https://github.com/hunter007891-cpu/Naruto-mugen/blob/revisao-cns/ps3/README.md)
-
-## Arquivos alterados desde fe6ff5f
-
-```text
-ARQUITETURA.md
-README.md
-RELATORIO.md
-ps3/README.md
-ps3/UniversalCharLoader.h
-ps3/bank_ids.h
-ps3/bank_ids.py
-ps3/build.sh
-ps3/capture.sh
-ps3/check_comparison.py
-ps3/check_patch.sh
-ps3/check_sources.sh
-ps3/compare_video.sh
-ps3/fight.c
-ps3/fight.h
-ps3/patch.sh
-ps3/retreat.h
-ps3/retreat.py
-ps3/roster_index.py
-ps3/sound.c
-ps3/stance.h
-ps3/test_retreat.c
-ps3/test_sources.c
-ps3/video.sh
-ps3/view.c
-```
+- Motor em ps3/tech.h, tech_runtime.h, branch_runtime.h, cue_runtime.h e bank_ids.h.
+- Compilação em ps3/bound_helpers.py, techniques.py, capture_states.py, branch_tracks.py, combat_cues.py, extend_patch.py, bank_ids.py, index_pc.py e patch.sh.
+- Validação e captura em ps3/test_bound.c, test_bound_helpers.py, test_motion.c, test_tech.c, check_bound.sh, check_motion.sh, check_identity.sh, verify_overlay.py, capture.sh, compare_minato.sh e video.sh.
+- Documentação em README.md, ps3/README.md, ARQUITETURA.md, ESPECIAIS.md e RELATORIO.md. O ZIP de fonte inclui TSV, registros de compilação, instalação, controles e FPS.
