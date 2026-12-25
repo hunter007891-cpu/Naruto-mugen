@@ -12,6 +12,9 @@ int main(void) {
         unsigned char src[]={b,b,255-b,255};
         assert(air_add_rgb(dst,(b<<16)|(b<<8)|(255-b))==air_color(dst,src,2));
     }
+    assert(air_add_rgb(0x00ffff,1)==0x00ffff);
+    assert(air_add_rgb(0x55ffff,0x550001)==0xaaffff);
+    assert(air_add_rgb(0xffffff,0xffffff)==0xffffff);
     px[3]=0;
     assert(air_color(0xd01020,px,2)==0xd01020);
 }

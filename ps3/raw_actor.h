@@ -5,6 +5,8 @@
 // Per-load workspace. No state numbers, sprites or sounds are shared in battle.
 typedef struct {int group,number;} SoundId;
 typedef struct {
+    int animVar,animGate,animExpected;
+    int helper,bind,bx,by,arm,disarm;
     int id,anim,damage,guard,stun,pause,speed,vx,vy,airx,airy,shake,gain,air;
     SoundId sound[3];
     int targetPause,firstHit,firstElement,hitPeriod,hitElements,hitDefs;
@@ -14,9 +16,15 @@ typedef struct {
     int badPalette,blockPause[2],firstWindow,numWindows,badWindows;
 } RawState;
 enum { RAW_WINDOWS=512 };
+typedef struct {int source,index,value;char condition[384];} InitialSet;
+typedef struct {char expr[384];int x,y,sx,sy,anim;} BoundRule;
 static struct {
     char names[9][64],unsupported[64][32];
-    int kinds;
+    int kinds,initCount;
+    InitialSet init[64];
+    int visualCount,onlyAdd,loop;
+    BoundRule visual[96];
+    U8 selector[512];
     RawState states[1536];
     int windowCount;
     HitWindow windows[RAW_WINDOWS];
@@ -53,10 +61,13 @@ static void raw_sound(SoundId *s,const char *v) {
 }
 typedef struct {
     char kind[32],value[96],trig[5][320],name[64],sequence[64];
-    int vel,unknownTrigger,invalid;
+    int vel,unknownTrigger,invalid,varIndex;
+    int image,sx,sy,attached,persistent,onTop;
+    int child,childId,origin,px,py,position,moveType;
     HitWindow hit;
 } Block;
 #include "MugenCombatAnalyzer.h"
+#include "raw_forms.h"
 #include "raw_impact.h"
 #include "raw_windows.h"
 // Parse only an entire literal predicate. Never treat an expression,
@@ -169,6 +180,29 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
     if(!st && !cmd) return;
+    if(st && !b->unknownTrigger && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
+        int el,t=literal_tick(b->trig[1],&el);
+        if(!*b->trig[0] && !el && t>=0) {
+            if(!strcmp(b->kind,"helper") && !t && b->origin && b->child>0 &&
+               b->childId==b->child && b->position && !b->px && !b->py)
+                st->helper=st->helper?-1:b->child;
+            if(!strcmp(b->kind,"bindtoroot") && !strcmp(b->trig[1],"&(1)") && b->position) {
+                st->bind=1;st->bx=b->px;st->by=b->py;
+            }
+            if(!strcmp(b->kind,"statetypeset") && t>0) {
+                if(b->moveType=='a') st->arm=t;
+                if(b->moveType=='i') st->disarm=t;
+            }
+        }
+        if(!strcmp(b->kind,"changeanim") && !el && !t && !st->animVar) {
+            int v,k,expected,n=0,end=0;
+            if(sscanf(b->value,"anim+(var(%2d))%n",&v,&n)==1 && n && !b->value[n] && (unsigned)v<60 &&
+               sscanf(b->trig[0],"&(var(%2d)=%6d)%n",&k,&expected,&end)==2 && end &&
+               !b->trig[0][end] && (unsigned)k<60) {
+                st->animVar=v+1;st->animGate=k+1;st->animExpected=expected;
+            }
+        }
+    }
     // A timed self-heal is valid without an attacking Clsn1. Only
     // unconditional literal controllers enter this fast path.
     if(st && !*b->trig[0] && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
@@ -243,6 +277,7 @@ static void parse_block(Block *b,RawState *st,int cmd) {
         }
     }
 }
+static void overlay_rule(const Block *,int);
 static void script_file(FILE *f,Actor *p,int cmd) {
     char line[1024];
     RawState *s=NULL;
@@ -251,7 +286,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
     for(int lines=0;lines<100000 && fgets(line,sizeof line,f);lines++) {
         char *k=clean(line);compact_line(k);
         if(*k=='[') {
-            if(source>=-3) graph_edge(&p->cmd,&b,source);
+            if(source>=-3) {graph_edge(&p->cmd,&b,source);initial_controller(p,&b,source);overlay_rule(&b,source);}
             parse_block(&b,s,cmd);
             memset(&b,0,sizeof b);head=0;
             if(!strcmp(k,"[command]")) strcpy(b.kind,"command");
@@ -271,7 +306,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         }
         char *v=assignment(k);
         if(!v) continue;
-        if(!cmd && !s && strncmp(k,"trigger",7) && strcmp(k,"value") && strcmp(k,"type")) {
+        if(!cmd && !s && source< -3 && strncmp(k,"trigger",7) && strcmp(k,"value") && strcmp(k,"type")) {
             int n=fixed_num(v,4000,0);
             if(!strcmp(k,"xscale") && n>0 && n<=12000) p->motion.sx=n;
             if(!strcmp(k,"yscale") && n>0 && n<=12000) p->motion.sy=n;
@@ -286,8 +321,21 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         }
         if(head && s) {
             if(!strcmp(k,"anim")) {
+                int base,index,n=0;
+                if(sscanf(v,"%6d+(var(%2d))%n",&base,&index,&n)==2 && n && !v[n] &&
+                   (unsigned)index<60 && base>=0) {
+                    s->anim=base;s->animVar=index+1;
+                    if((unsigned)base<sizeof raw.selector) raw.selector[base]=index+1;
+                    continue;
+                }
                 char *offset=strstr(v,"+var(");
-                if(offset) *offset=0;
+                if(offset) {
+                    pose_selector(v);
+                    int index,n=0;
+                    if(sscanf(offset,"+var(%2d)%n",&index,&n)==1 && n && !offset[n] && (unsigned)index<60) {
+                        s->animVar=index+1;*offset=0;
+                    }
+                }
                 s->anim=raw_int(v,0,999999,-1);
             }
             if(!strcmp(k,"poweradd")) s->gain=raw_int(v,-9000,9000,0);
@@ -308,7 +356,27 @@ static void script_file(FILE *f,Actor *p,int cmd) {
                 if(j==raw.kinds && j<64) strcpy(raw.unsupported[raw.kinds++],b.kind);
             }
         }
-        if(!strcmp(k,"value")) snprintf(b.value,sizeof b.value,"%.95s",v);
+        if(!strcmp(k,"anim")) b.image=raw_int(v,1,999999,0);
+        if(!strcmp(k,"bindtime")) b.attached=!strcmp(v,"-1");
+        if(!strcmp(k,"removetime")) b.persistent=!strcmp(v,"-1");
+        if(!strcmp(k,"ontop")) b.onTop=!strcmp(v,"1");
+        if(!strcmp(k,"scale") && strchr(v,',')) {
+            b.sx=fixed_num(v,1000,0);b.sy=fixed_num(strchr(v,',')+1,1000,0);
+        }
+        if(!strcmp(k,"id")) b.childId=raw_int(v,1,999999,0);
+        if(!strcmp(k,"stateno")) b.child=raw_int(v,1,999999,0);
+        if(!strcmp(k,"postype")) b.origin=!strcmp(v,"p1");
+        if(!strcmp(k,"movetype")) b.moveType=v[0];
+        if(!strcmp(k,"pos")) {
+            int n=0;
+            b.position=sscanf(v,"%6d,%6d%n",&b.px,&b.py,&n)==2 && n && !v[n];
+        }
+        if(!strcmp(k,"v")) b.varIndex=raw_int(v,0,59,-1)+1;
+        if(!strcmp(k,"value")) {
+            if(strlen(v)>=sizeof b.value) {b.invalid=1;b.value[0]=0;}
+            else strcpy(b.value,v);
+            if(s && !strcmp(b.kind,"changeanim")) pose_selector(v);
+        }
         if(!strcmp(k,"name")) snprintf(b.name,sizeof b.name,"%.63s",v);
         if(!strcmp(k,"command")) snprintf(b.sequence,sizeof b.sequence,"%.63s",v);
         if(!strcmp(k,"x")) b.vel=fixed_num(v,4000,0);
@@ -345,7 +413,7 @@ static void script_file(FILE *f,Actor *p,int cmd) {
         if(!strcmp(k,"hitsound")) raw_sound(s->sound+1,v);
         if(!strcmp(k,"guardsound")) raw_sound(s->sound+2,v);
     }
-    if(source>=-3) graph_edge(&p->cmd,&b,source);
+    if(source>=-3) {graph_edge(&p->cmd,&b,source);initial_controller(p,&b,source);overlay_rule(&b,source);}
     parse_block(&b,s,cmd);
 }
 static int raw_pixels(Frame *r,int g,int i,Actor *p) {
@@ -381,6 +449,7 @@ static int air_action(FILE *f,int anim,Actor *p,Frame *out,int limit) {
     if(anim<0) return 0;
     rewind(f);
     int found=0,n=0,kind=0;
+    raw.loop=0;raw.onlyAdd=1;
     Boxes defaults[2]={0},local[2]={{-1,{{0}}},{-1,{{0}}}},*boxes=NULL;
     char line[1024];
     while(fgets(line,sizeof line,f)) {
@@ -400,9 +469,12 @@ static int air_action(FILE *f,int anim,Actor *p,Frame *out,int limit) {
                 boxes->r[boxes->n++]=(Rect){l<r?l:r,t<b?t:b,l<r?r:l,t<b?b:t};
             }
         } else if(found) {
+            if(!strcmp(s,"loopstart")) {raw.loop=n;continue;}
             int g,i,x,y,t;char flip=0;
             if(sscanf(s,"%6d,%6d,%6d,%6d,%6d,%c",&g,&i,&x,&y,&t,&flip)<5 || !t) continue;
             if(n>=limit || t>32767) return 0;
+            const char *blend=strrchr(s,',');
+            if(!blend || strcmp(blend,",a")) raw.onlyAdd=0;
             Frame *r=out+n++;
             *r=(Frame){.x=x,.y=y,.time=t<0?8:t,.flip=flip=='h'};
             if(!raw_pixels(r,g,i,p)) return 0;
@@ -454,7 +526,15 @@ static int pcm(FILE *f,SoundId id,int16_t *out,int capacity,int rate) {
 }
 static int portrait_from_sff(int side,uint32_t *dst,int w,int h,int hud) {
     int iw,ih;
-    if(!decode_sprite(sprite_id(9000,w<=43?0:1),&iw,&ih) &&
+    // The Battle Climax screenpack keeps both HUD panels in 9000,95.
+    // A character without this layout uses its own small portrait.
+    if(hud && w==240 && h==138 && decode_sprite(sprite_id(9000,95),&iw,&ih) &&
+       iw==1280 && ih==168) {
+        int ox=402+(side?240:0);
+        for(int y=0;y<h;y++) for(int x=0;x<w;x++) dst[y*w+x]=stage_pixel(y*iw+ox+x);
+        return 1;
+    }
+    if(!decode_sprite(sprite_id(9000,hud || w<=43?0:1),&iw,&ih) &&
        !decode_sprite(sprite_id(9000,0),&iw,&ih) && !decode_sprite(sprite_id(0,0),&iw,&ih)) return 0;
     memset(dst,0,w*h*4);
     // The PC screenpack uses one indexed atlas for both panels. Sample it
@@ -506,6 +586,11 @@ static int import_attack(Actor *p,FILE *air,int k,int id) {
     p->gain[k]=s->gain>0?s->gain:0;
     return 1;
 }
+static RawState *raw_bound(const RawState *s) {
+    if(!s || s->damage || s->helper<=0 || s->air) return NULL;
+    RawState *a=raw_state(s->helper);
+    return a && a->bind && a->damage && a->arm && a->disarm>a->arm && a->disarm<=480?a:NULL;
+}
 static int raw_animations(Actor *p,FILE *air) {
     int poses[8]={0,20,41,130,-1,-1,5000,5110};
     if((!raw.start[0][0] || !raw_state(raw.start[0][0])) && raw.giant[0]==3430)
@@ -517,8 +602,8 @@ static int raw_animations(Actor *p,FILE *air) {
     for(int i=0;i<8;i++) {
         if(poses[i]<0) continue;
         Frame *r=p->frames+raw.frames;
-        int n=air_action(air,poses[i],p,r,36);
-        if(!n && !i) n=air_action(air,1,p,r,36);
+        int n=air_action(air,initial_pose(p,poses[i]),p,r,36);
+        if(!n && !i && initial_pose(p,0)==0) n=air_action(air,1,p,r,36);
         if(!n && !i) return 0;
         p->first[i]=n?raw.frames:0;p->count[i]=n?n:p->count[0];raw.frames+=n;
     }
@@ -595,7 +680,7 @@ static int raw_animations(Actor *p,FILE *air) {
         for(int j=0;j<REST;j++) {
             int first=j*32;
             Frame *out=bank->frames+first;
-            int n=air_action(air,ids[j],p,out,32);
+            int n=air_action(air,initial_pose(p,ids[j]),p,out,32);
             int bytes=0;
             for(int t=0;t<n;t++) bytes+=out[t].w*out[t].h;
             if(bytes>375000-used) continue;
@@ -610,9 +695,10 @@ static int raw_animations(Actor *p,FILE *air) {
             }
         }
     }
-    return rules>0;
+    return rules>0 || raw_bound(raw_state(raw.start[0][0]))!=NULL;
 }
 #include "raw_tech.h"
+#include "raw_overlay.h"
 static int raw_load(Actor *p,const char *path,int side) {
     Def d;char file[384];
     if(!universal_def(path,&d,NULL)) return 0;
@@ -634,11 +720,19 @@ static int raw_load(Actor *p,const char *path,int side) {
     }
     if(!resolve_def(file,path,d.sprite) || !sff_open(file)) return 0;
     load_act(path,&d);
+    initial_form(p);
     portrait_from_sff(side,p->portrait,240,138,1);
     FILE *air=resolve_def(file,path,d.air)?fopen(file,"rb"):NULL;
     int ok=air && raw_animations(p,air);
     if(ok) for(int j=0;j<9;j++) raw_technique(p,air,j);
-    if(ok) {link_commands(p,air);raw_impacts(p);}
+    if(ok) {
+        link_commands(p,air);raw_impacts(p);read_overlays(p,air);
+        if(!p->rules[0][0]) {
+            ok=0;
+            for(int i=0;i<p->cmd.used;i++)
+                if(p->cmd.rules[i].target==raw.start[0][0] && p->cmd.rules[i].slot>=0) ok=1;
+        }
+    }
     if(air) fclose(air);
     sff_close();
     // Overwrite only our own per-player diagnostic, never a file inside chars/.

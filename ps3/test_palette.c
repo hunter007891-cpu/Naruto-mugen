@@ -25,5 +25,27 @@ int main(void) {
         assert(rgba[1]==0xff0000ffu && rgba[2]==(iteration?0x00ff00ffu:0x00ff0064u) && !rgba[3]);
         sff_close();
     }
+    // A 4096 x 2700 SFF1 image crosses both the 64 KiB input boundary
+    // and the 10 MiB index buffer. The first split leaves an RLE marker
+    // at the very end of a block. A truncated pair must fail closed.
+    FILE *fp=tmpfile();assert(fp);
+    unsigned char header[128]={10,5,1,8};
+    header[8]=255;header[9]=15;header[10]=139;header[11]=10;
+    header[65]=1;header[67]=16;
+    assert(fwrite(header,1,128,fp)==128);
+    for(int i=0;i<65535;i++) fputc(1,fp);
+    for(int n=4096*2700-65535;n>0;n-=63) {fputc(192+(n<63?n:63),fp);fputc(2,fp);}
+    long len=ftell(fp);
+    unsigned char pal[768]={0,0,0,0,33,0,44,0,0};
+    fputc(12,fp);assert(fwrite(pal,1,sizeof pal,fp)==sizeof pal);
+    sprites.file=fp;sprites.version=1;sprites.count=1;sprites.alpha=0;
+    SpriteRec *r=sprites.rec;
+    *r=(SpriteRec){.len=len+769,.pal=len+1};
+    int w,h;assert(decode_sprite(0,&w,&h) && w==4096 && h==2700);
+    assert(stage_pixel(65534)==0x002100ff && stage_pixel(65535)==0x2c0000ff);
+    assert(stage_pixel(w*h-1)==0x2c0000ff && stage_pixel(sizeof plane)==0x2c0000ff);
+    r->len=128+65536;assert(!decode_sprite(0,&w,&h));
+    sff_close();
+    puts("Streaming SFF1 PCX input, index spill and truncated pair OK");
     puts("SFF 2.01 transparent index 246, partial alpha and legacy reserved byte OK");
 }

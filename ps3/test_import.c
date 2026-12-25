@@ -52,6 +52,11 @@ int main(void) {
     p->cmd.vars[2]=7;
     assert(vm_test(p,0,"var(2)+3*2=13&&(life=0||power>500)"));
     assert(!vm_test(p,0,"1/0") && !vm_test(p,0,"!unknown") && !vm_test(p,0,"2*9999999"));
+    assert(vm_test(p,0,"ifelse(var(2)=[7,10),abs(-4),0)=4"));
+    assert(vm_test(p,0,"7!=(7,11]&&6=(2+1)*2&&3=min(4,max(2,3))"));
+    assert(vm_test(p,0,"!numpartner||numpartner&&(sysvar(4)!=[8,9])"));
+    assert(!vm_test(p,0,"7=(7,10]") && !vm_test(p,0,"1=[1,2") && !vm_test(p,0,"!sysvar(7)"));
+    assert(!vm_test(p,0,"ifelse(1,1,unknown)") && !vm_test(p,0,"ifelse(1,9)"));
     for(int dir=-1;dir<=1;dir+=2) {
         p->state=IDLE;p->power=499;p->book.current=0;
         int forward=dir>0?RIGHT:LEFT;
@@ -75,6 +80,22 @@ int main(void) {
     p->book.freeShot[0].move=0;
     assert(vm_test(p,0,"numhelper=0"));
     puts("CMD timing, charge, release, simultaneous buttons, mirrored inputs and trigger groups OK");
+    f=tmpfile();assert(f);
+    fputs("[Command]\nname=a\ncommand=a\n[Command]\nname=b\ncommand=b\n"
+          "[Statedef -1]\n[State -1, Split]\ntype=ChangeState\nvalue=ifelse(statetype=A,600,200)\n"
+          "triggerall=command=\"a\" || command=\"b\"\ntrigger1=ctrl\n",f);
+    memset(&p->cmd,0,sizeof p->cmd);p->book.current=0;action(p,IDLE);
+    command_file(f,&p->cmd);script_file(f,p,1);fclose(f);
+    assert(p->cmd.used==4);
+    for(int i=0;i<2;i++) for(int air=0;air<2;air++) {
+        p->y=-100*air;
+        cmd_sample(p,0,1);cmd_sample(p,i?RANDOM:OK,1);
+        MugenRule *rule=p->cmd.rules+2*i;
+        assert(rule->target==600 && rule[1].target==200);
+        assert(vm_test(p,0,rule->conditions)==air && vm_test(p,0,rule[1].conditions)==!air);
+    }
+    p->y=0;
+    puts("Intervals, conditionals, alternative CMD buttons and split air/ground targets OK");
     int el;
     assert(literal_tick("&(animelem=3)",&el)==0 && el==3);
     assert(literal_tick("&(time=9)",&el)==9 && !el);

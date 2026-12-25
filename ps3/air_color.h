@@ -15,7 +15,10 @@ static inline unsigned air_color(unsigned dst,const unsigned char *c,int mode) {
 // Saturate all three RGB lanes without letting a carry spill into
 // an adjacent channel. The framebuffer uses 0x00RRGGBB.
 static inline unsigned air_add_rgb(unsigned dst,unsigned src) {
-    unsigned sum=dst+src;
-    unsigned carry=(sum^dst^src)&0x1010100u;
-    return ((sum-carry)|(carry-(carry>>8)))&0xffffffu;
+    // The ninth bits of red and blue are independent. Adding packed
+    // 0x00ffff + 1 in one word would propagate through a full green lane.
+    unsigned rb=(dst&0xff00ffu)+(src&0xff00ffu);
+    unsigned carry=rb&0x1000100u;
+    unsigned green=(dst&0xff00u)+(src&0xff00u);
+    return ((rb|(carry-(carry>>8)))&0xff00ffu) | (green>0xff00u?0xff00u:green);
 }

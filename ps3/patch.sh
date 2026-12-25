@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Small update over 0.39.12. Reuse existing art, commands and audio.
+# Small update over 0.39.13. Reuse existing art, commands and audio.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/tools/env.sh"
@@ -12,13 +12,12 @@ cp -r v39/{source,include,Makefile} "$work/p391/"
 cd "$work/p391"
 cp "$repo"/ps3/{main,view,sound,menu,fight,jpeg}.c "$repo"/ps3/*.h source/
 # Only APP_VER changes in PARAM.SFO. Preserve title, ID and XMB artwork.
-sed '/name="APP_VER"/{n;s/01.00/01.13/;}' "$PS3DEV/bin/sfo.xml" > update.xml
+sed '/name="APP_VER"/{n;s/01.00/01.14/;}' "$PS3DEV/bin/sfo.xml" > update.xml
 mkdir -p release/USRDIR
-cp -l /workspace/scratch/changes3913/{tech3913.bin,cues3913.bin,guide.bin} release/USRDIR/
 sed -i '/^static u32 \*depth_buffer;$/d' source/rsxutil.c
 make -j4
 make pkg ICON0="$repo/ps3/ICON0.PNG" SFOXML="$PWD/update.xml"
-test "$(find build/pkg -type f -printf '%P\n' | LC_ALL=C sort)" = "$(printf 'ICON0.PNG\nPARAM.SFO\nUSRDIR/EBOOT.BIN\nUSRDIR/cues3913.bin\nUSRDIR/guide.bin\nUSRDIR/tech3913.bin')"
-mv p391.gnpdrm.pkg /workspace/scratch/Patch-0.39.13.pkg
-echo "$PWD" >/workspace/scratch/patchpath3913
-sha256sum /workspace/scratch/Patch-0.39.13.pkg
+test "$(find build/pkg -type f -printf '%P\n' | LC_ALL=C sort)" = "$(printf 'ICON0.PNG\nPARAM.SFO\nUSRDIR/EBOOT.BIN')"
+mv p391.gnpdrm.pkg /workspace/scratch/Patch-0.39.14.pkg
+echo "$PWD" >/workspace/scratch/patchpath3914
+sha256sum /workspace/scratch/Patch-0.39.14.pkg

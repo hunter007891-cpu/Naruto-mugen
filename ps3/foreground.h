@@ -1,4 +1,5 @@
 #include "stage.h"
+#include "air_color.h"
 static Foreground frontBg;
 static int read_front(gzFile f) {
     int h[3];
@@ -45,14 +46,6 @@ static int bg_sample(int x,int period,int size,int n) {
     if(x<0 || x>=size) return -1;
     return (int)((int64_t)x*n/size);
 }
-static Pixel additive(Pixel dst,Pixel src,unsigned a) {
-    unsigned result=0;
-    for(int s=0;s<=16;s+=8) {
-        unsigned c=((dst>>s)&255)+((((src>>s)&255)*a)>>8);
-        result|=(c>255?255:c)<<s;
-    }
-    return result;
-}
 static void draw_front(int tick,int scale,int cx,int floorY,int baseY) {
     if(scale<1 || scale>10000 || tick<0) return;
     for(int n=0;n<frontBg.count;n++) {
@@ -72,18 +65,41 @@ static void draw_front(int tick,int scale,int cx,int floorY,int baseY) {
         int tx=a->tileX*scale/1000,ty=a->tileY*scale/1000;
         int w=a->width*scale/1000,h=a->height*scale/1000;
         if(!w || !h || !alpha) continue;
-        int col[W];
-        for(int x=0;x<W;x++) col[x]=bg_sample(x-x0,tx,w,a->w);
-        for(int y=0;y<H;y++) {
-            int v=bg_sample(y-y0,ty,h,a->h);
-            if(v<0) continue;
-            const Pixel *row=frontBg.atlas+a->offset+v*a->w;
-            for(int x=0;x<W;x++) {
-                if(col[x]<0) continue;
-                Pixel src=row[col[x]];
-                unsigned weight=((src>>24)*alpha)>>8;
-                if(weight) screen[y][x]=a->add?additive(screen[y][x],src,weight):blend(screen[y][x],src,weight);
+        // Clip non-tiled layers before sampling. Adjacent destination rows
+        // often share a source row. Compute transparent spans and alpha once
+        // per source row, while blending against each distinct destination.
+        int left=tx || x0<0?0:x0,right=tx || x0+w>W?W:x0+w;
+        int top=ty || y0<0?0:y0,bottom=ty || y0+h>H?H:y0+h;
+        if(left>=right || top>=bottom) continue;
+        int col[W],end[W];
+        for(int x=right-1;x>=left;x--) {
+            col[x]=bg_sample(x-x0,tx,w,a->w);
+            end[x]=x+1<right && col[x]==col[x+1]?end[x+1]:x+1;
+        }
+        for(int y=top;y<bottom;) {
+            int v=bg_sample(y-y0,ty,h,a->h),next=y+1;
+            while(next<bottom && bg_sample(next-y0,ty,h,a->h)==v) next++;
+            if(v>=0) {
+                const Pixel *row=frontBg.atlas+a->offset+v*a->w;
+                for(int x=left;x<right;x=end[x]) {
+                    if(col[x]<0) continue;
+                    Pixel src=row[col[x]];
+                    unsigned weight=((src>>24)*alpha)>>8;
+                    if(!weight) continue;
+                    if(a->add) {
+                        // Scale once per run, then saturate all RGB lanes in parallel.
+                        unsigned rgb=((((src&0xff00ff)*weight)>>8)&0xff00ff) |
+                                     ((((src&0x00ff00)*weight)>>8)&0x00ff00);
+                        if(!rgb) continue;
+                        for(int j=y;j<next;j++) for(int k=x;k<end[x];k++)
+                            screen[j][k]=air_add_rgb(screen[j][k],rgb);
+                    } else {
+                        for(int j=y;j<next;j++) for(int k=x;k<end[x];k++)
+                            screen[j][k]=blend(screen[j][k],src,weight);
+                    }
+                }
             }
+            y=next;
         }
     }
 }

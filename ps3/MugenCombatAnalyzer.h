@@ -58,26 +58,37 @@ static void command_file(FILE *f,CommandSet *set) {
 static void graph_edge(CommandSet *set,Block *b,int source) {
     if(strcmp(b->kind,"changestate") && strcmp(b->kind,"selfstate")) return;
     int to=raw_int(b->value,1,999999,0);
-    if(!to) {set->skipped++;return;}
+    int air=0,ground=0,endAt=0;
+    if(!to) {
+        // Split only a complete literal dispatch. Keep all the other triggers
+        // on BOTH targets so a failed condition cannot select the other arm.
+        if(sscanf(b->value,"ifelse(statetype=a,%6d,%6d)%n",&air,&ground,&endAt)!=2 ||
+           !endAt || b->value[endAt] || air<=0 || ground<=0) {set->skipped++;return;}
+    }
     for(int g=1;g<5;g++) {
         if(!*b->trig[g]) continue;
         char expr[680];
         snprintf(expr,sizeof expr,"(%s)&(%s)",b->trig[0][0]?b->trig[0]+1:"1",b->trig[g]+1);
-        const char *start=strstr(expr,"command=\"");
-        if(!start) continue;
-        start+=9;
-        const char *end=strchr(start,'"');
-        if(!end || end==start || strlen(expr)>=sizeof set->rules[0].conditions) {set->skipped++;continue;}
+        if(!strstr(expr,"command=\"")) continue;
+        // A controller may accept several inputs (e.g. a || b || c).
+        // Index every positive command; the VM evaluates the whole predicate.
         for(int i=0;i<set->count;i++) {
-            if(strlen(set->commands[i].name)!=(size_t)(end-start) || strncmp(set->commands[i].name,start,end-start)) continue;
-            if(set->used==MUGEN_RULES) {set->skipped++;return;}
-            MugenRule *r=set->rules+set->used++;
-            *r=(MugenRule){.source=source,.command=i,.target=to,.slot=-1};
-            strcpy(r->conditions,expr);
-            const char *power=strstr(expr,"power>=");
-            if(power) {
-                long floor=strtol(power+7,NULL,10);
-                if(floor>=0 && floor<=9000) r->cost=(int)floor;
+            char token[80];
+            snprintf(token,sizeof token,"command=\"%s\"",set->commands[i].name);
+            if(!strstr(expr,token)) continue;
+            for(int branch=0;branch<(to?1:2);branch++) {
+                if(set->used==MUGEN_RULES) {set->skipped++;return;}
+                MugenRule *r=set->rules+set->used;
+                *r=(MugenRule){.source=source,.command=i,.target=to?to:branch?ground:air,.slot=-1};
+                int n=snprintf(r->conditions,sizeof r->conditions,"%s%s",expr,
+                    to?"":branch?"&(statetype!=a)":"&(statetype=a)");
+                if(n<0 || n>=(int)sizeof r->conditions) {set->skipped++;continue;}
+                set->used++;
+                const char *power=strstr(expr,"power>=");
+                if(power) {
+                    long floor=strtol(power+7,NULL,10);
+                    if(floor>=0 && floor<=9000) r->cost=(int)floor;
+                }
             }
         }
     }

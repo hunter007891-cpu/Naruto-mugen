@@ -12,7 +12,7 @@ int main(void) {
     int seen=0,parsed=0,ambiguous=0;
     for(int j=0;j<p->cmd.used;j++) {
         MugenRule *r=p->cmd.rules+j;
-        Eval e={r->conditions,p,0,1};
+        Eval e={r->conditions,p,0,1,0,0,0};
         vm_expr(&e,0);
         if(e.ok && !*e.s) parsed++;
         else printf("UNRESOLVED\t%d\t%s\n",r->target,r->conditions);

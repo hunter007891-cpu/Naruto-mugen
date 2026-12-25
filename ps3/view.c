@@ -972,6 +972,7 @@ static void dash_effect(Actor *p,int back) {
         break;
     }
 }
+#include "bound_layer.h"
 static void fighter_layer(Actor *p,int aura) {
     dash_effect(p,0);dash_effect(p,1);dash_effect(p,2);
     technique_pass(p,1,0);
@@ -993,6 +994,7 @@ static void fighter_layer(Actor *p,int aura) {
     Frame *pose=stance(p);
     if(pose && !(aura && p->fighter==1 && p->pose==STEP+1)) {
         draw_frame(p,p->x,p->y,p->dir,pose,p->poses.pixels);
+        if(aura) draw_bound(p);
         return;
     }
     if((p->charging && p->state==IDLE) || (p->dash && p->state==WALK)) {
@@ -1022,6 +1024,7 @@ static void fighter_layer(Actor *p,int aura) {
             if(age<15) play_art(p,1,age,p->clone[i].x,p->clone[i].y,p->clone[i].dir);
         }
         draw_actor(p,p->x,p->y,p->dir,p->index);
+        if(aura) draw_bound(p);
     }
 }
 static void cast_layer(Actor *p) {

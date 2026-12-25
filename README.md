@@ -1,4 +1,18 @@
-# Mugen Battle Clímax 0.39.13 para PS3 HEN
+# Mugen Battle Clímax 0.39.14 para PS3 HEN
+
+**[Baixar o patch 0.39.14 · 473.488 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg)**
+
+Se o XMB indica **01.13** em NMBC00039, feche o jogo, ative o HEN e instale o PKG. Confira **01.14**. Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.13](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.13.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg).
+
+Este patch corrige a leitura de formas, comandos alternativos e cenários grandes nas pastas de PC. Ele atualiza o executável e os metadados. A lista de golpes pré-compilados da 01.13 permanece a mesma.
+
+[Cauda e Bridge](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Cauda3914.mp4) · [Marca e Tsukuyomi](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Marca3914.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3914.md) · [Código e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.14.zip)
+
+Com o jogo fechado, copie a pasta completa do lutador para `/dev_hdd0/game/NMBC00039/USRDIR/chars/`. Coloque o DEF e o SFF do cenário juntos em uma subpasta de `USRDIR/stages/`. Abra a seleção. Os extras ficam a partir da página 2. Os cenários usam uma lista separada com até 48 entradas. Consulte `USRDIR/import.log` e `player1.log` ou `player2.log` para diagnosticar pastas sem perfil pronto.
+
+## Histórico
+
+## 0.39.13
 
 **[Baixar o patch 0.39.13 · 25.888.944 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.13.pkg)**
 

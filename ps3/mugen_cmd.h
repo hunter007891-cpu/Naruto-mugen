@@ -15,10 +15,16 @@ typedef struct {
     int source,target,command,slot,cost,tech;
     char conditions[384];
 } MugenRule;
+typedef struct {unsigned offset;int16_t w,h,x,y,time,flip;} BoundFrame;
 typedef struct {
+    int x,y,sx,sy,delay,count,length,prefix;
+    BoundFrame frames[24];
+} BoundLayer;
+typedef struct {
+    BoundLayer layer[16+13]; // 16 movement tracks followed by normal attacks
     MugenCommand commands[CMD_LIMIT];
     MugenRule rules[MUGEN_RULES];
-    int count,used,prev,held[11],vars[60],unknown,skipped;
+    int count,used,prev,held[11],vars[60],sysvars[5],unknown,skipped;
 } CommandSet;
 static inline int cmd_symbol(char c) {
     const char *keys="UDBFabcxyzs";

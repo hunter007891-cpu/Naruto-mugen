@@ -28,3 +28,5 @@ gcc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -DROOT="\"$tmp/\"" ps3/m
 "$tmp/discovery"
 gcc -std=c11 -Wall -Wno-unused-function -fsanitize=undefined ps3/test_palette.c -lz -o "$tmp/palette"
 "$tmp/palette"
+gcc -std=c11 -O2 -Wall -Werror -fsanitize=undefined ps3/test_foreground.c -lm -lz -o "$tmp/foreground"
+"$tmp/foreground"

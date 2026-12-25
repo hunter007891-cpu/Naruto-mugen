@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in cauda|marca) tag=${3}3914 ;; esac
 case ${3:-} in presai|sai|onda|agua) tag=${3}3913 ;; esac
 if [[ ${3:-} == preay || ${3:-} == ay || ${3:-} == kimimaro ]]; then tag=${3}3912; fi
 if [[ ${3:-} == prefx || ${3:-} == impact || ${3:-} == block ]]; then tag=${3}3911; fi
@@ -42,6 +43,8 @@ keys Up Up Up Up; pause; keys x; sleep 1
 if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
+    cauda3914) keys e Right Right; sleep 2 ;;
+    marca3914) keys e Right Right Right; sleep 2 ;;
     presai3913|sai3913) keys Down Down Left Left Left; pause ;;
     onda3913) keys Left Left Left; pause ;;
     agua3913) keys Up Up Up Up Up Up Left Left; pause ;;
@@ -65,6 +68,8 @@ if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
 # Catalog of the clean update, default training stage 3, bonus maps 29/30.
+if [[ $tag == cauda3914 ]]; then keys Left Left Left Left Left; pause; fi
+if [[ $tag == marca3914 ]]; then keys Left Left Left Left; pause; fi
 if [[ $tag == recuo398 ]]; then keys Left Left Left Left Left; pause; fi
 if [[ $tag == ponte398 ]]; then keys Left Left Left Left; pause; fi
 keys x
@@ -86,7 +91,13 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == *3913 ]]; then
+if [[ $tag == *3914 ]]; then
+    sleep 3; hold Right .5; sleep .35; keys x x x x; sleep 2
+    hold Right .35; keys z z z; sleep 1.3
+    hold Right .25; keys v v v; sleep 1.5
+    xdotool keydown Right; keys Up; xdotool keyup Right; keys z; sleep 2
+    hold Right .35; keys x x x; sleep 2
+elif [[ $tag == *3913 ]]; then
     hold Right .32; sleep .35
     if [[ $tag == onda3913 ]];then
         xdotool keydown Down; sleep .09; keys x; xdotool keyup Down

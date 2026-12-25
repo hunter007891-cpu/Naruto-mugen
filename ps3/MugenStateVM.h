@@ -1,6 +1,6 @@
 #pragma once
 // Bounded, read-only evaluator. Invalid syntax and unknown triggers fail closed.
-typedef struct {const char *s;Actor *p;int state,ok;} Eval;
+typedef struct {const char *s;Actor *p;int state,ok,visual,anim,tick;} Eval;
 static int vm_expr(Eval *e,int level);
 static int vm_atom(Eval *e,int depth) {
     if(depth>18 || !e->ok) {e->ok=0;return 0;}
@@ -41,11 +41,38 @@ static int vm_atom(Eval *e,int depth) {
         if(!known) e->ok=0;
         return neg;
     }
-    if(VM_IS("var") && *e->s=='(') {
+    if((VM_IS("ifelse") || VM_IS("abs") || VM_IS("min") || VM_IS("max")) && *e->s=='(') {
+        e->s++;
+        int a=vm_expr(e,depth+1);
+        if(VM_IS("abs")) a=abs(a);
+        else {
+            if(*e->s!=',') {e->ok=0;return 0;}
+            e->s++;
+            int b=vm_expr(e,depth+1);
+            if(VM_IS("ifelse")) {
+                if(*e->s!=',') {e->ok=0;return 0;}
+                e->s++;
+                int c=vm_expr(e,depth+1);
+                a=a?b:c;
+            } else a=VM_IS("min")?(a<b?a:b):(a>b?a:b);
+        }
+        if(*e->s!=')') {e->ok=0;return 0;}
+        e->s++;return a;
+    }
+    // Only one active actor per side, including in sequential team fights.
+    if(VM_IS("numpartner")) return 0;
+    if((VM_IS("var") || VM_IS("sysvar")) && *e->s=='(') {
         e->s++;
         int i=vm_expr(e,depth+1);
-        if((unsigned)i>=60 || *e->s!=')') {e->ok=0;return 0;}
-        e->s++;return p->cmd.vars[i];
+        if((unsigned)i>=(VM_IS("sysvar")?5u:60u) || *e->s!=')') {e->ok=0;return 0;}
+        e->s++;return VM_IS("sysvar")?p->cmd.sysvars[i]:p->cmd.vars[i];
+    }
+    if(VM_IS("helper") && *e->s=='(') {
+        e->s++;
+        int id=vm_expr(e,depth+1);
+        if(id<=0 || strncmp(e->s,"),movehit",9)) {e->ok=0;return 0;}
+        e->s+=9;
+        return p->book.helperHit==id && p->book.helperType==1;
     }
     if(VM_IS("numhelper")) {
         int id=-1,count=0;
@@ -54,6 +81,12 @@ static int vm_atom(Eval *e,int depth) {
             id=vm_expr(e,depth+1);
             if(*e->s!=')' || id<0) {e->ok=0;return 0;}
             e->s++;
+        }
+        Technique *current=tech_current(&p->book);
+        if(current && current->direct) for(int j=1;j<current->count;j++) {
+            const Part *a=current->part+j;
+            if(a->kind==1 && p->book.tick>=a->start && p->book.tick<a->start+a->duration &&
+               (id<0 || id==a->id)) count++;
         }
         // Only live instances owned by this actor. Smoke is an effect.
         Book *book=&p->book;
@@ -67,6 +100,8 @@ static int vm_atom(Eval *e,int depth) {
         }
         return count;
     }
+    if(e->visual && VM_IS("anim")) return e->anim;
+    if(e->visual && VM_IS("time")) return e->tick;
     if(VM_IS("power")) return p->power;
     if(VM_IS("life")) return p->hp;
     if(VM_IS("lifemax")) return game.life;
@@ -84,8 +119,8 @@ static int vm_atom(Eval *e,int depth) {
 #undef VM_IS
     e->ok=0;return 0;
 }
-static int vm_apply(Eval *e,int min,int depth) {
-    int a=vm_atom(e,depth);
+static int vm_apply(Eval *e,int min,int depth);
+static int vm_tail(Eval *e,int min,int depth,int a) {
     while(e->ok) {
         static const char *ops[]={"||","&&","&","!=","<=",">=","=","<",">","+","-","*","/","%"};
         static const int rank[]={1,2,2,3,3,3,3,3,3,4,4,5,5,5};
@@ -93,6 +128,29 @@ static int vm_apply(Eval *e,int min,int depth) {
         while(i<14 && strncmp(ops[i],e->s,strlen(ops[i]))) i++;
         if(i==14 || rank[i]<min) break;
         e->s+=strlen(ops[i]);
+        // Equality can compare against an interval with independently open
+        // ends. A parenthesised scalar still follows normal precedence.
+        if((i==3 || i==6) && (*e->s=='[' || *e->s=='(')) {
+            Eval probe=*e;
+            int open=*probe.s++=='(';
+            int lo=vm_expr(&probe,depth+1);
+            if(probe.ok && *probe.s==',') {
+                probe.s++;
+                int hi=vm_expr(&probe,depth+1);
+                if(!probe.ok || (*probe.s!=']' && *probe.s!=')')) {e->ok=0;return 0;}
+                int in=(open?a>lo:a>=lo) && (*probe.s==')'?a<hi:a<=hi);
+                a=i==3?!in:in;
+                e->s=probe.s+1;
+                continue;
+            }
+            if(!open || !probe.ok || *probe.s!=')') {e->ok=0;return 0;}
+            // Reuse the parsed scalar and consume its multiplicative/additive tail.
+            // A second recursive parse here would be exponential for nested equalities.
+            e->s=probe.s+1;
+            int b=vm_tail(e,rank[i]+1,depth+1,lo);
+            a=i==3?a!=b:a==b;
+            continue;
+        }
         int b=vm_apply(e,rank[i]+1,depth+1);
         if(!e->ok || (!b && i>=12)) {e->ok=0;return 0;}
         int64_t n=0;
@@ -108,9 +166,18 @@ static int vm_apply(Eval *e,int min,int depth) {
     }
     return a;
 }
+static int vm_apply(Eval *e,int min,int depth) {
+    int a=vm_atom(e,depth);
+    return vm_tail(e,min,depth,a);
+}
 static int vm_expr(Eval *e,int level) {return vm_apply(e,1,level);}
 static int vm_test(Actor *p,int state,const char *expr) {
-    Eval e={expr,p,state,1};
+    Eval e={expr,p,state,1,0,0,0};
+    int result=vm_expr(&e,0);
+    return result && e.ok && !*e.s;
+}
+static int overlay_test(Actor *p,int state,int anim,int tick,const char *expr) {
+    Eval e={expr,p,state,1,1,anim,tick};
     int result=vm_expr(&e,0);
     return result && e.ok && !*e.s;
 }

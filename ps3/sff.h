@@ -21,7 +21,60 @@ static struct {
 static U8 packed[5*1048576],plane[10*1048576];
 static uint32_t rgba[IMAGE_MAX],bigColors[256];
 static int bigIndexed;
-static unsigned stage_pixel(int i) {return bigIndexed?bigColors[plane[i]]:rgba[i];}
+// SFF1 PCX can exceed both the compressed and RGBA scratch buffers.
+// Keep indices in plane followed by the unused tail of packed. Reserve
+// the first 64 KiB of packed for streaming input, including split RLE pairs.
+enum { PCX_CHUNK=65536 };
+static unsigned stage_pixel(int i) {
+    if(!bigIndexed) return rgba[i];
+    unsigned ix=(unsigned)i;
+    return bigColors[ix<sizeof plane?plane[ix]:packed[PCX_CHUNK+(ix-sizeof plane)]];
+}
+static int decode_pcx(SpriteRec s,int *w,int *h) {
+    if(s.len<128 || !s.pal || !get_at(sprites.file,s.off,packed,128) ||
+       packed[0]!=10 || packed[2]>1 || packed[3]!=8 || packed[65]!=1) return 0;
+    *w=(int)le16(packed+8)-le16(packed+4)+1;
+    *h=(int)le16(packed+10)-le16(packed+6)+1;
+    int pitch=le16(packed+66),rle=packed[2];
+    if(*w<1 || *h<1 || *w>pitch || pitch>8192 || *h>4096 ||
+       (unsigned)(*w * *h)>sizeof plane+sizeof packed-PCX_CHUNK) return 0;
+    unsigned left=s.len-128;
+    // An embedded palette is not part of the pixel stream.
+    if(s.pal==s.off+s.len-768 && left>=769) left-=769;
+    if(left>(unsigned)(2*pitch*(*h))) left=2*pitch*(*h);
+    unsigned pos=0,n=0,out=0;
+    int run=0,col=0,row=0;
+    while(row<*h) {
+        if(pos==n) {
+            n=left>PCX_CHUNK?PCX_CHUNK:left;
+            if(!n || fread(packed,1,n,sprites.file)!=n) return 0;
+            left-=n;pos=0;
+        }
+        unsigned v=packed[pos++];
+        if(!run && rle && v>=192) {
+            run=v&63;
+            if(!run) return 0;
+            continue;
+        }
+        if(!run) run=1;
+        while(run) {
+            if(row==*h) return 0;
+            int take=run<pitch-col?run:pitch-col;
+            int emit=col>=*w?0:take<*w-col?take:*w-col;
+            if(emit) {
+                unsigned first=out<sizeof plane?sizeof plane-out:0;
+                if(first>(unsigned)emit) first=emit;
+                if(first) memset(plane+out,v,first);
+                if(first<(unsigned)emit)
+                    memset(packed+PCX_CHUNK+(out+first-sizeof plane),v,emit-first);
+                out+=emit;
+            }
+            run-=take;col+=take;
+            if(col==pitch) {col=0;row++;}
+        }
+    }
+    return out==(unsigned)(*w * *h);
+}
 static void sff_close(void) {
     if(sprites.file) fclose(sprites.file);
     sprites.file=NULL;
@@ -145,26 +198,16 @@ static int decode_sprite(int index,int *w,int *h) {
     bigIndexed=0;
     SpriteRec s=sprites.rec[index];
     for(int j=0;j<32 && !s.len && s.link<sprites.count;j++) s=sprites.rec[s.link];
-    if(!s.len || s.len>sizeof packed || !get_at(sprites.file,s.off,packed,s.len)) return 0;
-    U8 colors[1024]={0},*end=packed+s.len;
+    if(!s.len || s.off>0x7fffffff || s.len>0x7fffffff-s.off) return 0;
+    U8 colors[1024]={0};
     int step=1;
     if(sprites.version==1) {
-        if(s.len<128 || packed[0]!=10 || packed[3]!=8 || packed[65]!=1 || !s.pal) return 0;
-        *w=(int)le16(packed+8)-le16(packed+4)+1;*h=(int)le16(packed+10)-le16(packed+6)+1;
-        int pitch=le16(packed+66);
-        if(*w<1 || *h<1 || *w>pitch || pitch>4096 || *h>4096 || pitch*(*h)>IMAGE_MAX) return 0;
-        U8 *p=packed+128;
-        for(int n=0;n<pitch*(*h);) {
-            if(p==end) return 0;
-            int value=*p++,len=1;
-            if(value>=192) {if(p==end) return 0;len=value&63;value=*p++;}
-            if(!len || len>pitch*(*h)-n) return 0;
-            memset(plane+n,value,len);n+=len;
-        }
-        for(int j=0;j<*h;j++) memmove(plane+j*(*w),plane+j*pitch,*w);
+        if(!decode_pcx(s,w,h)) return 0;
         if(has_act && sprites.count && s.pal==sprites.rec[0].pal) memcpy(colors,act,768);
         else if(!get_at(sprites.file,s.pal,colors,768)) return 0;
     } else {
+        if(s.len>sizeof packed || !get_at(sprites.file,s.off,packed,s.len)) return 0;
+        U8 *end=packed+s.len;
         *w=s.w;*h=s.h;
         if(s.w<1 || s.h<1 || s.w>8192 || s.h>4096 || s.w*s.h>10*1048576) return 0;
         int count=s.w*s.h;
@@ -200,9 +243,10 @@ static int decode_sprite(int index,int *w,int *h) {
         for(int j=0;j<256;j++) if(colors[4*j+3]) {alpha=1;break;}
     }
     if(*w * *h>IMAGE_MAX) {
-        if(step!=1 || sprites.version!=2) return 0;
+        if(step!=1) return 0;
         for(int j=0;j<256;j++) {
-            uint32_t c=network32(colors+4*j);
+            const U8 *rgb=colors+(sprites.version==1?3:4)*j;
+            uint32_t c=(unsigned)rgb[0]<<24|rgb[1]<<16|rgb[2]<<8|(alpha?rgb[3]:255);
             bigColors[j]=alpha?((c&255)?c:0):(j?c|255:0);
         }
         bigIndexed=1;return 1;
