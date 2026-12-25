@@ -1,4 +1,18 @@
-# Mugen Battle Clímax 0.39.12 para PS3 HEN
+# Mugen Battle Clímax 0.39.13 para PS3 HEN
+
+**[Baixar o patch 0.39.13 · 25.888.944 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.13.pkg)**
+
+Se o XMB indica **01.12** em NMBC00039, feche o jogo, ative o HEN e instale somente o patch acima. Confira a versão **01.13** no XMB. Faça backup de personalizações. Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.13](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.13.pkg).
+
+A atualização acrescenta oito técnicas ao elenco instalado. No Treino, com o alvo à direita, faça **↓↘→ + X** com Sai para invocar os leões de tinta. Com Naruto KCM2, use **↓ + X** para a onda de clones. A lista completa está no relatório.
+
+[Antes e depois com Sai](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Comparacao3913.mp4) · [Treino de Sai](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sai3913.mp4) · [Treino de Naruto KCM2](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Onda3913.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3913.md) · [Código e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.13.zip) · [Dados de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.13.zip)
+
+A instalação foi verificada no RPCS3. A equivalência completa com o PC continua em avaliação.
+
+## Histórico
+
+### 0.39.12
 
 **[Baixar a atualização 0.39.12 · 614.144 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg)**
 
@@ -10,7 +24,6 @@ Se o XMB já mostra **01.11** em NMBC00039, feche o jogo, ative o HEN e instale 
 
 O pacote aplica 51 momentos de impacto em 12 estados de nove perfis e amplia a leitura direta de CNS. Há comandos e efeitos ainda sem equivalência confirmada no PC. Esta revisão foi testada no emulador.
 
-## Histórico
 
 ### 0.39.11
 
