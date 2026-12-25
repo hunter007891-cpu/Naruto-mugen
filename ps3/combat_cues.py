@@ -30,7 +30,7 @@ def samples(blob):
         if not len(a):return b''
         return np.interp(np.arange(0,len(a),rate/16000),np.arange(len(a)),a).astype('>i2').tobytes()
 
-def compile_actor(task, texture_scale=.65):
+def compile_actor(task, texture_scale=.65, random_states=()):
     i,folder,ids,common=task
     files,d=definition(folder)
     def resource(k):return files[field(d,k).strip('"')]
@@ -43,7 +43,7 @@ def compile_actor(task, texture_scale=.65):
     for k,v in zip(chunks[1::2],chunks[2::2]):states.setdefault(int(k),v)
     data=bytearray()
     cache={};events={};fx=[];miss=0
-    def add(state,tick,ref,default):
+    def add(state,tick,ref,default,choice=(0,0,0)):
         nonlocal miss
         match=re.fullmatch(r'([sf]?)\s*(\d+)\s*,\s*(\d+)',ref)
         if not match:return
@@ -64,7 +64,7 @@ def compile_actor(task, texture_scale=.65):
             cache[key]=len(data),len(pcm)//2
             data.extend(pcm)
         off,n=cache[key]
-        events[state,tick,0,off,n,0,0,0]=src+str(pair[0])+','+str(pair[1])
+        events[state,tick,0,off,n,*choice]=src+str(pair[0])+','+str(pair[1])
     # Parent-triggered sounds in clone AI run when the parent uses the follow-up.
     for h in controls(states.get(15000,'')):
         if h.get('type')!='playsnd':continue
@@ -76,6 +76,7 @@ def compile_actor(task, texture_scale=.65):
         body=states[state]
         clip=air.get(num(fields(body.split('[')[0]).get('anim'),state),[])
         first=True
+        channel=0
         for h in controls(body):
             kind=h.get('type')
             if kind=='changeanim' and clip and h.get('value')==fields(body.split('[')[0]).get('anim'):
@@ -88,7 +89,13 @@ def compile_actor(task, texture_scale=.65):
                     events[state,0,4,int(cond[3]),int(cond[2]),at,int(cond[1]),0]='loop'
             if kind=='hitdef' and first:
                 first=False
-                add(state,HIT,h.get('hitsound',''),'f')
+                contact = re.fullmatch(r's(\d+),(\d+)\+random%([1-9])',h.get('hitsound','').replace(' ',''))
+                if state in random_states and contact:
+                    channel+=1
+                    for j in range(int(contact[3])):
+                        add(state,HIT,'s%s,%d'%(contact[1],int(contact[2])+j),'s',(channel,j,1000))
+                else:
+                    add(state,HIT,h.get('hitsound',''),'f')
                 add(state,GUARD,h.get('guardsound',''),'f')
                 shake=num(h.get('envshake.time'))
                 if 0<shake<=60:events[state,HIT,2,shake,0,0,0,0]='shake'
@@ -99,7 +106,13 @@ def compile_actor(task, texture_scale=.65):
                 for key in ('trigger2','trigger3','trigger4'):
                     if key in h:ticks+=trigger({'trigger1':h[key]},clip)
             for tick in set(ticks):
-                if kind in ('playsnd','superpause'):
+                gate=re.fullmatch(r'random<(\d+)',h.get('triggerall','').replace(' ',''))
+                sample=re.fullmatch(r's(\d+),(\d+)(?:\+random%([1-9]))?',h.get('value','').replace(' ',''))
+                if state in random_states and kind=='playsnd' and gate and sample:
+                    channel+=1
+                    for j in range(int(sample[3] or 1)):
+                        add(state,tick,'s%s,%d'%(sample[1],int(sample[2])+j),'s',(channel,j,int(gate[1])))
+                elif kind in ('playsnd','superpause'):
                     add(state,tick,h.get('value' if kind=='playsnd' else 'sound',''),'s' if kind=='playsnd' else 'f')
                 elif kind=='envshake' and not h.get('triggerall'):
                     shake=num(h.get('time'))

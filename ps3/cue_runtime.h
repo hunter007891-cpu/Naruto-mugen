@@ -11,7 +11,7 @@ static int read_cues(CueBank *c,const U8 *src,const U8 *end) {
         int off=e->offset,n=e->length;
         if(e->state<0 || (i && e->state<e[-1].state) || e->tick<-2 || e->tick>480 ||
            (unsigned)e->kind>4 || off<0 || (e->kind<2 && off>size) || n<0) return 0;
-        if(!e->kind && (!n || n>(size-off)/2)) return 0;
+        if(!e->kind && (!n || n>(size-off)/2 || (unsigned)e->flags>1000)) return 0;
         if(e->kind==2 && off>60) return 0;
         if(e->kind==4 && (!n || n>120 || (unsigned)e->x>480 || (unsigned)e->y>480)) return 0;
         if(e->kind!=1) continue;
@@ -36,7 +36,8 @@ static int load_cues(Book *b,int id) {
     U8 rec[8];
     if(!f) return 0;
     uLongf patch;
-    int ok=(overlay(ROOT "cues3910.bin",id,&patch,expected[id].cues) ||
+    int ok=(overlay(ROOT "cues3913.bin",id,&patch,expected[id].cues) ||
+        overlay(ROOT "cues3910.bin",id,&patch,expected[id].cues) ||
         overlay(ROOT "cues393.bin",id,&patch,expected[id].cues)) && read_cues(&b->cues,plane,plane+patch);
     if(!ok
        && (unsigned)id<139 && get_at(f,id*8,rec,8)) {
@@ -100,6 +101,12 @@ static int normal_sound(Book *b,int state,int tick) {
     return found;
 }
 // A negative tick is a confirmed contact. A miss must never play HitSound.
+// Each random PlaySnd has its own group and one independent chance test.
+// Keep the mixer RNG separate from helper movement and combat decisions.
+static unsigned cue_random(CueBank *c) {
+    c->soundSeed=c->soundSeed*1664525u+1013904223u;
+    return (c->soundSeed>>8)%1000;
+}
 static int dispatch_cues(Book *b,int state,int tick,int x,int y,int dir,const Actor *target,int selected) {
     CueBank *c=&b->cues;
     int lo=0,hi=c->count,score=1;
@@ -111,6 +118,18 @@ static int dispatch_cues(Book *b,int state,int tick,int x,int y,int dir,const Ac
     for(int i=lo;i<c->count && c->events[i].state==state;i++) {
         Cue *e=c->events+i;
         if(e->tick!=tick || (selected && (e->kind==0 || e->kind==2))) continue;
+        if(!e->kind && e->flags) {
+            int start=i;
+            while(i+1<c->count) {
+                const Cue *next=c->events+i+1;
+                if(next->state!=state || next->tick!=tick || next->kind ||
+                   next->x!=e->x || next->flags!=e->flags) break;
+                i++;
+            }
+            if(cue_random(c)<(unsigned)e->flags)
+                play_voice(c,e+cue_random(c)%(i-start+1));
+            continue;
+        }
         if(!e->kind) play_voice(c,e);
         if(e->kind==3) score=0;
         if(e->kind==2 && e->offset>game.shake) game.shake=e->offset;

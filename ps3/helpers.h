@@ -11,7 +11,8 @@ static void helper_action(Book *b,struct FreeShot *f,int k) {
     Part *s=&b->list[f->move-1].part[k];
     f->part=k;f->hit=f->count=f->age=f->stop=0;
     f->vx=s->vx;f->vy=s->vy;
-    fire_cues(b,s->id,0,0,0,0,NULL);
+    if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,0,0,0,0,NULL);
+    if(s->kind==ENTRY) f->hp=s->period;
     if(s->kind==SMOKE) {f->x+=f->dir*s->x*4;f->y+=s->y*4;}
 }
 static void spawn_one(Book *b,int k,int x,int y,int dir) {
@@ -49,7 +50,9 @@ static void spawn_group(Actor *p) {
         if(s->kind==ENTRY && s->start==b->tick) {
             int x=p->x+p->dir*s->x*4,y=p->y+s->y*4;
             spawn_one(b,j,x,y,p->dir);
-            spawn_one(b,template_index(m,15001),x,y,p->dir);
+            // Legacy entries explicitly use smoke on arrival. New entries
+            // reserve action 15001 for the HitOverride / departure state.
+            if(!s->near) spawn_one(b,template_index(m,15001),x,y,p->dir);
         }
         if(s->kind!=WAVE || b->tick<s->start || b->tick>=s->near ||
            s->far<=0 || (b->tick-s->start)%s->far || j+3>=m->count || s[3].kind!=WAVE ||
@@ -60,7 +63,9 @@ static void spawn_group(Actor *p) {
             int alt=tech_roll(b,1000)<500?0:tech_roll(b,1000)<50?1:tech_roll(b,1000)<500?2:3;
             int x=center-d*(600+p->motion.front),y=4*(5-tech_roll(b,200));
             spawn_one(b,j+alt,x,y,d);
-            spawn_one(b,template_index(m,15001),x+d*40,y,d);
+            if(j && s[-1].kind==SMOKE && s[-1].near==-1)
+                spawn_one(b,j-1,x,y,d);
+            else spawn_one(b,template_index(m,15001),x+d*40,y,d);
         }
         break;
     }
@@ -78,6 +83,23 @@ static int helpers_live(Book *b,int move) {
 // The shared CNS uses independent Random tests in controller order.
 static int helper_choice(Book *b,Technique *m,Actor *q,int age,int gap,int walking) {
     if(walking && gap<30) return 15000;
+    int idle=template_index(m,15000);
+    Part *rule=idle<0?NULL:m->part+idle;
+    if(rule && rule->ry>0) {
+        if(!walking && age>20 && gap>rule->rx && tech_roll(b,1000)<rule->ry) return 15020;
+        if(template_index(m,15105)>=0 && !walking && age>10 &&
+           (((q->book.current || move_index(q->state)>=0) && gap<50 && tech_roll(b,1000)<100) ||
+            (gap<30 && tech_roll(b,1000)<100))) return 15105;
+        if(template_index(m,15040)>=0 && age>(walking?5:20) && q->y<0 &&
+           gap<70 && tech_roll(b,1000)<100) return 15040;
+        if(!walking) for(int j=0;j<m->count;j++) {
+            const Part *a=m->part+j;
+            if(a->kind!=ASSIST || gap>a->rv) continue;
+            int r=tech_roll(b,1000);
+            if(r>=a->near && r<=a->far) return a->id;
+        }
+        return 0;
+    }
     if(!walking && age>20 && gap>50 && tech_roll(b,1000)<700) return 15020;
     if(!walking && age>10 &&
        (((q->book.current || move_index(q->state)>=0) && gap<50 && tech_roll(b,1000)<100) ||
@@ -102,7 +124,7 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     Actor *p=game.p+(&game.p[1].book==b),*q=game.p+(p==game.p);
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
-    fire_cues(b,s->id,age,0,0,0,NULL);
+    if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,age,0,0,0,NULL);
     if(s->kind==SHURIKEN || s->kind==RICOCHET) {
         if(s->kind==SHURIKEN) {
             if(f->count>=s->limit || age>=s->duration ||
@@ -118,11 +140,18 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
         return;
     }
     if(s->kind==SMOKE) {if(age>=s->duration) f->move=0;return;}
-    if(id==15000 || id==15020) {
+    if(f->hurt) {
+        if(--f->hurt) return;
+        f->y=0;
+        next=f->hp>0?15000:15001;
+    } else if(s->kind==ENTRY && s->near>0 && age>=s->duration) {
+        next=tech_roll(b,1000)<s->near?15190:tech_roll(b,1000)<s->far?15000:15020;
+    } else if(id==15000 || id==15020) {
         if((q->x-f->x)*f->dir<-20) f->dir=-f->dir;
         int gap=((q->x-f->x)*f->dir-p->motion.front-q->motion.front)/4;
         next=helper_choice(b,m,q,age,gap,id==15020);
-        f->vx=id==15020?p->motion.forward:0;
+        if(id==15020) f->vx=p->motion.forward;
+        else if(!s->rv || age>=s->rv || abs(f->vx)<8000) f->vx=0;
     } else if(s->kind==WAVE) {
         if(age>=s->duration || f->y>=-60) next=15001;
     } else if(id==15040 || id==15105) {
@@ -131,7 +160,13 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     if(next) {
         int k=template_index(m,next);
         if(k>=0 && k+1<m->count && m->part[k+1].id==next && tech_roll(b,1000)>=500) k++;
+        // ChangeState does not zero velocity unless the CNS requests it.
+        int drift=id==15020 && next==15000 ? f->vx : 0;
         helper_action(b,f,k);
+        if(drift && k>=0 && m->part[k].rv && abs(drift)>=8000) {
+            f->x=bound_position(f->x+f->dir*drift/1000,wall(-1),wall(1));
+            f->vx=(int64_t)drift*p->motion.friction/1000;
+        }
         if(next==15000 || next==15106) f->y=0;
         return;
     }
@@ -143,19 +178,21 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     f->y+=f->vy/1000;
     if(s->kind==WAVE || (id==15105 && age>=2)) f->vy+=p->motion.gravity;
     if(id==15040 && age>10) f->vy+=2000;
+    if(s->kind==ASSIST && id==15190 && f->vy) f->vy+=p->motion.gravity;
     if(s->kind==ASSIST && !f->vy) f->y=0;
-    if(s->kind==ASSIST && !f->y) f->vx=(int64_t)f->vx*p->motion.friction/1000;
+    if((id==15000 || s->kind==ASSIST) && !f->y) f->vx=(int64_t)f->vx*p->motion.friction/1000;
 }
 
 // HitOverride -> 15001. Reuse the clone's own AIR Clsn2, without
 // displacing the owner's hurtboxes or consuming damage on the owner.
-static void helper_override(Actor *q,Rect attack) {
+static void helper_override(Actor *q,Rect attack,int damage,int stun) {
     Book *b=&q->book;
     for(int j=0;j<LIVE_PARTS;j++) {
         struct FreeShot *f=b->freeShot+j;
         if(!f->move) continue;
         Technique *m=b->list+f->move-1;
         Part *s=m->part+f->part;
+        if(f->hurt) continue;
         if(s->kind!=TEMPLATE && s->kind!=ASSIST && s->kind!=SHURIKEN) continue;
         int rects[256];ArtFrame frame;
         if(!tech_geometry(b,s,s->kind==SHURIKEN?f->age%4:helper_age(s,f->age),&frame,NULL,rects)) continue;
@@ -165,7 +202,14 @@ static void helper_override(Actor *q,Rect attack) {
                attack.l>f->x+(f->dir>0?r[2]:-r[0])*sx/1000 ||
                attack.b<f->y+r[1]*sy/1000 || attack.t>f->y+r[3]*sy/1000) continue;
             if(s->kind==SHURIKEN) ricochet(b,f);
-            else helper_action(b,f,template_index(m,15001));
+            else if(f->hp>0) {
+                // ParentVarAdd uses GetHitVar(damage) on entry. Repeated
+                // Clsn1 rectangles do not subtract it twice during HitOver.
+                int reaction=template_index(m,f->y<0?15221:15220);
+                f->hp=damage>=f->hp?0:f->hp-damage;
+                f->hurt=stun>0?stun:1;
+                helper_action(b,f,reaction);
+            } else helper_action(b,f,template_index(m,15001));
             break;
         }
     }

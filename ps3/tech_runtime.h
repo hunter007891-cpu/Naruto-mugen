@@ -149,7 +149,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech393.bin",id,&patch,expected[id].tech)) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
     if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
@@ -349,6 +350,10 @@ static int start_tech(Actor *p,int key,int dir) {
         b->pauseLeft=m->superTime;b->velocity=m->part[0].vx;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
+            if(a->kind==TEMPLATE || a->kind==ASSIST) {
+                memset(b->jitter[j],0,sizeof b->jitter[j]);
+                continue;
+            }
             b->jitter[j][0]=tech_roll(b,a->rx);
             b->jitter[j][1]=tech_roll(b,a->ry);
             b->jitter[j][2]=tech_roll(b,a->rv);
@@ -523,7 +528,8 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if(!s->kind && reverse_strike(p,q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy})) {
                 (*last)=window;return 0;
             }
-            helper_override(q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy});
+            helper_override(q,(Rect){box.l+dx,box.t+dy,box.r+dx,box.b+dy},
+                            wh?wh->damage:s->damage,wh?wh->stun:s->stun);
             int overlap=0;
             for(int k=0;k<target->nh;k++) {
                 Rect h=world(q,target->hurt[k]);

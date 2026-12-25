@@ -5,6 +5,7 @@ game=$(realpath "${1:?installed USRDIR}")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 extra=()
+if [[ ${2:-} == summons ]];then extra+=(-DTEST_SUMMONS);fi
 if [[ ${2:-} == pulse ]];then extra+=(-DTEST_PULSE);fi
 if [[ ${2:-} == windows ]];then extra+=(-DTEST_WINDOWS);fi
 if [[ ${2:-} == impact ]];then extra+=(-DTEST_IMPACT);fi

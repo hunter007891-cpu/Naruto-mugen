@@ -69,7 +69,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=()):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -511,6 +511,24 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if c.get('type')=='helper':
                     duration=max(duration,(time(c.get('trigger1',''),clip) or 0)+1)
         duration=max(1,min(480,duration))
+        if root and int(n) in summons and any(c.get('postype')=='left' and
+                c.get('type')=='helper' for c in ctrls):
+            # Restore the authored body on the selected element after 9999.
+            change=next(c for c in ctrls if c.get('type')=='changeanim' and 'elem' in c)
+            pos=time(change['trigger1'],clip)
+            dest=int(change['value'])
+            first=int(change['elem'])-1
+            assert 0<=first<len(clips[dest]) and 0<pos<duration
+            length=sum(max(1,f[3]) for f in clip)
+            assert length<=pos
+            alias=-4000000-int(n)
+            frames=list(clip)
+            frames[-1]=(*clip[-1][:3],clip[-1][3]+pos-length,*clip[-1][4:])
+            tail=clips[dest][first:]
+            clips[alias]=frames+tail
+            for j in range(len(frames)):flags[alias,j]=flags.get((anim,j),0)
+            for j in range(len(tail)):flags[alias,len(frames)+j]=flags.get((dest,first+j),0)
+            anim=alias
         # An AIR sequence with positive frame times repeats until the
         # authored timed DestroySelf. Keep the original clip and axes for
         # all other users of that AIR number.
@@ -603,6 +621,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                         break
         for h in ctrls:
             if h.get('type')!='helper' or bound_art:continue
+            # A template owns its spawn. Do not also draw an inert helper at P1.
+            if int(n) in summons and h.get('stateno')=='15002':continue
             choice=re.fullmatch(r'ifelse\(var\(13\)\s*=\s*1,\s*(\d+),\s*(\d+)\)',h.get('stateno',''))
             if choice and not active_form:h={**h,'stateno':choice[2]}
             origin=h.get('postype','p1')
@@ -649,6 +669,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                         c.get('type')=='removeexplod' and c.get('id','-1') in ('-1',h.get('id')) and
                         time(c.get('trigger1',''),[])==0 for c in controls(states.get(str(follow),''))):
                     loop=duration-when
+            if int(n) in summons and 'trigger2' in h:
+                second=time(h['trigger2'],clip)
+                if second is not None and when!=second and 0<=second<duration:
+                    art.append(pack(0,0,0,a,2|anchor,start+second,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
             art.append(pack(length if loop else 0,0,0,a,2|anchor,start+when,loop or max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
     commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
@@ -664,6 +688,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
         commands.append((t,0,12+j,'combo'))
     clone_keys=set()
     for n,cost,key,label in commands:
+        if summons and n not in summons:continue
         recast=key in clone_keys and 'shuriken henge' in label
         if recast:key+=24
         if key in used or (key<11 and not 0<cost<=9000):continue
@@ -696,8 +721,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             except (IndexError,KeyError,ValueError,OSError,StopIteration):tracks=[]
         if tracks and key<=9:
             from helper_bank import helpers
-            try: templates=helpers(states,n,clips,pictures,controls,pack,time,pair,speed)
-            except (KeyError,IndexError,ValueError,OSError,StopIteration):templates=[]
+            try: templates=helpers(states,n,clips,pictures,controls,pack,time,pair,speed,n in summons)
+            except (KeyError,IndexError,ValueError,OSError,StopIteration) as exc:
+                if n in summons:print(index,n,"helper rejected",repr(exc),file=sys.stderr)
+                templates=[]
             if templates and len(tracks)+len(templates)<=MAX_PARTS:
                 tracks.extend(templates)
                 if any(struct.unpack_from('>i',t,16)[0]==65 for t in templates):
@@ -757,8 +784,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
         if side==112 and capture_set and not compact_fx:
-            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True)
-        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend,capture_set)
+            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)
@@ -783,7 +810,7 @@ def one(task):
     i,folder,attacks,*options=task
     deferred,extend,extra=(options+[(),(),()])[:3]
     report=StringIO()
-    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred,extend=extend,capture_set=extra)
+    blob=compile_book(folder,report,i,is_giant=attacks[0]==3430,attacks=attacks,deferred=deferred,extend=extend,capture_set=extra,summons=options[3] if len(options)>3 else ())
     return blob,report.getvalue()
 
 if __name__=='__main__':

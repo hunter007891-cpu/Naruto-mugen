@@ -45,7 +45,7 @@ int main(void) {
         assert(q->hp<10000 && !b->current);
         p->power=499;
         assert(start_tech(p,4,d)<0 && p->power==499);
-        helper_override(p,(Rect){-2500,-2500,2500,2500});
+        helper_override(p,(Rect){-2500,-2500,2500,2500},10,3);
         assert(active(b,SMOKE)>0);
         for(int t=0;t<18;t++) step();
         assert(!active(b,SMOKE));

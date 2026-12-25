@@ -6,6 +6,7 @@ typedef struct { int off, samples, pos; } Voice;
 typedef struct { int x,y,dir,age; const Cue *cue; } Burst;
 typedef struct {
     int count,voices,used;
+    uint32_t soundSeed;
     Cue events[CUE_MAX];
     Voice active[VOICES];
     Burst burst[BURSTS];

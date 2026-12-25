@@ -1,0 +1,8 @@
+6	G6_Naruto_KCM2	3000	7	super 1	sem_hitdef_e_clsn1	3000	hel@timemod=5,0:3050;hel@timemod=5,0:3050;chaA@time>=40&&time<310:9999;chaA@time=310:500;cha@time=320:0
+24	G6_Sai	1200	1	choujuu giga lion	sem_hitdef_e_clsn1	1000	hel@time=31||time=32||time=33:15002;hel@time=31||time=33:15002;cha@animtime=0:0
+41	G6_Shino	1100	4	mushi bushin no jutsu	sem_hitdef_e_clsn1	1100	hel@time=30:11050;hel@time=50:15002;hel@time=30:11050;hel@time=50:15002;cha@animtime=0:0
+70	G6_Kisame	1100	4	grand aqua slash	sem_hitdef_e_clsn1	1100	hel@time=35:15002;hel@time=35:15002;cha@time=60:0
+82	G6_Zabuza	1100	4	grand aqua slash	sem_hitdef_e_clsn1	500	hel@time=35:15002;hel@time=35:15002;cha@time=60:0
+108	G6_Kaguya	1400	3	kuro zetsu	sem_hitdef_e_clsn1	1400	hel@time=35:15002;cha@animtime=0:0
+113	G6_Mitsuki	1500	6	hebi bushin no jutsu	sem_hitdef_e_clsn1	1500	hel@time=35:15002;cha@animtime=0:0
+116	inojin	1200	1	1200	sem_hitdef_e_clsn1	1000	hel@time=31||time=32:15002;hel@time=33:15002;cha@animtime=0:0

@@ -4,6 +4,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 cd /workspace/scratch
 tag=398
 name=Combate398
+case ${1:-} in sai|onda|agua) tag=${1}3913; name=${1^}3913 ;; esac
 if [[ ${1:-} == ay || ${1:-} == kimimaro ]]; then tag=${1}3912; name=${1^}3912; fi
 if [[ ${1:-} == impact || ${1:-} == block ]]; then tag=${1}3911; name=${1^}3911; fi
 if [[ ${1:-} == mei ]]; then tag=mei3910; name=Mei3910; fi

@@ -21,7 +21,7 @@ typedef struct {
 typedef struct {
     Technique list[24];
     struct FreeShot {
-        int move,part,age,x,y,dir,hit,count,vy,vx,stop;
+        int move,part,age,x,y,dir,hit,count,vy,vx,stop,hp,hurt;
     } freeShot[LIVE_PARTS];
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;

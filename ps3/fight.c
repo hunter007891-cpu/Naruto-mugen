@@ -671,7 +671,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                      p->helperX+(p->dir>0?-b.l:b.r)*24/10,20+b.b*24/10};
         }
         if(reverse_strike(p,q,r)) return 0;
-        helper_override(q,r);
+        helper_override(q,r,p->motion.hit[k].damage,p->motion.hit[k].stun);
         for(int j=0;j<b->nh;j++) {
             Rect h=world(q,b->hurt[j]);
             if(r.l<=h.r && r.r>=h.l && r.t<=h.b && r.b>=h.t) {

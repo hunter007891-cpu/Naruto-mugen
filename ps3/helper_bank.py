@@ -5,17 +5,17 @@ import re
 from motion import fields,hit_values,impact,reaction
 from tech_timing import dynamic_damage,spawn_times
 
-def helpers(states,root,clips,pictures,controls,pack,time,pair,speed):
+def helpers(states,root,clips,pictures,controls,pack,time,pair,speed,extended=False):
     def group(n,k):
         return [h for h in controls(states.get(str(n),'')) if h.get('type')==k]
     seeds=[h for h in group(root,'helper') if h.get('stateno')=='15002']
     waves=[h for h in group(root,'helper') if h.get('stateno') in ('3050','3150','3250') and h.get('postype')=='left']
     if not seeds and not waves:return []
     def head(n):return fields(states[str(n)].split('[')[0])
-    def part(n,anim,kind=64,at=0,pos=(0,0),element=1,scale=1,window=(0,0)):
+    def part(n,anim,kind=64,at=0,pos=(0,0),element=1,scale=1,window=(0,0),policy=(0,0,0),life=0,span=0):
         clip=clips[anim][element-1:]
         off,count=pictures(anim,scale,kind in (67,68),element-1)
-        length=sum(max(1,c[3]) for c in clip)
+        length=span or sum(max(1,c[3]) for c in clip)
         if not 0<length<=480:raise ValueError
         vx,vy=map(speed,(head(n).get('velset','0,0')+',0').split(',')[:2])
         events=[]
@@ -41,9 +41,21 @@ def helpers(states,root,clips,pictures,controls,pack,time,pair,speed):
             push=impact(body)[0];lift=reaction(body,0)[2]
             pause=int(hit['pausetime'].split(',')[1])
         ev=[v for row in (events+[[-1,0,0]]*4)[:4] for v in row]
-        return pack(*window,1,n,kind,at,length,*pos,vx,off,count,*vals,push,lift,0,0,vy,0,0,0,delta,pause,0,0,*ev,int(bool(vals[0])))
-    smoke=group(15001,'explod')[0]
-    out=[part(15001,int(smoke['anim']),66,pos=pair(smoke['pos']),scale=float(smoke['scale'].split(',')[0]))]
+        return pack(*window,1,n,kind,at,length,*pos,vx,off,count,*vals,push,lift,0,life,vy,*policy,delta,pause,0,0,*ev,int(bool(vals[0])))
+    if extended and seeds:
+        from summon_rules import compile_summon
+        return compile_summon(group,head,part,seeds,time,pair)
+    if extended and waves and not group(15001,'explod'):
+        # Some folders only have an entry Explod on the airborne attacker.
+        smoke=next(c for c in group(waves[0]['stateno'],'explod') if
+                   c.get('postype')=='p1' and time(c.get('trigger1',''),[])==0)
+    else:
+        smoke=group(15001,'explod')[0]
+    if extended and '15001' not in states:
+        out=[part(int(waves[0]['stateno']),int(smoke['anim']),66,pos=pair(smoke['pos']),
+                  scale=float(smoke['scale'].split(',')[0]),window=(-1,0))]
+    else:
+        out=[part(15001,int(smoke['anim']),66,pos=pair(smoke['pos']),scale=float(smoke['scale'].split(',')[0]))]
     if waves:
         wave=int(waves[0]['stateno'])
         expr=re.sub(r'\s+','',head(wave)['anim'])

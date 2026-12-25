@@ -7,7 +7,13 @@
 int main(void) {
     Menu menu={.mode=TRAINING,.screen=FIGHT};
     Actor *p=game.p,*q=p+1;
-#if defined(TEST_WINDOWS)
+#if defined(TEST_SUMMONS)
+    struct { int id, state, relative, button, hold; } trials[]={
+        {6,3000,0,OK,0},{24,1200,1,OK,0},{41,1100,-1,OK,0},{70,1100,-1,OK,0},
+        {82,1100,-1,OK,0},{108,1400,1,HELP,0},{113,1500,-1,HELP,0},{116,1200,1,OK,0}
+    };
+    puts("actor\tstate\ttarget\tdir\tgap\tentered\tdamage\tcombo\tpeakLive\tattackTicks\tfirstSpawn\tend");
+#elif defined(TEST_WINDOWS)
     struct { int id, state, relative, button, hold; } trials[]={
         {60,1000,1,OK,0},{99,1000,1,OK,0},{81,1100,-1,OK,0},
         {103,2000,1,RANDOM,0},{96,1800,0,HELP,0},{31,3100,0,HELP,0}
@@ -65,6 +71,10 @@ int main(void) {
                 b->previous=b->pauseLeft=b->current=0;
                 memset(b->input,0,sizeof b->input);
                 int peak=0,entered=0;
+#ifdef TEST_SUMMONS
+                int live=0,attacks=0,spawn=-1,finish=0;
+                b->seed=9+i*123+gap;
+#endif
 #ifdef TEST_IMPACT
                 int color=0,bound=0;
                 memset(b->impacts.live,0,sizeof b->impacts.live);
@@ -89,8 +99,35 @@ int main(void) {
                     for(int j=0;j<IMPACT_LIVE;j++)
                         if(b->impacts.live[j].ref && b->impacts.live[j].id) bound++;
 #endif
+#ifdef TEST_SUMMONS
+                    int count=0;
+                    for(int k=0;k<LIVE_PARTS;k++) {
+                        struct FreeShot *f=b->freeShot+k;
+                        if(!f->move) continue;
+                        Part *a=b->list[f->move-1].part+f->part;
+                        if(a->kind<TEMPLATE || a->kind==SMOKE) continue;
+                        if(spawn<0) spawn=b->tick;
+                        count++;
+                        if(a->attack) attacks++;
+                    }
+                    if(count>live) live=count;
+                    if(!m && entered && !finish) finish=t;
+#endif
                     if(p->combo>peak) peak=p->combo;
                 }
+#ifdef TEST_SUMMONS
+                // Surviving helpers can land another hit on tick 850.
+                // Check that the caster has recovered before clearing P2's
+                // active hit pause and the entire helper pool at round end.
+                if(b->current || b->capture || (id==6 && q->freeze)) {
+                    fprintf(stderr,"stuck actor=%d target=%d dir=%d gap=%d tick=%d freeze=%d\n",id,i,d,gap,b->tick,q->freeze);
+                    return 1;
+                }
+                game.endTick=0;
+                round_end();
+                for(int k=0;k<LIVE_PARTS;k++) assert(!b->freeShot[k].move);
+                game.endTick=0;
+#endif
                 assert(!b->current && !b->capture && !q->freeze);
                 printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d",id,trials[n].state,i,d,gap,entered,10000-q->hp,peak);
 #if defined(TEST_PULSE) || defined(TEST_IMPACT) || defined(TEST_WINDOWS)
@@ -104,6 +141,10 @@ int main(void) {
 #endif
 #ifdef TEST_CAPTURE
                 printf("\t%d",trials[n].hold);
+#endif
+#ifdef TEST_SUMMONS
+                assert(entered && finish && live && spawn>=0);
+                printf("\t%d\t%d\t%d\t%d",live,attacks,spawn,finish);
 #endif
                 putchar('\n');
             }
