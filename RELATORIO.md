@@ -1,60 +1,67 @@
-# Mugen Battle Clímax para PS3 HEN · 0.39.12
+# Mugen Battle Clímax para PS3 HEN · 0.39.13
 
-**O Lariat do Raikage Ay agora registra dois impactos, com eletricidade no adversário.** O super de Asuma passou de um para três nos ensaios. A atualização corrige a leitura de golpes que declaram vários HitDef no mesmo estado. Nenhum comando de entrada foi criado.
+**Oito técnicas de invocação passaram a responder aos comandos do controle.** A comparação do Sai mostra a diferença com os mesmos botões. A contagem dos 134 perfis passou de 758 para 766 entradas aceitas entre 1.076 candidatas das chaves 1 a 9. A referência para os estados é o arquivo DirectX do PC fornecido no projeto. Ainda falta validar a execução quadro a quadro no PC.
 
-[Instalar sobre 01.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) · [Antes e depois](Comparacao3912.mp4) · [Raikage Ay](Ay3912.mp4) · [Kimimaro](Kimimaro3912.mp4) · [Captura](Lariat3912.png) · [Fonte, registros e testes](Fonte-0.39.12.zip)
+[Patch 0.39.13](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.13.pkg) · [Comparação das versões](Comparacao3913.mp4) · [Treino com Sai](Sai3913.mp4) · [Treino com Naruto KCM2](Onda3913.mp4) · [Fonte e testes](Fonte-0.39.13.zip)
 
-Feche o jogo, habilite o HEN e instale o PKG pelo gerenciador de pacotes. Confira NMBC00039 versão 01.12. Para instalação nova, consulte a [ordem dos pacotes](README.md). O arquivo tem 614.144 bytes e SHA-256 `24fc86650367e8302a47a2dcb18d3bdcea968acd559c2a82e1c274f750ff4f25`. Contém PARAM.SFO, ICON0.PNG, USRDIR/EBOOT.BIN e USRDIR/windows3912.bin. Depende dos recursos instalados anteriormente.
+## Instalação
 
-## Como reproduzir no treino
+Requer a versão **01.12 de NMBC00039**. Feche o jogo, ative o HEN e instale o PKG pelo gerenciador de pacotes. Confira 01.13 no XMB. Para começar do zero, siga a [ordem dos pacotes](README.md). O arquivo tem 25.888.944 bytes. SHA-256 `eead55567339067c0fc1fd03164e6c5da363f8eba664284bd4f7a2cf50d7a4b3`.
 
-Escolha o personagem na primeira coluna e coloque o adversário à direita. Inverta esquerda e direita quando trocar de lado. Os custos são os da tabela de técnicas. O estado numérico evita atribuir nome oficial a rótulos ambíguos do CMD.
+O pacote contém ICON0.PNG, PARAM.SFO, USRDIR/EBOOT.BIN, USRDIR/guide.bin, USRDIR/tech3913.bin e USRDIR/cues3913.bin. Reutiliza a base instalada. Não substitui as pastas de personagens.
 
-| Lutador e estado | DualShock 3 | Chakra | Tentativas com contato antes → agora | Pico de combo | Dano máximo |
-|---|---|---:|---:|---:|---:|
-| Raikage Ay 1000 | ↓↘→ + X | 1.000 | 804 → 804 | 1 → 2 | 50 → 160 |
-| Killer Bee 1000 | ↓↘→ + X | 1.000 | 804 → 804 | 1 → 2 | 60 → 170 |
-| Asuma 3100 | ↓ + △ | 3.000 | 804 → 804 | 1 → 3 | 100 → 400 |
-| Kimimaro 1100 | ↓↙← + X | 1.000 | 302 → 306 | 7 → 10 | 105 → 160 |
-| Han 1800 | ↓ + △ | 2.000 | 804 → 804 | 2 → 2 | 120 → 340 |
-| Mecha Naruto 2000 | ↓↘→ + □ | 1.000 | 804 → 804 | 4 → 5 | 32 → 40 |
+## Comandos e resultados
 
-Os valores são de simulação nativa do port em C. Cada comando passou pelos controles contra os 134 alvos parados, nos dois sentidos, a 200, 400 e 600 unidades internas, durante 850 passos. A referência anterior é a 0.39.11 no commit 6dcdd58. As duas versões iniciaram e encerraram todos os 4.824 comandos. Houve quatro novos casos de contato e nenhum caso de perda total de contato. A repetição com os bancos instalados no RPCS3 gerou o mesmo TSV da simulação atual. O ensaio não mede a fidelidade quadro a quadro contra o executável de PC.
+Ative o treino com o alvo à direita e o controle padrão. Inverta esquerda e direita quando trocar de lado. O número indica o estado de entrada, que também identifica a técnica quando o CMD traz um rótulo genérico. Os instantes contam passos da técnica, a partir do zero.
 
-**Casos que exigem comparação no PC.** Mecha Naruto perdeu um contato de oito pontos em 20 testes, todos a 600 unidades, contra dez alvos em ambos os lados. Em 254 casos o dano aumentou. O CNS especifica cinco ativações nos elementos 9, 11, 13, 15 e 17. O resultado depende da posição após cada impacto. Não forcei acertos fora da colisão. Os casos estão em lower3912.tsv. A técnica de Kimimaro ficou sem contato em 498 posições. Na gravação ela conecta sete vezes na primeira tentativa. O pico da tabela depende da distância e do alvo.
+| Perfil | Estado | Comando | Chakra | Primeira invocação | Instâncias |
+|---|---:|---|---:|---:|---|
+| Naruto KCM2 | 3000 | ↓ + X | 2.000 | 30 | 108 ao longo da técnica |
+| Sai | 1200 | ↓↘→ + X | 1.000 | 31 | 3, nos passos 31, 32 e 33 |
+| Shino | 1100 | ↓↙← + X | 1.000 | 50 | 1 |
+| Kisame | 1100 | ↓↙← + X | 1.000 | 35 | 2 |
+| Zabuza | 1100 | ↓↙← + X | 1.000 | 35 | 2 |
+| Kaguya | 1400 | ↓↘→ + △ | 1.000 | 35 | 1 |
+| Mitsuki | 1500 | ↓↙← + △ | 1.000 | 35 | 1 |
+| Inojin | 1200 | ↓↘→ + X | 1.000 | 31 | 2, nos passos 31 e 32 |
 
-## Dados e implementação
+**Onde conferir no vídeo.** Em Comparacao3913.mp4, observe a partir de 3 s. As duas versões do port recebem a mesma sequência de botões. A caminhada inicial serve para sincronizar as gravações. O som é da 01.13. Nos vídeos completos, a primeira execução de Sai começa perto de 39 s e a de Naruto perto de 37 s. Há capturas de [menu](Menu3913.jpg), [seleção](Selecao3913.jpg), [leões](Leoes3913.jpg) e [clones](Clones3913.jpg).
 
-✔️ A auditoria verificou a correspondência de 134 conjuntos de origem do DirectX. O identificador e hash do RAR estão em origin399.json. A compilação percorreu esses perfis e cinco formas extras. Localizou 51 ativações inequívocas em 12 estados de Asuma, Hashirama, Hashirama Sennin, Raikage Ay, Kimimaro, Han, Fuu, Killer Bee e Mecha Naruto. windows3912.tsv contém os dados por elemento. A simulação acima cobre seis comandos. Uma entrada interna identificada não comprova que todas as rotas até ela estão acessíveis pelo controle.
+## Mudanças verificadas
 
-✔️ A seleção de HitDef agora considera o elemento AIR e o último contato daquela trilha. O motor preserva a verificação Clsn1 contra Clsn2 e consulta dano, dano sob guarda, pausa por lado, tempo de reação, velocidade, cor, som e tremor correspondentes. O caminho de lançamento lê os estados de saída, incluindo o dano extra de dez pontos quando ocorre o rebote. As faíscas de Ay usam as quatro ações 9030 a 9033, 28 quadros e 100.568 bytes de pixels do próprio perfil. Os bancos de Han e Fuu recebem 71.350 e 36.780 bytes de áudio PCM. Outras amostras usam os dados existentes.
+✔️ O compilador lê a sequência de estados do próprio personagem, inclusive o elemento de entrada do AIR, as alternativas de tempo e de Random, o deslocamento e o limite de distância. Cada técnica nova é anexada depois de checar que a combinação de estado e comando está livre. O código confere dados e assinaturas contra as tabelas anteriores.
 
-✔️ A construção PSL1GHT gerou o ELF, o SELF e o PKG sem avisos de compilação. A seção BSS do ELF passou de 169.450.624 para 169.597.376 bytes. O aumento de 146.752 bytes inclui tabelas fixas do importador. BSS não mede o pico real de XDR nem a VRAM do RSX. O leitor valida CRC, perfil, intervalos de áudio, dimensões e referências antes de ativar o banco. Os dez testes com dados de outro perfil foram rejeitados.
+✔️ Os oito perfis mantiveram 52 caminhos de movimento anteriores e 1.800 eventos de áudio, efeito ou contato. Foram incluídos 166 eventos. A verificação em verify_summons.py cobre os registros e os dados de mídia existentes, além de conferir as entradas do teste. A guia da pausa recebeu as oito entradas. O leitor rejeitou 12 trocas intencionais de dados entre perfis.
 
-✔️ Os 25 testes Python, a bateria nativa de check.sh, as verificações de impactos e o teste novo de múltiplos elementos passaram. A rotina de técnicas examinou 754 caminhos, 91.813 quadros e 523 contatos a 240 unidades. A leitura direta reconheceu a nova sequência em Asuma, Sasuke Kid e Sasuke Kid CS2. O teste com CNS sintético cobre condições alternativas, ausência de SND, limite do AIR, elemento duplicado e condição dependente de variável.
+✔️ Em Naruto KCM2, a onda dispara dos dois lados a cada cinco passos entre os instantes 30 e 299. Os 108 disparos são distribuídos no tempo. O pico observado foi 14 ativos. A ação do corpo fica invisível de 40 a 309 e retorna na ação 500, elemento 3, em 310. O teste encontrou 12 opções sonoras condicionais. A fumaça de entrada vem do Explod da própria invocação.
 
-## Execução no RPCS3
+✔️ Shino, Kaguya e Mitsuki usam 120, 100 e 100 pontos de vida para as invocações testadas. O teste atingiu cada uma duas vezes durante a mesma reação e conferiu que o dano não era duplicado. O estado de saída também foi exercitado. As regras de movimento do Shino mantêm a velocidade ao terminar a caminhada e aplicam o freio do CNS. Com esse ajuste, a execução de desenvolvimento passou de 528 para 804 casos com dano nos mesmos 804 testes. O limite de ataque permaneceu em 20 unidades do CNS.
 
-O RPCS3 0.0.44-20769 confirmou instalação de 01.12. O instalador em modo headless avisou sobre 269 bytes e encerrou com código 134 após a confirmação. O verificador contabilizou os 269 bytes como metadados e alinhamento. Os quatro arquivos instalados conferem com a árvore do pacote, inclusive o EBOOT. O jogo abriu em processos separados e voltou ao menu nas duas gravações.
+## Testes nativos e desempenho
 
-As capturas OpenGL incluem seleção, carregamento, luta, áudio AAC e legenda com o FPS informado pelo emulador. Os arquivos de vídeo têm 30 quadros por segundo. A comparação sincroniza a primeira caminhada das duas versões do port e valida a ordem dos botões. O agendamento de teclado pode variar em milissegundos. O áudio da comparação é o da 0.39.12.
+Cada uma das oito entradas foi exercitada contra 134 alvos parados, em dois sentidos e com separações de 200, 400 e 600 unidades internas. Foram 850 passos por tentativa. Os 6.432 casos iniciaram e encerraram a técnica e registraram ao menos um contato com dano. O teste de fim de round verificou a limpeza das entidades e da pausa de impacto. O custo e a rejeição com chakra insuficiente foram testados separadamente. O resultado não comprova a eficácia contra defesa, salto, IA ou todos os cancelamentos.
 
-| Captura | Duração | Janela de combate de 18 s | Média | Mínimo na janela | Mínimo do vídeo |
-|---|---:|---|---:|---:|---:|
-| Ay | 57,17 s | desde 26,673 s, 18 amostras | 59,44 | 53,41 | 27,28 |
-| Kimimaro | 70,20 s | desde 39,573 s, 17 amostras | 56,39 | 38,70 | 38,70 |
+Os 4.824 casos anteriores de múltiplos impactos reproduziram exatamente o TSV da 01.12. Passaram 25 testes Python, a bateria nativa de check.sh e os testes de identidade, impactos, janelas, invocações e assistência. A auditoria percorreu 762 técnicas de chaves 1 a 9 e 92.587 quadros das trilhas. A métrica estática de contato a 240 unidades continua em 523. O ensaio de invocações executa também o deslocamento independente de cada entidade.
 
-A queda maior na gravação de Ay ocorreu no carregamento. Havia testes em paralelo na máquina durante a gravação de Kimimaro. Não há medição isolada do efeito deles. O jogo ainda não sustenta 60 FPS em toda a amostra.
+A compilação PSL1GHT gerou ELF, SELF e PKG sem avisos do compilador. O BSS passou de 169.597.376 para 169.598.016 bytes, aumento de 640 bytes. Os limites continuam em 40 entidades móveis por lado, 9.000.000 de bytes por banco de técnicas e 3.000.000 por banco de eventos de cada lutador. O gerador reduziu o limite de dimensão das texturas da nova técnica de Mitsuki para 80 pixels para caber no banco. Os sprites anteriores foram preservados. BSS não mede o consumo de pico de XDR nem o uso da VRAM.
+
+## Instalação real no RPCS3 e capturas
+
+O RPCS3 0.0.44-20769, com firmware 4.93, confirmou a instalação do pacote 01.13. O processo de instalação headless registrou aviso de 378 bytes e terminou com código 134 durante o encerramento do emulador. O verificador identificou os 378 bytes como metadados e alinhamento, conferiu cinco arquivos idênticos e confirmou o EBOOT com 48 bytes de preenchimento zero. O jogo abriu em processos separados, iniciou o treino e retornou ao menu nos dois vídeos completos.
+
+As capturas foram feitas em OpenGL, a 1280×720, com som AAC e vídeo H.264 a 30 quadros por segundo. As legendas mostram as leituras da janela do emulador. A média considera os 13 segundos após a primeira caminhada. As capturas de antes e depois foram feitas em sessões distintas da nuvem. A comparação visual não mede ganho de velocidade entre as versões.
+
+| Treino | Duração | Amostras na janela | Média | Mínimo na janela | Mínimo da gravação |
+|---|---:|---:|---:|---:|---:|
+| Sai | 64,70 s | 13 | 56,17 FPS | 38,53 FPS | 26,09 FPS |
+| Naruto KCM2 | 63,20 s | 12 | 57,47 FPS | 51,33 FPS | 21,98 FPS |
 
 ## Limites conhecidos
 
-- 🟡 A leitura sem conversão abriu 136 de 137 DEF de lutador e 29 de 31 mapas. A variante G6_Naruto_Rikudou_unotag.def referencia Naruto.cmd, IA.cns e tag_system.cns em uma subpasta ausente. O DEF principal abriu. Bridge.def e Tsukuyomi Battle.def falharam no carregador direto. O teste de abertura não comprova a execução integral do conteúdo.
-- 🟡 A importação direta trata múltiplos HitDef literais em técnicas terrestres compatíveis. O compilador dos perfis preparados aceita condições adicionais específicas. Ainda faltam expressões complexas, variações completas da reação da vítima, helpers e transformações. O rebote usa a pose de reação disponível. Rock Lee e Kankuro ainda precisam de tratamento para outros gatilhos.
-- ❌ Esta revisão mantém 318 das 1.076 entradas candidatas das chaves 1–9 sem validação, conforme a auditoria anterior. Há 271 sem caminho confirmado até a colisão, 30 sem quadro ou sprite utilizável, dez sem animação e sete sem estado. Os dados estão em pending3910.tsv. Faltam referência de execução sincronizada no PC e teste desta versão em PS3 físico.
+- 🟡 As oito técnicas usam os bancos preparados da base. A importação offline de pastas novas ainda não interpreta todos esses comandos de Helper, variáveis, reações, transformações e IA. O comportamento de variantes condicionadas a outras formas permanece sem validação. Não há garantia de paridade de dano, colisão e timing.
+- 🟡 O estado 15215 de Shino referencia S6,0 e S5,0, que o gerador não encontrou no SND. Nenhum som de outro lutador foi inserido. O estado 1100 do Naruto KCM2 pede o helper 15002 ausente nos estados declarados nessa pasta. A onda do estado 3000 usa o 3050 e é uma técnica distinta.
+- ❌ Sobram 310 candidatas entre os 134 perfis principais. A auditoria aponta 263 sem caminho confirmado até HitDef e Clsn1, 30 sem quadro ou sprite disponível, dez sem animação e sete sem estado. A lista pending3913.tsv inclui também rotas extras e formas. Persistem os limites de importação da variante UnoTag, Bridge e Tsukuyomi Battle. Não houve teste desta revisão em PS3 físico nem comparação sincronizada com o executável original de PC.
 
-## Arquivos alterados
+## Código e reprodução
 
-- Motor em ps3/ — fight.c, fight.h, tech.h, tech_runtime.h, cues.h, cue_runtime.h, impact.h, impact_runtime.h, hit_windows.h, window_ids.h, window_runtime.h e contact_runtime.h.
-- Importação e compilação — raw_actor.h, raw_tech.h, raw_windows.h, element_hits.py, contact_follow.py, impact_bank.py e patch.sh.
-- Testes e capturas — check_identity.sh, check_motion.sh, check_windows.sh, test_motion.c, test_raw.c, test_windows.c, compare_windows.py, capture.sh, video.sh e compare_ay.sh.
-- Documentação — README.md, ps3/README.md, ARQUITETURA.md e RELATORIO.md. O código completo, os registros da instalação, os testes e as tabelas acompanham o ZIP da fonte.
+A revisão do motor está no [commit bb19e93](https://github.com/hunter007891-cpu/Naruto-mugen/commit/bb19e93). A fonte inclui registros, tabelas, instruções em ps3/README.md e a árvore integrada em upstream. Os módulos centrais modificados são add_summons.py, summon_rules.py, techniques.py, helper_bank.py, combat_cues.py, bank_ids.py, bank_ids.h, helpers.h, cues.h, cue_runtime.h, tech.h, tech_runtime.h e fight.c. Os demais arquivos de compilação, captura e teste constam em alterados3913.txt.

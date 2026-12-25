@@ -1,3 +1,13 @@
+# 0.39.13 | Invocações com estados próprios
+
+O gerador add_summons.py usa oito registros de diagnóstico de summons.tsv para encontrar técnicas antes rejeitadas. O arquivo delimita a atualização dos bancos instalados. A descoberta de pastas no console continua independente. O processo lê os arquivos do DirectX em modo de leitura, recompila uma técnica de cada vez e reloca os índices de AIR, pixels e áudio ao anexá-la. O verificador compara a assinatura dos comandos existentes, inclusive caixas, eixos e pixels, e verifica as amostras anteriores. Um comando com chave já ocupada interrompe a geração.
+
+summon_rules.py extrai horários de Helper, índice inicial de ChangeAnim, estados de saída, alternativas de Random, condição de distância, freio e ParentVarSet. O ramo de entrada escolhe a próxima ação pela condição do autor. Os campos near e far da entrada guardam a escolha aleatória quando existe, period guarda a vida inicial e rx, ry e rv do estado parado codificam distância de caminhada, probabilidade e o instante de parada. Em ASSIST, rv guarda o limite de ataque. Os demais tipos de trilha mantêm o significado anterior.
+
+Cada instância ocupa uma das 40 posições por lado. A colisão e o desenho usam o mesmo referencial. O estado de reação impede que múltiplas caixas da mesma colisão descontem vida repetidamente. O fim de round zera as instâncias. A reprodução de amostras opcionais usa uma sequência pseudoaleatória separada da escolha de movimentos. O custo de carregar a tabela se limita aos lutadores selecionados.
+
+Os arquivos tech3913.bin e cues3913.bin têm índices esparsos por perfil com validação de CRC. O pacote também atualiza guide.bin para listar os novos comandos durante a pausa. O suporte a estas famílias de helpers foi implementado na compilação dos bancos da base. O importador CNS direto ainda não interpreta todas essas transições.
+
 # 0.39.12 | Vários impactos por estado
 
 O gerador element_hits.py lê os estados das trilhas em tech3910.tsv, reutiliza os recursos de cada pasta e compila os HitDef com condições AnimElem explícitas, inclusive alternativas com || ou grupos de trigger consecutivos. Cada par estado e elemento precisa ser único. Os registros de windows3912.bin usam inteiros big-endian, compressão zlib e CRC individual. A tabela de índices preserva as 139 posições anteriores. Só nove registros contêm dados. O áudio PCM existente é reutilizado por posição e tamanho. Somente amostras ausentes são anexadas.

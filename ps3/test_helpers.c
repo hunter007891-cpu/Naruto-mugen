@@ -114,7 +114,10 @@ int main(void) {
             }
             profiles++;
             int count=0,at=m->part[entry].start;
-            for(int k=0;k<m->count;k++) count+=m->part[k].kind==ENTRY;
+            for(int k=0;k<m->count;k++) if(m->part[k].kind==ENTRY) {
+                count++;
+                if(m->part[k].start>at) at=m->part[k].start;
+            }
             for(int gap=300;gap<=500;gap+=200) {
                 int hits=0;
                 for(int d=-1;d<=1;d+=2) {
