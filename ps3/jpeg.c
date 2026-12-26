@@ -1,3 +1,38 @@
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+// Single-threaded JPEG loads only. In battle setup the SFF decompression
+// buffer is idle. Borrow it until photo() has copied the final pixels.
+static unsigned char *arena;
+static size_t capacity,used;
+static int borrowed(void *p) {
+    return arena && (uintptr_t)p>=(uintptr_t)arena &&
+           (uintptr_t)p-(uintptr_t)arena<capacity;
+}
+static void *image_alloc(size_t n) {
+    if(arena) {
+        size_t off=(size_t)((16-(((uintptr_t)arena+used)&15))&15);
+        if(off<=capacity-used && n<=capacity-used-off) {
+            unsigned char *out=arena+used+off;
+            used+=n+off;
+            return out;
+        }
+    }
+    // Other JPEG formats (e.g. progressive) may need additional storage.
+    return malloc(n);
+}
+static void image_free(void *p) {
+    if(!borrowed(p)) free(p);
+}
+#define STBI_MALLOC(n) image_alloc(n)
+#define STBI_FREE(p) image_free(p)
+#define STBI_REALLOC_SIZED(p,old,n) image_resize(p,old,n)
+static inline void *image_resize(void *p,size_t old,size_t n) {
+    if(!borrowed(p)) return realloc(p,n);
+    void *out=image_alloc(n);
+    if(out) memcpy(out,p,old<n?old:n);
+    return out;
+}
 #define STBI_ONLY_JPEG
 #define STBI_NO_SIMD
 #define STB_IMAGE_IMPLEMENTATION
@@ -28,4 +63,14 @@ int winner_strip(const char *file,int id,unsigned *dst,char quotes[4][3][74]) {
         for(int i=0;i<x*y;i++) dst[i]=data[i*3]<<16|data[i*3+1]<<8|data[i*3+2];
     stbi_image_free(data);
     return x==832 && y==163;
+}
+
+int stage_photo(const char *file,unsigned *dst,int w,int h,unsigned char *space,size_t size) {
+    int x,y,channels;
+    if(!file || !dst || !space || !size || !stbi_info(file,&x,&y,&channels) ||
+       x!=w || y!=h) return 0;
+    arena=space;capacity=size;used=0;
+    int ok=photo(file,dst,w,h);
+    arena=NULL;capacity=0;
+    return ok;
 }

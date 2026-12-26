@@ -160,7 +160,8 @@ static void hud(void) {
 typedef struct { int off,w,h,x,y,time,add; } SparkFrame;
 typedef struct { int target,x,y,dir,n; SparkFrame frames[16]; } Spark;
 static Spark sparks[134][26];
-static Pixel sparkPixels[6000000];
+// sparks.gz expands to 15,828,244 bytes in this release.
+static Pixel sparkPixels[4000000];
 static int load_sparks(void) {
     gzFile f=gzopen(ROOT "sparks.gz","rb");
     unsigned size,count;
@@ -496,7 +497,10 @@ static void selection(const Menu *m) {
     else if(m->screen==STAGE) layer(tiles[m->stage],545,647,199,53,0,199);
     if(m->screen==PICK && !playable(m->cursor[m->side]))
         label(-1,653,WHITE,"Indisponivel");
-    if(m->status<0 && m->screen==STAGE) label(-1,608,WHITE,"Falha ao carregar a luta");
+    if(m->status<0 && m->screen==STAGE) {
+        const char *what=m->status==-2?"camera":m->status==-3?"lutador P1":m->status==-4?"lutador P2":"imagem do mapa";
+        label(-1,608,WHITE,"Erro em %s. Veja USRDIR/loading.txt",what);
+    }
 }
 static void controls(const Menu *m,const int *pads) {
     const char *actions[]={"Confirmar","Cancelar","Sortear","Ajuda","Anterior","Proximo","Salto -","Salto + / Chakra"};
@@ -1093,6 +1097,36 @@ static void victory(const Menu *m) {
     memcpy(screen,background,sizeof background);
     fade(&screen[0][0],game.endTick-96,8);
 }
+int prepare_stage(const Menu *m) {
+    if(!m || m->stage<0 || m->stage>=map_count()) return 0;
+    char file[128];
+    const char *src=source_def(1,m->stage);
+    if(src) {
+        movingBg=0;
+        if(!raw_scene(src,&panorama[0][0],&frontBg)) {
+            release_battle();return 0;
+        }
+    } else {
+        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"stage.jpg");
+        else snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
+        size_t capacity;
+        unsigned char *scratch=stage_workspace(&capacity);
+        if(!stage_photo(file,&panorama[0][0],AW,AH,scratch,capacity)) {
+            release_battle();return 0;
+        }
+        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"motion.gz");
+        else snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
+        gzFile bgFile=gzopen(file,"rb");
+        movingBg=read_all(bgFile,bgLight[1],4*sizeof bgLight[0]);
+        read_front(bgFile);
+        if(bgFile) gzclose(bgFile);
+        if(movingBg) movingBg=memcmp(bgLight[0],bgLight[1],sizeof bgLight[0]) ||
+            memcmp(bgLight[0],bgLight[2],sizeof bgLight[0]) || memcmp(bgLight[0],bgLight[3],sizeof bgLight[0]) ||
+            memcmp(bgLight[0],bgLight[4],sizeof bgLight[0]);
+    }
+    cached=20+m->stage;
+    return 1;
+}
 static void battle(const Menu *m) {
     if(game.finished && game.endTick>=96) {victory(m);return;}
     for(int i=0;i<2;i++) if(capture_scene(&game.p[i].book)) {
@@ -1108,30 +1142,7 @@ static void battle(const Menu *m) {
         return;
     }
     int changed=cached!=20+m->stage;
-    if(changed) {
-        char file[128];
-        const char *src=source_def(1,m->stage);
-        if(src) {
-            movingBg=0;
-            if(!raw_scene(src,&panorama[0][0],&frontBg)) {
-                memset(panorama,0,sizeof panorama);frontBg.count=0;
-            }
-        } else {
-        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"stage.jpg");
-        else snprintf(file,sizeof file,ROOT "s%d.jpg",m->stage);
-        if(!photo(file,&panorama[0][0],AW,AH)) memset(panorama,0,sizeof panorama);
-        if(m->stage>=BASE_MAPS) mod_path(file,1,m->stage,"motion.gz");
-        else snprintf(file,sizeof file,ROOT "bg%d.gz",m->stage);
-        gzFile bgFile=gzopen(file,"rb");
-        movingBg=read_all(bgFile,bgLight[1],4*sizeof bgLight[0]);
-        read_front(bgFile);
-        if(bgFile) gzclose(bgFile);
-        if(movingBg) movingBg=memcmp(bgLight[0],bgLight[1],sizeof bgLight[0]) ||
-            memcmp(bgLight[0],bgLight[2],sizeof bgLight[0]) || memcmp(bgLight[0],bgLight[3],sizeof bgLight[0]) ||
-            memcmp(bgLight[0],bgLight[4],sizeof bgLight[0]);
-        }
-        cached=20+m->stage;
-    }
+    if(changed && !prepare_stage(m)) return;
     int shake=game.shake?(game.shake%2?3:-3):0;
     camera(changed || !game.ticks,m->stage,shake);
     ground+=shake;

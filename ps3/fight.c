@@ -31,7 +31,7 @@ _Static_assert(sizeof(Frame)==276,"AIR record size");
 static int load_cast(Actor *p,int id) {
     char path[128];
     int local=id>=FIRST_MOD;
-    static unsigned char compressed[600000];
+    Bytef *compressed=packed; // mutually exclusive with SFF and entry decoding
     CastData *a=&p->cast;
     gzFile in=gzopen(local?mod_path(path,0,id,"casts.gz"):ROOT "casts.gz","rb");
     if(!in) return 0;
@@ -55,7 +55,7 @@ static int load_cast(Actor *p,int id) {
             uint32_t n;
             uLongf bytes=4*r->w*r->h;
             if(used+r->w*r->h>900000 || fseek(bank,r->off,SEEK_SET) ||
-               fread(&n,4,1,bank)!=1 || n>sizeof compressed || fread(compressed,1,n,bank)!=n ||
+               fread(&n,4,1,bank)!=1 || n>600000 || fread(compressed,1,n,bank)!=n ||
                uncompress((Bytef *)(p->atlas+used),&bytes,compressed,n)!=Z_OK || bytes!=4u*r->w*r->h) {
                 ok=0;break;
             }
@@ -78,11 +78,11 @@ static int load_entries(Actor *p,int id) {
     uint32_t entry[2]={0};
     FILE *f=fopen(local?mod_path(path,0,id,"entries.bin"):ROOT "entries.bin","rb");
     if(!f) return 0;
-    static Bytef compressed[1600000],raw[1600000];
+    Bytef *compressed=packed,*raw=plane;
     int ok=!fseek(f,local?0:id*8,SEEK_SET) && fread(entry,1,8,f)==8 &&
-        entry[1]<=sizeof compressed && !fseek(f,entry[0],SEEK_SET) && fread(compressed,1,entry[1],f)==entry[1];
+        entry[1]<=1600000 && !fseek(f,entry[0],SEEK_SET) && fread(compressed,1,entry[1],f)==entry[1];
     fclose(f);
-    uLongf size=sizeof raw;
+    uLongf size=1600000;
     if(!ok || (!local && crc32(0,compressed,entry[1])!=expected[id].entry)) return entry_error(id,__LINE__,entry[1]);
     int status=uncompress(raw,&size,compressed,entry[1]);
     if(status!=Z_OK || size<40) return entry_error(id,__LINE__,status);
@@ -230,7 +230,9 @@ static int read_titles(Actor *p,int id) {
     fclose(f);
     return ok;
 }
+static const char *loadPart;
 static int enter(Menu *m,int i,int slot) {
+    loadPart="selecao";
     if(!m || (unsigned)i>=2 || (unsigned)slot>=sizeof m->picks[0]/sizeof(int)) return 0;
     Actor *p=game.p+i;
     memset(&p->back,0,offsetof(struct Retreat,pcm));
@@ -252,8 +254,15 @@ static int enter(Menu *m,int i,int slot) {
         FILE *bank=fopen(ROOT "tech.bin","rb");
         int valid=load_book(&p->book,bank,selected);
         if(bank) fclose(bank);
-        if(!valid || !load_poses(p,selected)) return 0;
-        if(!load_cues(&p->book,selected) || !read_titles(p,selected)) return 0;
+        loadPart="tech";
+        if(!valid) return 0;
+        loadPart="poses/retreat";
+        if(!load_poses(p,selected)) return 0;
+        loadPart="cues/impact/windows";
+        if(!load_cues(&p->book,selected)) return 0;
+        loadPart="guide";
+        if(!read_titles(p,selected)) return 0;
+        loadPart="cancel";
         FILE *links=fopen(ROOT "cancel.bin","rb");
         valid=get_at(links,selected*640,p->book.gates,640) &&
               crc32(0,(Bytef *)p->book.gates,640)==expected[selected].gates;
@@ -261,9 +270,14 @@ static int enter(Menu *m,int i,int slot) {
         if(!valid) return 0;
     }
     if(src) {
+        loadPart="pasta DEF";
         if(!raw_load(p,src,i)) return 0;
     } else {
-    if(!load(p,selected) || !load_cast(p,base)) return 0;
+    loadPart="sprites/entradas";
+    if(!load(p,selected)) return 0;
+    loadPart="casts";
+    if(!load_cast(p,base)) return 0;
+    loadPart="retrato/eventos";
     if(selected==134) {
         memset(&p->cast,0,sizeof p->cast);
         p->artCount[8]=p->artCount[9]=0;
@@ -336,10 +350,24 @@ static void start_intro(void) {
     game.delay=game.introLength=duration+76;
 }
 #include "raw_stage.h"
+// A stopped console leaves the last completed I/O checkpoint on the HDD.
+// Only written during loading, never on a frame-by-frame basis.
+void fight_checkpoint(const Menu *m,const char *step) {
+    FILE *out=fopen(ROOT "loading.txt","w");
+    if(!out) return;
+    fprintf(out,"01.14 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fclose(out);
+}
+unsigned char *stage_workspace(size_t *capacity) {
+    *capacity=sizeof plane;
+    return plane;
+}
 int begin_fight(Menu *m,int second) {
     char path[128];
     memset(&game,0,sizeof game);
     if(!m || m->stage<0 || m->stage>=map_count()) return 0;
+    m->status=-2;
+    fight_checkpoint(m,"camera");
     const char *stageSource=source_def(1,m->stage);
     int ok=1;
     if(stageSource) {
@@ -369,9 +397,18 @@ int begin_fight(Menu *m,int second) {
     game.finished=game.wins[0]=game.wins[1]=0;
     game.endTick=game.paused=game.over=game.clock=game.shake=game.hitstop=0;
     game.second=second;game.result=ROUND_KO;
-    if(!ok || !enter(m,0,0) || !enter(m,1,0)) {
-        memset(&game,0,sizeof game);return 0;
+    if(!ok) return 0;
+    for(int side=0;side<2;side++) {
+        m->status=-3-side;
+        fight_checkpoint(m,side?"carregando P2":"carregando P1");
+        if(!enter(m,side,0)) {
+            char message[80];
+            snprintf(message,sizeof message,"erro P%d %s",side+1,loadPart);
+            fight_checkpoint(m,message);
+            memset(&game,0,sizeof game);return 0;
+        }
     }
+    m->status=0;
     start_intro();
     m->screen=FIGHT;
     return 1;

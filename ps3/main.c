@@ -44,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.39.8 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.39.14 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -80,6 +80,7 @@ int main(void) {
     Menu m={0};
     defaults(&m.cfg);
     mkdir(ROOT "chars",0755);mkdir(ROOT "stages",0755);mkdir(ROOT "sound",0755);
+    startup("catalogo",0,0);
     scan_catalog();
     settings_file(&m.cfg,ROOT "menu.cfg",0);
     m.seed=(unsigned)time(NULL);
@@ -133,7 +134,14 @@ int main(void) {
                 intro=0;
                 effect=-1;
                 if(!begin_fight(&m,!ioPadGetInfo(&info) && info.connected>=2)) {
-                    m.screen=STAGE;m.status=-1;
+                    m.screen=STAGE;
+                } else {
+                    fight_checkpoint(&m,"imagem do mapa");
+                    if(!prepare_stage(&m)) {
+                        fight_checkpoint(&m,"erro imagem do mapa");
+                        memset(&game,0,sizeof game);
+                        m.screen=STAGE;m.status=-5;
+                    } else fight_checkpoint(&m,"audio e primeiro quadro");
                 }
             }
         } else if(m.screen==FIGHT) {
@@ -193,6 +201,7 @@ int main(void) {
         if(flipped) waitFlip();
         if(changed) present(ctx,&buffers[id],offset+id*stride);
         if(!flip(ctx,id)) {startup("falha no flip",w,h);break;}
+        if(!inBattle && m.screen==FIGHT) fight_checkpoint(&m,"luta iniciada");
         if(!flipped) startup("executando",w,h);
         flipped=1;id^=1;tick++;
     }

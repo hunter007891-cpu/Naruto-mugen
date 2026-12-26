@@ -136,3 +136,7 @@ static inline int captured_pose(Actor *q,Frame *frame) {
     }
     return 0;
 }
+
+void fight_checkpoint(const Menu *,const char *);
+unsigned char *stage_workspace(size_t *);
+int stage_photo(const char *,unsigned *,int,int,unsigned char *,size_t);

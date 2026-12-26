@@ -1,15 +1,16 @@
 # PS3 | 0.39.14
 
-O jogador instala o PKG sobre NMBC00039 versão 01.13. Os passos abaixo são para recompilar.
+O jogador instala o PKG sobre NMBC00039 versão 01.12 ou 01.13. Os passos abaixo são para recompilar.
 
 ## Compilar o patch
 
-Extraia [Fonte-0.39.14.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.14.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
+Extraia [Fonte-0.39.14.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.14.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) e [Recursos-Patch-0.39.13.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.13.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
 
     bash tools/setup.sh
     S=/workspace/scratch
     mkdir -p "$S/v39"
     unzip -o Recursos-0.39.zip -d "$S/v39"
+    unzip -o Recursos-Patch-0.39.13.zip -d "$S/changes3913"
     ELF_ONLY=1 bash ps3/build.sh --reuse
     bash ps3/check.sh
     bash ps3/patch.sh
@@ -22,6 +23,7 @@ Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualizaç
 
     USRDIR="$GAME/USRDIR"
     python3 ps3/check_install.py "$S/Patch-0.39.14.pkg" "$(cat "$S/patchpath3914")/build/pkg" "$GAME"
+    bash ps3/check_stage_load.sh "$USRDIR"
     bash ps3/check_identity.sh "$USRDIR"
     bash ps3/check_direct.sh "$USRDIR" "$ROOT"
     bash ps3/check_forms.sh "$ROOT" "$USRDIR"
@@ -37,10 +39,12 @@ Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualizaç
 
 Use um perfil de teste com a 01.13 atualizada, dois extras preparados, a pasta Iwabe em chars e Gedo_Mazo e Puente Kannabi em stages/PC398. Acrescente as pastas G6_Naruto_Kid_1_Tail e G6_Sasuke_Kid_CS2 em chars, Bridge e Tsukuyomi Battle em stages/PC399. Para forçar a leitura direta sem tocar nos originais, os DEF de teste receberam uma linha de comentário em cópias privadas. Para uso normal, basta copiar a pasta.
 
-Com o menu aberto em Xvfb :0, áudio Game.monitor e teclas padrão do RPCS3, execute os comandos abaixo. Reinicie o jogo antes de repetir com marca em vez de cauda. O roteiro depende da ordem das pastas acima.
+Com o menu aberto em Xvfb :0, áudio Game.monitor e teclas padrão do RPCS3, execute os comandos abaixo. O sorteio varia conforme o relógio.
 
-    WAIT_BOOT=3 bash ps3/capture.sh :0 1280x720 cauda
-    bash ps3/video.sh cauda
+    WAIT_BOOT=3 bash ps3/capture.sh :0 1280x720 sorteio
+    bash ps3/video.sh sorteio
+
+Para reproduzir o teste de recuperação, em um perfil descartável crie a última subpasta de stages com o nome ZZ_bad3914. Use nela um DEF com as seções Info, StageInfo, BGDef e BG 0, localcoord de 1280,720, spr apontando para teste.sff e spriteno igual a 0,0. O arquivo teste.sff deve conter apenas os 11 caracteres ElecbyteSpr. Reinicie e repita os dois comandos acima com retorno no lugar de sorteio. A captura escolhe o mapa incompleto e depois Bridge. A ordem de pastas e o número de mapas influem no roteiro. Remova a pasta de teste do perfil ao terminar. Para ver os tempos exatos das gravações, consulte os arquivos steps incluídos no ZIP.
 
 ## Compilação da base histórica 0.39 com o commit f2ed9a0
 

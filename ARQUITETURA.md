@@ -10,6 +10,12 @@ O cache identifica os arquivos completos antes de usar um dos 134 perfis. Uma al
 4. `raw_tech.h` codifica o corpo e um Helper com BindToRoot no mesmo banco de quadros. Para a configuração suportada, o Helper começa na origem do pai, se liga à posição explícita e ativa a colisão entre os dois StateTypeSet. Falha em qualquer trilha descarta a operação. O caso de teste é 2200 e 2205. Os efeitos de saída após a mudança para 2206 ainda não são reproduzidos.
 5. `raw_overlay.h` identifica Explod aditivo vinculado a P1, com duração e vínculo indefinidos, prioridade superior e um identificador protegido por NumExplod. `bound_layer.h` desenha o AIR na escala declarada, com relógio e LoopStart próprios. O atlas é o do lutador. A troca de estado interrompe o desenho da camada anterior. Cada pose ou ataque normal tem uma camada de até 24 quadros. O leitor mantém até 96 regras visuais durante a carga.
 
+## Fluxo de carregamento e recuperação
+
+A transição READY lê câmera, P1, P2 e imagem antes de atualizar o áudio e desenhar o primeiro quadro de luta. A função fight_checkpoint fecha loading.txt após cada gravação. Ela guarda os índices sorteados e a etapa atual. A checagem funciona mesmo se o usuário não souber quais personagens o modo Random resolveu. Falhas detectadas retornam a STAGE com os lutadores selecionados. O arquivo startup.txt informa a etapa anterior à entrada no menu.
+
+O leitor JPEG toma emprestada a área plane depois que os dois lutadores terminam de usar o SFF. A imagem vira o panorama de 1920×1080 antes de liberar essa área. As cargas de casts e entradas também compartilham os buffers temporários, sem leituras concorrentes. O atlas sparks.gz de 15.828.244 bytes tem reserva de 16.000.000. A soma de capacidades de buffers físicos no RSX não se altera. O fluxo ainda executa leituras síncronas do HDD.
+
 ## Cenário e custo
 
 O decodificador PCX de SFF1 processa pares RLE mesmo quando o marcador e a cor caem em blocos diferentes de 64 KiB. Ele descarta o preenchimento no fim da linha. Para imagens grandes conserva índices de paleta nos 10 MiB de plane e depois nos 5 MiB de packed, reservando o primeiro bloco para entrada. Índices de um cenário são consumidos antes da próxima decodificação. Não há um segundo panorama em RGBA para essa operação.

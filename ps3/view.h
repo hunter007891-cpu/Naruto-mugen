@@ -10,3 +10,4 @@ void opening(uint32_t *,const Menu *,int,const int *,int);
 void versus(uint32_t *,const Menu *,int);
 
 void release_battle(void);
+int prepare_stage(const Menu *);

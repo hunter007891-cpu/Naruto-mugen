@@ -30,3 +30,5 @@ gcc -std=c11 -Wall -Wno-unused-function -fsanitize=undefined ps3/test_palette.c 
 "$tmp/palette"
 gcc -std=c11 -O2 -Wall -Werror -fsanitize=undefined ps3/test_foreground.c -lm -lz -o "$tmp/foreground"
 "$tmp/foreground"
+gcc -std=c11 -O2 -Wall -Werror -fsanitize=undefined ps3/test_random.c ps3/menu.c -o "$tmp/random"
+"$tmp/random"
