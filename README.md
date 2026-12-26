@@ -1,4 +1,18 @@
-# Mugen Battle Clímax 0.39.16 para PS3 HEN
+# Mugen Battle Clímax 0.39.17 para PS3 HEN
+
+**[Baixar Patch-0.39.17.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.17.pkg)** · 33.019.360 bytes · NMBC00039
+
+Se o XMB mostra **01.16**, feche o jogo, ative o HEN e instale só esse arquivo pelo Package Manager. Confira **01.17** no XMB. Mantenha a base e os patches anteriores. O multiMAN não é necessário.
+
+No Treino, com três barras, use **↓ + Triângulo** com Gaara para ver as três ondas ou **↓ + X** com Sakura Guerra para chamar Katsuyu. Com Kimimaro, comece perto e use **X → Triângulo → Triângulo → Triângulo**, confirmando os impactos.
+
+[Gaara](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Gaara3917.mp4) · [Sakura Guerra](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Katsuyu3917.mp4) · [Sorteio](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteado3917.mp4) · [Relatório e comandos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3917.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.17.zip) · [Recursos para recompilar](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.17.zip)
+
+Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [0.39.16](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg) → [0.39.17](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.17.pkg).
+
+## Histórico
+
+## 0.39.16
 
 **[Baixar Patch-0.39.16.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg)** · 37.187.968 bytes · NMBC00039
 
@@ -7,10 +21,6 @@ Se o XMB mostra **01.15**, feche o jogo, ative o HEN e instale somente esse PKG 
 A atualização recupera oito especiais e duas continuações de combo em nove lutadores. Para testar, escolha Sakura no Treino e aperte **↓ + X** com dois níveis de chakra. O salto inicia o movimento e o golpe acerta ao cair. A lista de golpes na pausa identifica as rotas de aterrissagem pelo estado de origem e pelo destino. Os comandos usam o mapeamento atual do controle.
 
 [Gravação da Sakura](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sakura3916.mp4) · [Tsunade](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Tsunade3916.mp4) · [Sorteio](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Aleatorio3916.mp4) · [Relatório e comandos](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3916.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.16.zip) · [Recursos para recompilar](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.16.zip)
-
-Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [0.39.16](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg).
-
-## Histórico
 
 ## 0.39.15
 
