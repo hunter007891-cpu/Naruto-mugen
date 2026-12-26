@@ -151,7 +151,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3917.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech393.bin",id,&patch,expected[id].tech)) && unpack_book(b,plane,plane+patch)) return 1;
@@ -374,8 +375,13 @@ static int start_tech(Actor *p,int key,int dir) {
         p->power-=m->cost;
         if(m->events) for(int k=0;k<m->count;k++) {
             Part *e=m->part+k;
+            if(e->kind==EVENT_TRACK && e->near==AIR_CANCEL_OP) {
+                p->vy=m->part[0].vy;
+                p->subY=p->y*1000;
+            }
             if(e->kind==EVENT_TRACK && (e->near==DEFER_COST_OP || e->near==ENTRY_POWER_OP)) p->power+=e->x;
         }
+        if(p->power<0) p->power=0;
         if(p->power>9000) p->power=9000;
         b->current=i+1;b->tick=b->helperTick=0;
         b->held=b->branchEnd=b->reversed=b->targetDelay=0;

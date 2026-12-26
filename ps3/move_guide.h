@@ -15,17 +15,19 @@ static inline int guide_slot(const Actor *a,int button,int air) {
     return a->motion.attack[k]>0?k:-1;
 }
 // The route table may include destinations without a playable track.
-// Publish only links into or out of an installed jumping combo.
-static inline int guide_landing(const Book *b,const unsigned char *r) {
+// Include installed combo continuations and their landing transitions.
+static inline int guide_chain(const Book *b,const unsigned char *r) {
     int from=r[0]*256+r[1],to=r[2]*256+r[3];
     for(int j=0;j<b->count;j++) {
         const Technique *m=b->list+j;
-        if(m->key<12 || m->key>23 || !m->events) continue;
+        if(m->key<12 || m->key>23) continue;
+        if(m->id==to) return 1;
+        if(!m->events) continue;
         for(int i=0;i<m->count;i++) {
             const Part *e=m->part+i;
             if(e->kind!=EVENT_TRACK || e->near!=LAND_OP) continue;
             int t;
-            if(to==m->id || from==m->part[body_age(m,e->far,&t)].id) return 1;
+            if(from==m->part[body_age(m,e->far,&t)].id) return 1;
         }
     }
     return 0;
@@ -45,7 +47,12 @@ static inline int guide_count(const Actor *a) {
         int k=guide_slot(a,b,0);
         if(k>=0) for(int j=0;j<3;j++) if(a->motion.script[k].link[j]&255) count++;
     }
-    for(int i=0;i<a->book.routeCount;i++) count+=guide_landing(&a->book,a->book.routes[i]);
+    for(int i=0;i<a->book.count;i++) {
+        const Technique *m=a->book.list+i;
+        if(m->events) for(int k=0;k<m->count;k++)
+            count+=m->part[k].kind==EVENT_TRACK && m->part[k].near==AIR_CANCEL_OP;
+    }
+    for(int i=0;i<a->book.routeCount;i++) count+=guide_chain(&a->book,a->book.routes[i]);
     return count;
 }
 static inline int guide_pages(const Actor *a) {

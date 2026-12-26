@@ -1,3 +1,11 @@
+# 0.39.17 | Duração dos auxiliares e confirmação de acerto
+
+A partir do manifesto 3916, add_helpers.py localiza cada estado na pasta do respectivo DEF. A seleção de estados para este patch é explícita. O compilador verifica a origem, o comando e o espaço antes de unir o novo registro ao banco anterior. O perfil 136 é a forma de Hagoromo. Não é uma célula extra na seleção. O carregamento verifica o identificador do perfil antes de utilizar os recursos e recua para bancos anteriores nas posições vazias do patch.
+
+helper_timing.py acompanha ChangeState até DestroySelf. Rejeita ciclos e limita a visita a oito estados. Para NumHelper igual a zero, considera os nascimentos até o primeiro instante permitido em que nenhum auxiliar permanece ativo. As três ondas começam nos ticks 30, 95 e 160. Cada uma dura 120 + 22 ticks. O estado termina em 302. O renderizador usa a redução de escala vertical do AngleDraw quando reconhecida.
+
+O combate registra qual auxiliar atingiu o alvo. As transições distinguem o instante exato de um tempo mínimo e verificam contato antes de abrir a continuação. A lista na pausa mostra os destinos associados à rota. test_helper_paths.c percorre os dois sentidos usando os arquivos da instalação e o ciclo de atualização do combate. A cobertura de extração continua restrita aos padrões identificados.
+
 # 0.39.16 | Do salto ao impacto
 
 A compilação usa o DEF da pasta original e os estados CNS, comandos CMD, quadros AIR, imagens SFF e amostras SND já referenciados. add_landings.py seleciona dez raízes auditadas na lista de pendências. A geração exige um comando reconhecido ou uma transição anterior real. Exige também ChangeState com condição de altura, lançamento por VelSet e PosSet em zero no destino. O binário usa a mesma estrutura Part e o mesmo espaço reservado em Book.

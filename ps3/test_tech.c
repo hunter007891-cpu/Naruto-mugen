@@ -51,7 +51,9 @@ int main(int argc,char **argv) {
                 Part *e=m->part+k;
                 if(e->kind==EVENT_TRACK && (e->near==DEFER_COST_OP || e->near==ENTRY_POWER_OP)) deferred+=e->x;
             }
-            assert(deferred>=0 && deferred<=m->cost);
+            // A larger CNS debit than the activation threshold saturates at zero.
+            assert(deferred>=-9000 && deferred<=m->cost);
+            if(deferred<0) deferred=0;
             int actual=input_key(p,i,m->key);
             if(actual!=m->key) fprintf(stderr,"input %d state %d key %d actual %d freeze %d hitstop %d used %d\n",i,m->id,m->key,actual,p->freeze,game.hitstop,p->cmd.used);
             assert(actual==m->key);

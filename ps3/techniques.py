@@ -4,6 +4,7 @@ from pathlib import Path
 import branch_tracks as bt
 import bound_helpers as bh
 import capture_states as cs
+import helper_timing as ht
 from PIL import Image
 from tech_timing import MAX_PARTS, spawn_times, coordinate, fall_time, super_pause, dynamic_damage
 from io import StringIO
@@ -69,7 +70,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=(),isolated=None):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=(),isolated=None,linked=None):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -80,6 +81,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     from tech_timing import base_expressions
     active_form=FORMS[index-134][1] if index>=134 else 0
     text=base_expressions(text,folder.name)
+    if linked:text=ht.prepare(text)
     # Startup offsets that are never assigned in this fighter's states.
     zero_offsets=set()
     for v in (11,14):
@@ -142,6 +144,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 print(index,anim,key,'missing empty tail',t,file=sys.stderr)
                 off,w,h,ax,ay,ratio=sprite((-1,-1),1,False,cap)
             boxes=hit if attack else []
+            if linked and attack and scale!=1:
+                # Explicit helper size.xscale/yscale affects both the visible
+                # sprite and collision rectangles, unlike AngleDraw.
+                boxes=[tuple(round(v*scale) for v in box) for box in boxes]
+                hurt=[tuple(round(v*scale) for v in box) for box in hurt]
             if len(boxes)>64 or len(hurt)>64:raise ValueError
             rows.append(pack(off,w,h,round(x*scale)+(ax-round(w*ratio/1000) if flip else -ax),
                          round(y*scale)-ay,ratio,int(flip)|flags.get((anim,j+first),0),min(600,t) if t>0 else 1,len(boxes),len(hurt))+
@@ -274,9 +281,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 cc=cs.resolve_loops(controls(child),zero_offsets)
                 if expanded and victim and extra_capture:
                     scene=cs.scene_length(cc,controls(states[hit['p2stateno']]),time)
-                linked=expanded and extra_capture and cs.bound_attack(cc,states,controls,clips,fields,time,
+                linked_hit=expanded and extra_capture and cs.bound_attack(cc,states,controls,clips,fields,time,
                              resolve_animation(fields(child.split('[')[0]),cc,-1))
-                if scene or ((damage or victim or linked) and any(c.get('type')=='targetbind' for c in cc)):
+                if scene or ((damage or victim or linked_hit) and any(c.get('type')=='targetbind' for c in cc)):
                     grab=int(hit['p1stateno'])
             if status:vals=0,vals[1],vals[2],status
         if opener and hit and hit.get('damage')=='0' and any(r[5] for r in clip):status=vals[3]
@@ -284,6 +291,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             push=impact(body)[0];lift=reaction(body,0)[2]
         else:push=lift=0
         gate=hit.get('trigger1','') if hit else ''
+        if linked and hit:
+            m=re.fullmatch(r'time%(\d+)=0',bt.compact(gate))
+            if m:gate='timemod='+m[1]+',0'
         period=re.fullmatch(r'timemod\s*=\s*(\d+),\s*0',gate)
         # A collision-only beam with a literal unconditional HitDef
         # rearms each tick while MoveType is A.
@@ -320,8 +330,15 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if sustained and k=='statetypeset' and h.get('movetype')=='i' and when:
                 duration=when
                 break
+            if linked and k=='bindtoroot' and parent:
+                gate=re.fullmatch(r'root,stateno=(\d+)',bt.compact(h.get('triggerall','')))
+                if gate and gate[1]!=parent[4]:continue
             if k=='bindtoroot' and kind and when==0 and re.fullmatch(r'-?\d+\s*,\s*-?\d+',h.get('pos','')):
                 x,y=pair(h['pos'])
+            if linked and k=='bindtoroot' and parent and active_form==6:
+                # The Senpo DEF selects var(6), with the base var(11) offset.
+                m=re.fullmatch(r'(-?\d+),ifelse\(root,var\(11\)>0,-?\d+,(-?\d+)\)',bt.compact(h.get('pos','')))
+                if m:x,y=map(int,m.groups())
             if k=='bindtoparent' and kind and when==0:
                 bound=True
                 if parent:
@@ -373,6 +390,30 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     break
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
+        if linked and root:
+            air=ht.air_cancel(ctrls,states,controls,fields)
+            if air:
+                tick,button,dest,bx,by=air
+                ops.append((int(n),27,tick,1,button,0,dest))
+                ops.append((dest,bt.BOUNCE,0,1,bx,by,0))
+            duration=ht.wait_for_helpers(ctrls,duration,clip,states,clips,controls,fields,time)
+            # CMD threshold is tested before entry. Statedef poweradd is a
+            # separate delta and can consume more than the threshold.
+            if 'poweradd' in head:
+                adjustment=cost+int(head['poweradd'])
+                if adjustment:ops.append((int(n),25,0,1,adjustment,0,0))
+        if linked and kind==1:
+            shrink=ht.fade(ctrls)
+            if shrink:
+                begin,span=shrink
+                ops.append((int(n),26,start,duration,begin,span,0))
+            # Projectile which changes to a non-attacking state on contact.
+            for c in ctrls:
+                if c.get('type')!='changestate' or bt.compact(c.get('trigger2',''))!='movecontact=1':continue
+                expiry=time(c.get('trigger3',''),clip)
+                if expiry and vx and fields(states[c['value']].split('[')[0]).get('movetype')=='i':
+                    duration=min(480,expiry)
+                    anchor|=16
         if extra_capture and not kind:
             jump=cs.landing(ctrls,states,controls,time,clip if isolated else ())
             if jump and len(events)<4:
@@ -492,6 +533,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     anim=alias
         if extra_capture and kind==1 and hit and period:
             cutoff=re.fullmatch(r'time<(\d+)',bt.compact(hit.get('triggerall','')))
+            if linked and not cutoff:
+                ops.append((int(n),bt.WINDOW,start,duration,0,0,0))
             if cutoff and 0<int(cutoff[1])<=duration:
                 pause=next((num(c.get('time')) for c in ctrls if c.get('type')=='pause'
                             and 'triggerall' not in c and bt.compact(c.get('trigger1',''))=='movehit=1'
@@ -563,6 +606,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if spin:off,count=rotating(clip,scale,spin,duration)
             else:off,count=pictures(anim,scale,bool(vals[0] or contact_only or status or grab or counter))
         except (ValueError,IndexError,KeyError,OSError,StopIteration):
+            if linked:print('missing frame',index,n,anim,sys.exc_info()[1],file=sys.stderr)
             reason='quadro_ou_sprite_indisponivel'
             return
         hidden=any(c.get('type')=='assertspecial' and c.get('trigger1')=='1' and c.get('flag')=='invisible' for c in ctrls)
@@ -681,11 +725,22 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                         c.get('type')=='removeexplod' and c.get('id','-1') in ('-1',h.get('id')) and
                         time(c.get('trigger1',''),[])==0 for c in controls(states.get(str(follow),''))):
                     loop=duration-when
+            fx_ratio=0
+            if linked:
+                scales=h.get('scale','1').split(',')
+                if len(scales)==2:
+                    ratio=round(1000*float(scales[1])/sc)
+                    if not 0<ratio<=4000:raise ValueError('effect scale')
+                    if ratio!=1000:fx_ratio=-ratio
+                if h.get('removetime')=='-1':
+                    stop=next((time(e.get('trigger1',''),clip) for e in ctrls
+                               if e.get('type')=='removeexplod' and e.get('id','-1') in ('-1',h.get('id'))),None)
+                    loop=max(1,(stop or duration)-when)
             if int(n) in summons and 'trigger2' in h:
                 second=time(h['trigger2'],clip)
                 if second is not None and when!=second and 0<=second<duration:
                     art.append(pack(0,0,0,a,2|anchor,start+second,max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
-            art.append(pack(length if loop else 0,0,0,a,2|anchor,start+when,loop or max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
+            art.append(pack(length if loop else 0,fx_ratio,0,a,2|anchor,start+when,loop or max(1,min(180,length)),x+dx,y+dy,0,pos,cnt,*([0]*29)))
     data.extend(bytes(4))
     commands=sorted(command_list(folder,is_giant,active_form),key=lambda e:('susano' not in e[3],e[2]))
     if active_form:
@@ -698,9 +753,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     extra=list(dict.fromkeys(t for _,t,*_ in routes if t not in attacks))[:12]
     for j,t in enumerate(extra):
         commands.append((t,0,12+j,'combo'))
-    if isolated:
-        state,key=isolated
-        commands=([c for c in commands if (c[0],c[2])==isolated] if key<12 else [(state,0,key,'combo')])
+    if isolated or linked:
+        state,key=isolated or linked
+        commands=([c for c in commands if (c[0],c[2])==(state,key)] if key<12 else [(state,0,key,'combo')])
         assert len(commands)==1 and not routes
     clone_keys=set()
     for n,cost,key,label in commands:
@@ -800,8 +855,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
         if side==112 and capture_set and not compact_fx:
-            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons,isolated)
-        return compile_book(folder,dest,index,{160:112,112:80,80:56,64:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons,isolated=isolated)
+            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons,isolated,linked)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56,64:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons,isolated=isolated,linked=linked)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)

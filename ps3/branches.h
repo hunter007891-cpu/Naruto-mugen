@@ -49,6 +49,16 @@ static int branch_attack(Actor *p,int button,int technique) {
     // A landing starts a new command clock. Only the active body can cancel.
     if(technique && m->events) for(int j=0;j<m->count;j++) {
         Part *e=m->part+j;
+        if(e->kind==EVENT_TRACK && e->near==AIR_CANCEL_OP && e->id==state &&
+           b->contactState==state && b->contactType==2 && age==e->start && button==e->x) {
+            for(int a=10;a<13;a++) if(p->motion.attack[a]==e->far) {
+                int old=b->current;
+                b->current=0;
+                if(strike(p,a)) { b->prior=state;return 1; }
+                b->current=old;
+            }
+            return 0;
+        }
         if(e->kind==EVENT_TRACK && e->near==LAND_OP && b->tick>=e->far) {
             int t;
             state=m->part[body_age(m,b->tick,&t)].id;

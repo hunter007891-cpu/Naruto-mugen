@@ -1,69 +1,72 @@
-# Mugen Battle Clímax 0.39.16 | Impacto ao aterrissar
+# Mugen Battle Clímax 0.39.17 | Invocações, ondas e combos
 
-**Patch para NMBC00039, versão 01.16 no XMB.** Com o jogo fechado e HEN ativado, instale Patch-0.39.16.pkg sobre a 01.15 pelo Package Manager. Não é necessária nenhuma operação no multiMAN. O PKG depende dos dados anteriores. A ordem de instalação do zero está no README.
+**NMBC00039 · Patch-0.39.17.pkg · 33.019.360 bytes**
+Com o jogo fechado e o HEN ativado, instale sobre a 01.16 pelo Package Manager e confira 01.17 no XMB. Preserve a instalação anterior. O README indica a sequência para uma instalação do zero. Não é preciso abrir o multiMAN.
 
-## Resultado verificado
+## O que mudou
 
-✔️ O importador descartava movimentos cujo estado inicial contém a subida, mas não contém a caixa de ataque e o dano do golpe. A correção segue o ChangeState do CNS até o estado de impacto. Os oito especiais e duas continuações usam estados e recursos das respectivas pastas do PC. Nenhum arquivo do personagem foi editado.
+✔️ O patch habilita oito entradas de especial na base, uma em forma alternativa e quatro estados de combo em três sequências de Kimimaro. O gerador leu os arquivos DEF, CMD, CNS, AIR, SFF e SND das pastas correspondentes. Os arquivos de personagem permaneceram intactos. A tabela de comandos regenerada do PC confere byte a byte com pc_inputs.h.
 
-✔️ A seleção aleatória iniciou uma luta de Shino contra Gedō Mazō no cenário 17 pelo pacote instalado. Sakura e Tsunade também entraram na luta contra o perfil 11 no cenário 3. Cada vídeo inclui seleção, carregamento, combate, áudio, FPS e menu de pausa.
+✔️ A luta já respeita a espera pelo último auxiliar para os padrões de NumHelper identificados. Gaara e Hagoromo produzem ondas nos ticks 30, 95 e 160. A duração inclui os 22 ticks finais do auxiliar após os 120 de atividade. O estado acaba no tick 302. O código também aplica o encolhimento vertical do efeito e a periodicidade de quatro ticks do ataque. Sakura Guerra gera os auxiliares de Katsuyu nos ticks 40 e 45. A lista na pausa mostra as continuações reconhecidas.
 
-🟡 São testes em RPCS3 e no simulador nativo do projeto. O Super Slim do jogador não foi testado nesta versão. As medições abaixo não garantem 60 FPS no console.
+## Controle padrão no Treino
 
-## Comandos para testar
+M significa baixo, diagonal baixo/trás e trás, em relação ao adversário. Termine com o botão indicado. O mínimo vem da condição de entrada do CMD. O consumo segue o valor do estado CNS e o saldo fica limitado a zero. Os ensaios partiram de 8.000 de chakra. O contato é contado por tentativa, mesmo quando o especial acerta várias vezes.
 
-Os botões são os do controle padrão. M indica a sequência baixo, diagonal baixo/trás, trás. Conclua com o botão em até 15 ticks. Trás é relativo ao oponente. O sinal + indica pressionar junto. Os estados identificam a pasta correta mesmo quando existem outras versões do lutador.
-
-| Perfil | Estados | Entrada | Chakra mínimo | Consumo | Contatos nas simulações |
+| Perfil | Estados | Comando | Mínimo | Consumo | Com contato |
 |---|---|---|---:|---:|---:|
-| Sakura 22 | 3200 → 3201 | ↓ + X | 2000 | 2000 | 36/36 |
-| Choji 38 | 3200 → 3201 | ↓ + Triângulo | 3000 | 3000 | 36/36 |
-| Tsunade 46 | 1400 → 1401 | M + Triângulo | 1000 | 1000 | 24/36 |
-| Raikage Ay 60 | 3000 → 3001 | ↓ + X | 2000 | 2000 | 36/36 |
-| Darui 61 | 1000 → 1001 | M + X | 1000 | 1000 | 30/36 |
-| Suigetsu 68 | 1500 → 1501 | M + Triângulo | 1000 | 1000 | 30/36 |
-| Killer Bee 99 | 1100 → 1101 | M + X | 500 | 500 | 36/36 |
-| Sarada 112 | 3100 → 3101 | ↓ + Quadrado | 2500 | 2000 | 36/36 |
+| Sakura Guerra 23 | 3000 → 3050 e 3051 | ↓ + X | 2000 | 3000 | 60/66 |
+| Gaara 42 | 3200 → 3250 → 3251 | ↓ + Triângulo | 3000 | 3000 | 66/66 |
+| Kabuto 63 | 1800 → 1850 | ↓ + Triângulo | 1500 | 1500 | 64/66 |
+| Kabuto Sennin 64 | 1300 → 1350 | M + X | 1500 | 1500 | 66/66 |
+| Orochimaru Guerra 65 | 238 → 239 | M + Quadrado | 1000 | 1000 | 66/66 |
+| Konohamaru Sensei 114 | 1100 → 1101 | M + X | 1000 | 1000 | 66/66 |
+| Hagoromo 117 | 1300 → 1350 → 1351 | M + Quadrado | 1000 | 3000 | 66/66 |
+| Shukaku 122 | 3494 → 34944 | M + Quadrado | 2000 | 2000 | 62/66 |
+| Hagoromo Senpo 136 | 13002 → 13502 | M + Quadrado | 1000 | 1500 | 66/66 |
 
-O teste da Sarada também bloqueou o início com 2.499 e confirmou saldo de 500 ao partir de 2.500. A lista na pausa separa o mínimo para ativar do custo efetivo.
+O perfil 136 foi ativado pela troca de banco no simulador. O ensaio não validou o comando de transformação. Em Sakura Guerra, o rótulo do CMD difere da invocação visível. A invocação foi identificada pelos estados e pela gravação.
 
-| Personagem | Sequência testada com contato | Estados observados |
+### Kimimaro, perfil 81
+
+Comece perto e confirme o acerto antes de continuar. O ensaio verificou a saída do atacante. A possibilidade de o defensor reagir entre os golpes ainda depende de testes contra cada adversário.
+
+| Botões | Estados | Condição observada |
 |---|---|---|
-| Tsunade | X → X → X → Triângulo | 200 → 210 → 220 → 221 → 410 |
-| Tobirama | X → Triângulo → Triângulo | 200 → 410 → 411 → 420 |
+| X → Triângulo → X | 200 → 410 → 230 | Contato na sequência |
+| X → Triângulo → Triângulo → Triângulo | 200 → 410 → 420 → 430 | Acerto do auxiliar 498 e tempo de estado de pelo menos 13 ticks |
+| X → Quadrado → Quadrado → Quadrado | 200 → 310 → 320 → 620 | Três acertos do 320 e cancelamento aéreo com MoveHit no tick 14 |
 
-Pressione o próximo botão no contato do anterior. A análise também encontrou 411 → 220 com X no Tobirama. Essa saída foi compilada, mas o ensaio de continuidade usou 420. A lista mostra transições CNS e seus requisitos. Uma transição disponível não prova que o defensor fique sem janela para reagir.
+## Verificações e reprodução
 
-## Procedimento e evidências
+- **Simulação nativa com UBSan** — 792 tentativas contra o perfil 100, nos dois sentidos, em 33 separações solicitadas de 100 a 1.700 unidades, sujeitas aos limites da arena. As 594 entradas de especiais ativaram e terminaram. Em 582 houve contato. Nas 132 tentativas com ondas, os três auxiliares atingiram o alvo. Das 198 tentativas de combo, as 18 a 100, 150 ou 200 unidades alcançaram os estados testados. Nas demais o personagem ficou fora do alcance da sequência. Os resultados antes e depois da instalação são idênticos em trials.tsv e installed.tsv. As 360 simulações de aterrissagem repetiram os resultados da 0.39.16.
+- **Integridade e regressão** — 134 perfis carregados e 16 registros de outras origens rejeitados em testes negativos. O ensaio de caminhos principais percorreu 778 entradas e 94.532 quadros. Houve 535 contatos a 240 unidades. A auditoria cobriu 1.223 regras de cancelamento em 113 perfis e 5.226 referências de áudio. As 29 panorâmicas conferiram pixel a pixel, com pico de 9.397.249 bytes na área compartilhada de cenários. Passaram as suítes em unit.log, inclusive 65.536 sorteios com 134 personagens e mais 65.536 com 161. Esses sorteios simulam a seleção, sem iniciar uma luta por sorteio.
+- **Compilação** — PSL1GHT, executável PPU com seção BSS de 157.942.208 bytes, sem aumento em relação à versão anterior. Este valor não mede o consumo total de RAM e VRAM. O pacote inclui ICON0.PNG, PARAM.SFO, USRDIR/EBOOT.BIN, tech3917.bin, cues3917.bin e guide.bin.
+- **Instalação no RPCS3 0.0.44-20769** — o instalador sem interface registrou sucesso e depois abortou com código 134 ao encerrar. O aviso de 383 bytes corresponde a metadados e alinhamento. A verificação independente das sete entradas encontrou um diretório, cinco arquivos idênticos e o executável com 48 bytes adicionais de preenchimento zero. As três partidas foram iniciadas pelo EBOOT instalado.
+- **Capturas reais** — Gaara e Sakura Guerra enfrentaram Sasuke Kid no cenário 3. A seleção aleatória iniciou Kiba contra Kakashi Sharingan no cenário 1. A gravação usa comandos simulados no RPCS3. O controle físico e o Super Slim não foram testados.
 
-- **Simulação nativa com UBSan.** Foram 360 tentativas contra o perfil 100, nos dois sentidos, em 18 distâncias de 120 a 800 unidades do port. As 288 entradas de especiais ativaram o movimento. Houve 264 contatos. A posição no pouso pode deixar o oponente fora da área de acerto. O teste não alargou as caixas AIR para forçar contato. Das 72 tentativas de combo, as 12 a curta distância chegaram à continuação, seis por lutador. As demais não iniciaram o salto. Nenhum dos 300 saltos ativados ficou suspenso ou precisou da saída de segurança de 120 ticks. Os arquivos trials.tsv e installed.tsv são idênticos antes e depois de instalar o PKG.
-- **Integridade.** Os 134 perfis carregaram. Quatorze substituições deliberadas de registros foram rejeitadas. A geração conferiu os hashes das técnicas preexistentes após realocar os índices. O teste de comandos reconheceu 770 caminhos principais e leu 93.457 quadros. Desses caminhos, 527 fizeram contato no teste isolado a 240 unidades. A auditoria de cancelamentos leu 1.223 regras de 113 perfis. O teste de vozes comparou 5.226 referências. Esses testes não equivalem a executar todos os ataques em todas as condições.
-- **Regressões.** Passaram os testes de 51 elementos de impacto em nove perfis e as comparações de pixels para 29 panoramas da base. As simulações de Random fizeram 65.536 seleções com 134 lutadores e outras 65.536 com 161. O cabeçalho de comandos regenerado a partir do DirectX confere byte a byte. O ZIP inclui unit.log e python.log, com os três testes adicionais do compilador.
-- **Compilação.** Reutilizados PSL1GHT, compilador PPU, ferramentas de PKG, RPCS3 0.0.44-20769, Xvfb, PulseAudio e FFmpeg. A compilação terminou sem avisos no build.log. A seção BSS tem 157.942.208 bytes. Esse valor não mede o consumo total do jogo ou do RSX. O PKG contém ICON0.PNG, PARAM.SFO, EBOOT.BIN, tech3916.bin, cues3916.bin e guide.bin. O título e o ID foram mantidos.
-- **Instalação.** O RPCS3 registrou sucesso e abortou com código 134 durante o encerramento do instalador headless. O aviso de 393 bytes coincide com metadados e alinhamento. A inspeção das sete entradas conferiu cinco arquivos idênticos, um diretório e o EBOOT com 16 bytes de preenchimento zero. As três execuções partiram do EBOOT instalado. O áudio da primeira tentativa de captura falhou. O servidor de áudio foi reiniciado e a gravação foi refeita.
+## Desempenho observado
 
-## Desempenho no RPCS3
+Vídeos H.264 a 1280 × 720 e 30 quadros por segundo, com áudio AAC estéreo. O indicador de FPS usa o valor da janela do RPCS3, amostrado aproximadamente a cada segundo. No intervalo de 33 a 47 segundos de cada captura, com OpenGL por software em llvmpipe, foram observados os valores abaixo.
 
-Renderer OpenGL por software, llvmpipe. Captura H.264 a 1280 × 720, 30 quadros por segundo e AAC estéreo. As legendas usam a taxa que o RPCS3 informa no título da janela. O intervalo de 33 a 47 segundos de cada vídeo cobre combate ativo. A amostragem é aproximadamente uma vez por segundo.
-
-| Vídeo | Amostras no intervalo | FPS mínimo | Mediana | Máximo |
+| Arquivo | Amostras | Mínimo | Mediana | Máximo |
 |---|---:|---:|---:|---:|
-| Sakura3916.mp4 | 14 | 28,44 | 57,26 | 60,17 |
-| Tsunade3916.mp4 | 13 | 50,60 | 59,68 | 61,01 |
-| Aleatorio3916.mp4 | 13 | 54,93 | 59,58 | 60,26 |
+| Gaara3917.mp4 | 13 | 40,21 | 56,46 | 60,48 |
+| Katsuyu3917.mp4 | 13 | 47,56 | 59,37 | 60,65 |
+| Sorteado3917.mp4 | 14 | 35,57 | 59,94 | 60,39 |
 
-A queda para 28,44 ocorreu perto de 41,7 segundos da Sakura. Havia compilação de testes em segundo plano na máquina. A causa da queda não foi isolada. O ZIP inclui as amostras completas, inclusive a inicialização.
+A máquina também executou testes durante parte das gravações. O ZIP inclui as amostras completas. A taxa variou e não há garantia de 60 FPS em hardware.
 
 ## Limites conhecidos
 
-- 🟡 O gerador usou limites de textura de 56 a 160 pixels conforme o espaço livre. O banco de efeitos novos do Killer Bee usa escala 0,40 para caber em 3.000.000 bytes. Os registros antigos de áudio permanecem no mesmo prefixo. O importador não encontrou no SND do Darui as referências S0,16 e S0,7 do estado 1000. Nenhum som de outro lutador foi usado.
-- 🟡 O reconhecimento destas aterrissagens cobre os dez estados revisados da base. Importações livres por pasta ainda dependem dos controladores suportados. Não há validação integral quadro a quadro com o PC nem garantia de que o travamento relatado em hardware esteja eliminado em toda combinação.
-- ❌ No manifesto dos 134 perfis, restam 302 de 1.076 candidatos a especial e 41 continuações por validar. Das 343 linhas, 284 não tiveram HitDef e Clsn1 reconhecidos no percurso, 35 têm problema de quadro ou sprite, 17 de animação e 7 de estado ausente. A contagem de candidatos inclui comandos condicionais ou repetidos. O arquivo pending3916.tsv inclui também perfis de formas fora dos 134. A prioridade seguinte é verificar os helpers e as condições desses estados no original antes de ativá-los.
+- 🟡 Os novos quadros usam limites de textura de 32 a 160 pixels por perfil para caber no banco. O limite de 32 em Kabuto pode reduzir a nitidez. Faltaram quatro amostras no SND consultado. Orochimaru Guerra pede S220,0, Hagoromo pede S0,2 e Senpo pede S0,16 e S5,56. Não foram inseridas vozes de outros personagens.
+- 🟡 O auxiliar 498 sai no contato sem executar a animação de giro 499. Sua duração máxima é de 480 ticks frente aos 500 previstos no original. A reentrada opcional de Shukaku no estado 3431 não foi verificada. A geração seleciona estados revisados da base e não cobre todos os scripts de personagens importados.
+- ❌ Restam 294 de 1.076 candidatos a especial e 37 continuações da base. São 284 percursos sem HitDef e Clsn1 reconhecidos, 27 com quadro ou sprite indisponível, 13 sem animação reconhecida e sete com estado ausente. Há mais 23 entradas de formas alternativas. pending3917.tsv inclui as 354 linhas, inclusive comandos condicionais ou repetidos. Ainda falta comparação integral quadro a quadro com o PC e validação do carregamento em hardware real.
 
 ## Arquivos alterados
 
-O código está em ps3/. add_landings.py, capture_states.py e techniques.py compilam as trajetórias. bank_ids.py e bank_ids.h identificam os bancos. tech.h, tech_runtime.h, branch_runtime.h, branches.h, fight.c, cue_runtime.h e window_runtime.h executam movimentos, transições e eventos. move_guide.h e guide_render.h exibem as rotas. main.c e patch.sh controlam a versão e o pacote. check_identity.sh, test_tech.c, test_landings.c e test_landings.py verificam os dados. capture.sh e video.sh reproduzem as gravações. README.md, ps3/README.md, ARQUITETURA.md e RELATORIO.md documentam a entrega. O ZIP contém a revisão exata em COMMIT e a lista em alterados3916.txt.
+Em ps3/, add_helpers.py, helper_timing.py e techniques.py compilam os estados. bank_ids.py e bank_ids.h verificam a origem. branch_runtime.h, branches.h, cue_runtime.h, fight.c, tech.h, tech_runtime.h e view.c executam os efeitos, comandos e transições. guide_render.h e move_guide.h exibem a lista. main.c e patch.sh versionam e empacotam. check_identity.sh, test_tech.c, test_helper_paths.c e test_helper_timing.py verificam a implementação. capture.sh e video.sh reproduzem as gravações. README.md, ps3/README.md, ARQUITETURA.md e RELATORIO.md documentam a entrega. O arquivo COMMIT identifica a revisão e alterados3917.txt lista os caminhos.
 
 SHA-256 do PKG
 
-    ab140c41d34074015684b1eefb0fbc082a66f2dca2a20c418ed7e8fab9c63525
+    a50972433960e617232ce8e8acca077360858d225dfbf3e50bbfac07b6078c48

@@ -4,6 +4,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 cd /workspace/scratch
 tag=398
 name=Combate398
+case ${1:-} in gaara|katsuyu|sorteado) tag=${1}3917; name=${1^}3917 ;; esac
 case ${1:-} in sakura|tsunade|aleatorio) tag=${1}3916; name=${1^}3916 ;; esac
 case ${1:-} in carga|random) tag=${1}3915; name=${1^}3915 ;; esac
 case ${1:-} in cauda|marca|mapa|sorteio|retorno) tag=${1}3914; name=${1^}3914 ;; esac

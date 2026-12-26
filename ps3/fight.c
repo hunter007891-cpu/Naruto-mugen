@@ -367,7 +367,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.16 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.17 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -747,6 +747,17 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 p->blocked=q->state==GUARD;
                 p->book.contactState=p->motion.attack[k];
                 p->book.contactType=p->blocked?3:2;
+                // The contact rebound belongs only to the air follow-up.
+                if(k>=10 && p->book.prior) for(int j=0;j<p->book.count;j++) {
+                    const Technique *m=p->book.list+j;
+                    if(m->id!=p->book.prior) continue;
+                    for(int t=0;t<m->count;t++) {
+                        const Part *e=m->part+t;
+                        if(e->kind==EVENT_TRACK && e->near==BOUNCE_OP && e->id==p->book.contactState) {
+                            p->vx=p->dir*4000*e->x;p->vy=4000*e->y;
+                        }
+                    }
+                }
                 int pause=p->motion.hit[k].pause;
                 int extra=p->motion.extraPause[k];
                 const ImpactRule *impact=impact_rule(&p->book,p->motion.attack[k]);

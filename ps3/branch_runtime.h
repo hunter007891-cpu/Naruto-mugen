@@ -2,14 +2,16 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>ENTRY_POWER_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>AIR_CANCEL_OP) return 0;
     switch(e->near) {
         case PULSE_OP:return (unsigned)e->far<=120 && e->duration==1 &&
             e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
         case RANGE_VX_OP:return e->duration==1 && (unsigned)e->far<=4000;
         case DIVE_OP:return e->x>0 && e->x<=100;
         case NO_PUSH_OP:return !e->x && !e->y && !e->far;
-        case ENTRY_POWER_OP:return !e->start && e->duration==1 && e->x>0 && e->x<=9000;
+        case AIR_CANCEL_OP:return (unsigned)e->x<3 && e->duration==1 && e->far>0 && e->far<=65535;
+        case SHRINK_OP:return (unsigned)e->x<=480 && e->y>0 && e->y<=480;
+        case ENTRY_POWER_OP:return !e->start && e->duration==1 && e->x>=-9000 && e->x<=9000;
         case WINDOW_OP:return (unsigned)e->x<=120 && e->duration>0 && e->duration<=480;
         case MISS_OP:return e->duration==1 && e->far>e->start && e->far<=960;
         case BODY_MIN_OP:return e->far>=-1000 && e->far<=1000 && e->x>=-1000 && e->x<=1000;

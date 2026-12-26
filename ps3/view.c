@@ -893,6 +893,18 @@ static void technique_pass(Actor *p,int detached,int pass) {
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
         if(pass) sx=sy=4000;
         if(a->kind>=SHURIKEN) sy=sy*a->near/1000;
+        // Explod scale X,Y and the final helper AngleDraw affect art only.
+        if((a->kind&3)==2 && a->kind<TEMPLATE && a->far<0 && a->far>=-4000)
+            sy=sy*(-a->far)/1000;
+        if(!free && m->events && a->kind==1) {
+            for(int k=0;k<m->count;k++) {
+                const Part *e=m->part+k;
+                if(e->kind!=EVENT_TRACK || e->near!=SHRINK_OP ||
+                   e->id!=a->id || e->start!=a->start || t<e->x) continue;
+                sy=t>=e->x+e->y?0:sy*(e->x+e->y-t)/e->y;
+                break;
+            }
+        }
         int w=(int)((int64_t)f.w*sx*f.ratio/1000000);
         int h=(int)((int64_t)f.h*sy*f.ratio/1000000);
         if(w<1 || h<1 || w>8192 || h>8192) continue;

@@ -86,12 +86,30 @@ static void guide_line(const Menu *m,int side,int index,int y) {
         label(338,y+32,0x8b2923,"%s > %s  /  no contato",pad_name(m,side,b),pad_name(m,side,j));
         return;
     }
+    for(int i=0;i<a->book.count;i++) {
+        const Technique *t=a->book.list+i;
+        if(t->events) for(int k=0;k<t->count;k++) {
+            const Part *e=t->part+k;
+            if(e->kind!=EVENT_TRACK || e->near!=AIR_CANCEL_OP || index--) continue;
+            label(338,y,INK,"Combo aereo  #%d > #%d",t->id,e->far);
+            label(338,y+27,0x8b2923,"%s  /  se acertar",pad_name(m,side,e->x));
+            label(338,y+54,INK,"Somente no quadro %d",e->start);
+            return;
+        }
+    }
     for(int j=0;j<a->book.routeCount;j++) {
         const unsigned char *r=a->book.routes[j];
-        if(!guide_landing(&a->book,r) || index--) continue;
+        if(!guide_chain(&a->book,r) || index--) continue;
         label(338,y,INK,"Combo CNS  #%d > #%d",r[0]*256+r[1],r[2]*256+r[3]);
-        label(338,y+30,0x8b2923,"%s  /  %s",pad_name(m,side,r[6]&1?0:r[6]&2?1:2),
-              r[7]==1?"se acertar":"acerto ou defesa");
+        const char *condition=r[7]==1?"se acertar":r[7]==2?"na defesa":"acerto ou defesa";
+        char input[48]={0};
+        for(int k=0;k<3;k++) if(r[6]&(1<<k)) {
+            size_t used=strlen(input);
+            snprintf(input+used,sizeof input-used,"%s%s",used?" ou ":"",pad_name(m,side,k));
+        }
+        label(338,y+27,0x8b2923,"%s  /  %s",input,condition);
+        if(r[4] || r[5]) label(338,y+54,INK,"Helper #%d   a partir de %d",r[4]*256+r[5],r[8]);
+        else if(r[8]) label(338,y+54,INK,"A partir do quadro %d",r[8]);
         return;
     }
 }
