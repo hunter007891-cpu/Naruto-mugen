@@ -1,3 +1,13 @@
+# 0.39.16 | Do salto ao impacto
+
+A compilação usa o DEF da pasta original e os estados CNS, comandos CMD, quadros AIR, imagens SFF e amostras SND já referenciados. add_landings.py seleciona dez raízes auditadas na lista de pendências. A geração exige um comando reconhecido ou uma transição anterior real. Exige também ChangeState com condição de altura, lançamento por VelSet e PosSet em zero no destino. O binário usa a mesma estrutura Part e o mesmo espaço reservado em Book.
+
+O primeiro estado controla o salto. A gravidade vem do perfil. O teste de altura ocorre na descida antes de integrar o próximo deslocamento. Uma transição inicia o relógio do estado de impacto e zera a coordenada e a velocidade verticais. O limite de 120 ticks protege contra trajetória sem saída. O teste nativo exige que cada pouso aconteça antes desse limite. A colisão usa os retângulos do quadro AIR ativo. PlayerPush desativado libera sobreposição sem retirar os limites laterais.
+
+As rotas partem do corpo ativo no pouso e respeitam MoveHit ou MoveContact. O custo de entrada pode diferir da alteração de energia que o CNS aplica. A interface mostra os dois valores quando necessário.
+
+O carregamento confere o CRC do registro escolhido antes da descompressão. A geração verifica o conteúdo das técnicas anteriores independentemente dos deslocamentos do atlas. A tabela de áudio pode crescer sem deslocar o prefixo original. Quando a tabela de impactos possui áudio próprio, o tamanho base ainda precisa coincidir exatamente. O teste de identidade troca registros entre perfis de propósito para verificar a rejeição.
+
 # 0.39.15 | Da seleção ao primeiro quadro
 
 A tela READY mantém cinco etapas de 24 quadros. main.c apresenta cada etapa antes de executar a leitura correspondente e consulta o controle entre leituras. A preparação de câmera também inicializa a partida. P1 e P2 ocupam estruturas separadas. prepare_stage só usa a área temporária depois que ambos terminam. LOAD_START publica FIGHT, que aciona áudio e primeiro quadro. O próximo round reaproveita o cenário. Nenhuma leitura bloqueante individual pode ser interrompida no meio.
