@@ -45,9 +45,20 @@ static int branch_attack(Actor *p,int button,int technique) {
     Technique *m=tech_current(b);
     if(technique && (!m || m->key<12)) return 0;
     int state=technique?m->id:p->motion.attack[k];
+    int age=technique?b->tick:p->elapsed;
+    // A landing starts a new command clock. Only the active body can cancel.
+    if(technique && m->events) for(int j=0;j<m->count;j++) {
+        Part *e=m->part+j;
+        if(e->kind==EVENT_TRACK && e->near==LAND_OP && b->tick>=e->far) {
+            int t;
+            state=m->part[body_age(m,b->tick,&t)].id;
+            age=t;
+            break;
+        }
+    }
     for(int i=0;i<b->routeCount;i++) {
         U8 *r=b->routes[i];
-        if(ctrl_u16(r)!=state || !(r[6]&(1<<button)) || (technique?b->tick:p->elapsed)<r[8]) continue;
+        if(ctrl_u16(r)!=state || !(r[6]&(1<<button)) || age<r[8]) continue;
         int helper=ctrl_u16(r+4),target=ctrl_u16(r+2);
         int contact=helper?(b->helperHit==helper?b->helperType:0):
                     b->contactState==state?(b->contactType==2?1:b->contactType==3?2:0):0;

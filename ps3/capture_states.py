@@ -88,21 +88,26 @@ def bound_attack(ctrls, states, controls, clips, fields, time, anim):
         if end and 0<=elem<len(clip) and int(m[1])<spawn+end<=400:
             return elem,int(m[1])+1,spawn+end
 
-def landing(ctrls, states, controls, time):
+def landing(ctrls, states, controls, time, clip=()):
     """Require a timed jump and an explicit ground reset by the next state."""
     for c in ctrls:
         if c.get('type')!='changestate' or 'trigger2' in c:continue
         pos=re.fullmatch(r'posy>=(-?\d+)',''.join(c.get('trigger1','').split()))
         gate=re.fullmatch(r'time>=(\d+)',''.join(c.get('triggerall','').split()))
         target=c.get('value','')
-        if not pos or not gate or target not in states:continue
-        if not -250<=int(pos[1])<=0 or not 0<int(gate[1])<100:continue
+        combined=re.fullmatch(r'time>(\d+)&&posy>=(-?\d+)',''.join(c.get('trigger1','').split()))
+        if combined and 'triggerall' not in c and clip:
+            lo,height=int(combined[1])+1,int(combined[2])
+        elif pos and gate:
+            lo,height=int(gate[1]),int(pos[1])
+        else:continue
+        if target not in states or not -250<=height<=0 or not 0<lo<100:continue
         if not any(h.get('type')=='posset' and h.get('y')=='0' and time(h.get('trigger1',''),[])==0
                    for h in controls(states[target])):continue
         for h in ctrls:
             if h.get('type')!='velset' or not re.fullmatch(r'-\d+',h.get('y','')) or 'triggerall' in h:continue
-            tick=time(h.get('trigger1',''),[])
-            if tick and tick<int(gate[1]):return int(gate[1]),int(pos[1]),int(target),tick,h['y']
+            tick=time(h.get('trigger1',''),clip)
+            if tick and tick<lo:return lo,height,int(target),tick,h['y']
 
 def resolve_loops(ctrls, zero_offsets):
     """An AIR offset can be omitted only for an unassigned startup variable."""
@@ -113,3 +118,51 @@ def resolve_loops(ctrls, zero_offsets):
             c={**c,'value':m[1]}
         out.append(c)
     return out
+
+
+def jump_clip(ctrls, anim, clip):
+    """ChangeAnim can hold a particular AIR element over a range of ticks."""
+    spans = []
+    for c in ctrls:
+        if c.get('type') != 'changeanim' or c.get('value') != str(anim) or 'triggerall' in c:
+            continue
+        trigger = ''.join(c.get('trigger1', '').split())
+        m = re.fullmatch(r'time=(?:\[(\d+),(\d+)\]|(\d+))', trigger)
+        if not m or c.get('elem') != str(len(spans)+1):
+            return clip
+        spans.append((int(m[1] or m[3]), int(m[2]) if m[2] else None))
+    if not clip or len(spans) != len(clip) or spans[0][0] != 0:
+        return clip
+    out = []
+    for j, (start, stop) in enumerate(spans[:-1]):
+        end = spans[j+1][0]
+        if end <= start or (stop is not None and stop != end-1):
+            raise ValueError('nonconsecutive ChangeAnim')
+        out.append((*clip[j][:3], end-start, *clip[j][4:]))
+    return out + [clip[-1]]
+
+
+def jump_ops(ctrls, clip, time, duration, start, head, cost):
+    """Compile the authored mid-air controllers independently of animation age."""
+    for c in ctrls:
+        if 'triggerall' in c:
+            continue
+        trigger = c.get('trigger1','')
+        at = time(trigger, clip)
+        if at is None or at >= duration:
+            continue
+        span = duration-at if '>=' in trigger or trigger == '1' else 1
+        if c.get('type') == 'playerpush' and c.get('value') == '0':
+            yield 24, start+at, span, 0, 0, 0
+        if c.get('type') != 'velset':
+            continue
+        x = ''.join(c.get('x','').split())
+        match = re.fullmatch(r'ifelse\(p2bodydistx(<=?)(\d+),([\d.]+),([\d.]+)\)', x)
+        if match:
+            threshold = int(match[2])*4 - int(match[1]=='<')
+            yield 22, start+at, 1, round(float(match[3])*1000), round(float(match[4])*1000), threshold
+        if re.fullmatch(r'[1-9]\d*',c.get('y','')):
+            yield 23, start+at, span, int(c['y']), 0, 0
+    delta = int(head.get('poweradd','0'))
+    if not start and delta and delta > -cost:
+        yield 25, 0, 1, cost+delta, 0, 0

@@ -367,7 +367,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.15 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.16 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -797,10 +797,16 @@ static int bound_position(int v,int min,int max) {return v<min?min:v>max?max:v;}
 // Separate the two push boxes before hit testing, including wall pressure.
 static void separate(Actor *p,int dir) {
     if(p->book.capture || p[1].book.capture) return;
+    int noPush=0;
     for(int i=0;i<2;i++) {
         Book *b=&p[i].book;
         Technique *m=tech_current(b);
         if(m && m->events) {
+            for(int j=0;j<m->count;j++) {
+                Part *e=m->part+j;
+                if(e->kind==EVENT_TRACK && e->near==NO_PUSH_OP &&
+                   b->tick>=e->start && b->tick<e->start+e->duration) noPush=1;
+            }
             int age;
             if(m->part[body_age(m,b->tick,&age)].attack&REPEAT_HIT) {
                 p[i].x=bound_position(p[i].x,wall(-1)+width(p+i,-1),wall(1)-width(p+i,1));
@@ -812,6 +818,7 @@ static void separate(Actor *p,int dir) {
     int low=wall(-1)+width(l,-1),high=wall(1)-width(r,1);
     l->x=bound_position(l->x,low,wall(1)-width(l,1));
     r->x=bound_position(r->x,wall(-1)+width(r,-1),high);
+    if(noPush) return;
     for(int i=0;i<2;i++) if(p[i].state==SPECIAL &&
        ((p[i].fighter==90 && p[i].elapsed>=57) ||
         (p[i].fighter==70 && p[i].elapsed>=70) ||

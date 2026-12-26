@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in sakura|tsunade|aleatorio) tag=${3}3916 ;; esac
 case ${3:-} in carga|random) tag=${3}3915 ;; esac
 case ${3:-} in cauda|marca|mapa|sorteio|retorno) tag=${3}3914 ;; esac
 case ${3:-} in presai|sai|onda|agua) tag=${3}3913 ;; esac
@@ -44,8 +45,10 @@ keys Up Up Up Up; pause; keys x; sleep 1
 if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
+    sakura3916) keys Down Down Right Right Right Right; pause ;;
+    tsunade3916) keys Down Down Down Down Down Right; pause ;;
     carga3915) pause ;;
-    random3915|sorteio3914) keys Up Left; pause ;;
+    aleatorio3916|random3915|sorteio3914) keys Up Left; pause ;;
     mapa3914) keys Down Down Left Left Left; pause ;;
     cauda3914|retorno3914) keys e Right Right; sleep 2 ;;
     marca3914) keys e Right Right Right; sleep 2 ;;
@@ -68,12 +71,12 @@ case $tag in
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == sorteio3914 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3914 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
 # Catalog of the clean update, default training stage 3, bonus maps 29/30.
-if [[ $tag == sorteio3914 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3914 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
 if [[ $tag == carga3915 ]]; then
     # Cancel a healthy load, try a truncated SFF, then retry without restarting.
     keys x; sleep .38; keys c; sleep 1.2
@@ -103,11 +106,22 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == carga3915 ]]; then
+if [[ $tag == sakura3916 ]]; then
+    sleep 2; hold Right .22; sleep .35
+    xdotool keydown Down; sleep .1; keys x; xdotool keyup Down
+    sleep 4; hold Right .45; sleep .3
+    xdotool keydown Down; sleep .1; keys x; xdotool keyup Down
+    sleep 4; hold Right .42; keys x x x; sleep 2
+elif [[ $tag == tsunade3916 ]]; then
+    sleep 2; reverse v; sleep 4
+    hold Right .66; sleep .25
+    for k in x x x x x v;do xdotool key --delay 80 "$k";sleep .16;done
+    sleep 3; reverse v; sleep 4
+elif [[ $tag == carga3915 ]]; then
     sleep 2; hold Right .30; sleep .3
     motion x; sleep 4; reverse x; sleep 5
     hold Right .42; keys x x x; sleep 2
-elif [[ $tag == *3914 || $tag == random3915 ]]; then
+elif [[ $tag == *3914 || $tag == aleatorio3916 || $tag == random3915 ]]; then
     sleep 3; hold Right .5; sleep .35; keys x x x x; sleep 2
     hold Right .35; keys z z z; sleep 1.3
     hold Right .25; keys v v v; sleep 1.5
@@ -214,7 +228,7 @@ else
     motion x; sleep 4
 fi
 keys Return Down x; sleep 2; keys Down; sleep 2
-if [[ $tag == *3915 ]]; then keys Down; sleep 2; fi
+if [[ $tag == *3915 || $tag == aleatorio3916 ]]; then keys Down; sleep 2; fi
 keys Right; sleep 2; keys c Down x; sleep 3
 kill -INT "$record"
 wait "$record" || [[ $? == 255 ]]

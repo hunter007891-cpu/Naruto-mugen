@@ -49,7 +49,7 @@ int main(int argc,char **argv) {
             int deferred=0;
             for(int k=0;k<m->count;k++) {
                 Part *e=m->part+k;
-                if(e->kind==EVENT_TRACK && e->near==DEFER_COST_OP) deferred+=e->x;
+                if(e->kind==EVENT_TRACK && (e->near==DEFER_COST_OP || e->near==ENTRY_POWER_OP)) deferred+=e->x;
             }
             assert(deferred>=0 && deferred<=m->cost);
             int actual=input_key(p,i,m->key);

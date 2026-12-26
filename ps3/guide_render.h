@@ -54,7 +54,12 @@ static void guide_line(const Menu *m,int side,int index,int y) {
         if((k>11 && k<=24) || index--) continue;
         int repeat=k>24;
         if(repeat) k-=24;
-        label(338,y,INK,"#%d  %.24s   energia %d",t->id,a->titles[i][0]?a->titles[i]:"Estado",t->cost);
+        int debit=t->cost;
+        for(int j=0;j<t->count;j++) if(t->part[j].kind==EVENT_TRACK && t->part[j].near==ENTRY_POWER_OP)
+            debit-=t->part[j].x;
+        const char *title=a->titles[i][0]?a->titles[i]:"Estado";
+        if(debit==t->cost) label(338,y,INK,"#%d  %.24s   energia %d",t->id,title,t->cost);
+        else label(338,y,INK,"#%d %.17s min %d usa %d",t->id,title,t->cost,debit);
         if(k>=1 && k<=9) {
             const MugenCommand *c=k<=a->cmd.baseMotions?a->cmd.commands+k-1:NULL;
             if(c) {
@@ -79,6 +84,14 @@ static void guide_line(const Menu *m,int side,int index,int y) {
         if(to<0 || index--) continue;
         label(338,y,INK,"Rota prevista  #%d > #%d",a->motion.attack[k],to<13?a->motion.attack[to]:0);
         label(338,y+32,0x8b2923,"%s > %s  /  no contato",pad_name(m,side,b),pad_name(m,side,j));
+        return;
+    }
+    for(int j=0;j<a->book.routeCount;j++) {
+        const unsigned char *r=a->book.routes[j];
+        if(!guide_landing(&a->book,r) || index--) continue;
+        label(338,y,INK,"Combo CNS  #%d > #%d",r[0]*256+r[1],r[2]*256+r[3]);
+        label(338,y+30,0x8b2923,"%s  /  %s",pad_name(m,side,r[6]&1?0:r[6]&2?1:2),
+              r[7]==1?"se acertar":"acerto ou defesa");
         return;
     }
 }

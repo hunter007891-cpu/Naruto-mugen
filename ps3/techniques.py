@@ -69,7 +69,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=()):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=(),isolated=None):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -187,6 +187,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if ground:anim=int(ground[2 if ground[1]=='=' else 3])
         clip=clips.get(anim,[])
         root=not depth
+        if root and isolated:
+            clip=clips[anim]=cs.jump_clip(ctrls,anim,clip)
         follow_contact=None
         if expanded and kind==1 and parent:
             follow_contact=next((c.get('value') for c in ctrls if c.get('type')=='changestate'
@@ -372,12 +374,22 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
         if extra_capture and not kind:
-            jump=cs.landing(ctrls,states,controls,time)
+            jump=cs.landing(ctrls,states,controls,time,clip if isolated else ())
             if jump and len(events)<4:
                 lo,height,follow,launch,vy0=jump
                 duration=120
                 events.append((launch,speed(vy0),2))
                 ops.append((int(n),17,start+lo,duration-lo,height,0,start+duration))
+            if isolated:
+                if root and not jump:raise ValueError(('missing landing',n))
+                for op in cs.jump_ops(ctrls,clip,time,duration,start,head,cost):
+                    ops.append((int(n),*op))
+                if root:
+                    for e in bt.motion_events(ctrls,clip,time):
+                        # A body-distance offset excludes both players' front widths.
+                        if e[0]==bt.TURN_MOVE and not e[-1]:
+                            e=(bt.BODY_MIN,e[1],1,e[3],0,-1000)
+                        ops.append((int(n),*e))
         counter=bt.counter(ctrls,duration) if expanded and root else None
         if expanded and root and not counter and not hit:
             counter=bt.hit_override(body,duration)
@@ -686,6 +698,10 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     extra=list(dict.fromkeys(t for _,t,*_ in routes if t not in attacks))[:12]
     for j,t in enumerate(extra):
         commands.append((t,0,12+j,'combo'))
+    if isolated:
+        state,key=isolated
+        commands=([c for c in commands if (c[0],c[2])==isolated] if key<12 else [(state,0,key,'combo')])
+        assert len(commands)==1 and not routes
     clone_keys=set()
     for n,cost,key,label in commands:
         if summons and n not in summons:continue
@@ -784,8 +800,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
         if side==112 and capture_set and not compact_fx:
-            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons)
-        return compile_book(folder,dest,index,{160:112,112:80,80:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons)
+            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons,isolated)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56,64:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons,isolated=isolated)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)

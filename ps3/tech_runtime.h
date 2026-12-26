@@ -115,7 +115,9 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
             for(int k=0;k<4;k++) if(a->velocity[k][1]<-400000 || a->velocity[k][1]>400000) return 0;
             if(a->kind==EVENT_TRACK) {
                 if(!valid_event(a)) return 0;
-                if(a->near==DEFER_COST_OP && (deferred++ || a->x>=m->cost)) return 0;
+                if(a->near==DEFER_COST_OP || a->near==ENTRY_POWER_OP) {
+                    if(deferred++ || (a->near==DEFER_COST_OP && a->x>=m->cost)) return 0;
+                }
                 m->events++;
             }
             if(a->kind<TEMPLATE && (!a->kind || a->attack) && a->start+a->duration>m->duration) m->duration=a->start+a->duration;
@@ -149,7 +151,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech393.bin",id,&patch,expected[id].tech)) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
@@ -371,8 +374,9 @@ static int start_tech(Actor *p,int key,int dir) {
         p->power-=m->cost;
         if(m->events) for(int k=0;k<m->count;k++) {
             Part *e=m->part+k;
-            if(e->kind==EVENT_TRACK && e->near==DEFER_COST_OP) p->power+=e->x;
+            if(e->kind==EVENT_TRACK && (e->near==DEFER_COST_OP || e->near==ENTRY_POWER_OP)) p->power+=e->x;
         }
+        if(p->power>9000) p->power=9000;
         b->current=i+1;b->tick=b->helperTick=0;
         b->held=b->branchEnd=b->reversed=b->targetDelay=0;
         memset(b->skip,0,sizeof b->skip);

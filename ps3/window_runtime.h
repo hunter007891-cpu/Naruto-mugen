@@ -15,7 +15,10 @@ static int load_windows(Book *b,int id) {
     int h[5];
     ImpactSet *a=&b->impacts;
     if(!read_words(&p,end,h,5) || h[0]!=id || (unsigned)h[1]>MAX_WINDOWS ||
-       h[2]!=b->cues.used || (unsigned)h[3]>CUE_BYTES-h[2] ||
+       // With no appended window audio, every offset refers to the original
+       // PCM prefix. A CRC-verified cue overlay may have grown after it.
+       (unsigned)h[2]>(unsigned)b->cues.used || (h[3] && h[2]!=b->cues.used) ||
+       (unsigned)h[3]>CUE_BYTES-h[2] ||
        (unsigned)h[4]>IMPACT_FRAMES-a->frames || !read_words(&p,end,&w->fx,12) ||
        !read_words(&p,end,w->hit,50*h[1]) || h[3]>end-p) return 0;
     int bytes=h[2]+h[3];
@@ -61,6 +64,7 @@ static int load_windows(Book *b,int id) {
     }
     memcpy((U8*)b->cues.data+h[2],audio,h[3]);
     memcpy((U8*)b->impactPixels+a->pixelBytes,p,end-p);
-    b->cues.used=bytes;a->frames+=h[4];a->pixelBytes+=end-p;w->count=h[1];
+    if(h[3]) b->cues.used=bytes;
+    a->frames+=h[4];a->pixelBytes+=end-p;w->count=h[1];
     return 1;
 }
