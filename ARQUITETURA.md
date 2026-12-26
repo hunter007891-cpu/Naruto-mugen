@@ -1,3 +1,27 @@
+# 0.39.14 | Importação de formas e cenários do PC
+
+O cache identifica os arquivos completos antes de usar um dos 134 perfis. Uma alteração no DEF ou nas dependências aciona o leitor de pasta. O catálogo mantém 134 lutadores por página e limita os cenários a 48. Apenas a seleção ativa entra no carregamento de AIR, SFF e SND. Os originais permanecem em modo de leitura.
+
+## Da pasta ao controle
+
+1. `raw_actor.h` e `raw_forms.h` coletam até 64 atribuições inteiras literais de inicialização em -3, -2 e 190 ou 191. A avaliação simula a entrada e o primeiro instante em pé. As variáveis pertencem ao ator. A escolha da animação usa os deslocamentos declarados nos estados e no arquivo compartilhado. Esta etapa não simula uma introdução inteira.
+2. `MugenCombatAnalyzer.h` cria uma ligação para cada comando positivo de uma condição, preservando a expressão completa. Se o destino é a escolha literal entre ar e solo, cria duas ligações com condições excludentes. Há até 384 regras e 192 comandos por ator.
+3. `MugenStateVM.h` interpreta expressões inteiras com profundidade limitada, intervalos abertos e fechados, IfElse, Abs, Min e Max. Acesso a sysvar é limitado aos cinco índices inteiros. NumPartner vale zero nos combates de um ator por lado. Scripts de troca simultânea e escritas de sysvar não estão implementados. O interpretador rejeita sintaxe desconhecida.
+4. `raw_tech.h` codifica o corpo e um Helper com BindToRoot no mesmo banco de quadros. Para a configuração suportada, o Helper começa na origem do pai, se liga à posição explícita e ativa a colisão entre os dois StateTypeSet. Falha em qualquer trilha descarta a operação. O caso de teste é 2200 e 2205. Os efeitos de saída após a mudança para 2206 ainda não são reproduzidos.
+5. `raw_overlay.h` identifica Explod aditivo vinculado a P1, com duração e vínculo indefinidos, prioridade superior e um identificador protegido por NumExplod. `bound_layer.h` desenha o AIR na escala declarada, com relógio e LoopStart próprios. O atlas é o do lutador. A troca de estado interrompe o desenho da camada anterior. Cada pose ou ataque normal tem uma camada de até 24 quadros. O leitor mantém até 96 regras visuais durante a carga.
+
+## Fluxo de carregamento e recuperação
+
+A transição READY lê câmera, P1, P2 e imagem antes de atualizar o áudio e desenhar o primeiro quadro de luta. A função fight_checkpoint fecha loading.txt após cada gravação. Ela guarda os índices sorteados e a etapa atual. A checagem funciona mesmo se o usuário não souber quais personagens o modo Random resolveu. Falhas detectadas retornam a STAGE com os lutadores selecionados. O arquivo startup.txt informa a etapa anterior à entrada no menu.
+
+O leitor JPEG toma emprestada a área plane depois que os dois lutadores terminam de usar o SFF. A imagem vira o panorama de 1920×1080 antes de liberar essa área. As cargas de casts e entradas também compartilham os buffers temporários, sem leituras concorrentes. O atlas sparks.gz de 15.828.244 bytes tem reserva de 16.000.000. A soma de capacidades de buffers físicos no RSX não se altera. O fluxo ainda executa leituras síncronas do HDD.
+
+## Cenário e custo
+
+O decodificador PCX de SFF1 processa pares RLE mesmo quando o marcador e a cor caem em blocos diferentes de 64 KiB. Ele descarta o preenchimento no fim da linha. Para imagens grandes conserva índices de paleta nos 10 MiB de plane e depois nos 5 MiB de packed, reservando o primeiro bloco para entrada. Índices de um cenário são consumidos antes da próxima decodificação. Não há um segundo panorama em RGBA para essa operação.
+
+O primeiro plano agrupa amostras contíguas que leem a mesma coordenada e recorta bordas sem repetição. O teste de referência compara os 921.600 pixels depois de cada uma das 48 composições. O custo de mistura ainda depende da área visível de cada camada.
+
 # 0.39.13 | Invocações com estados próprios
 
 O gerador add_summons.py usa oito registros de diagnóstico de summons.tsv para encontrar técnicas antes rejeitadas. O arquivo delimita a atualização dos bancos instalados. A descoberta de pastas no console continua independente. O processo lê os arquivos do DirectX em modo de leitura, recompila uma técnica de cada vez e reloca os índices de AIR, pixels e áudio ao anexá-la. O verificador compara a assinatura dos comandos existentes, inclusive caixas, eixos e pixels, e verifica as amostras anteriores. Um comando com chave já ocupada interrompe a geração.
