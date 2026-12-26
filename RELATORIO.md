@@ -1,74 +1,52 @@
-# Mugen Battle Clímax 0.39.19 para PS3 HEN
+# Mugen Battle Clímax 0.39.20 para PS3 HEN
 
-**NMBC00039 · 01.19 · 19.099.216 bytes**. Este pacote incremental requer a instalação 01.18. Feche o jogo, ative o HEN e instale [Patch-0.39.19.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.19.pkg) pelo Package Manager. Mantenha a base e os patches anteriores. A ordem completa está no [README](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/README.md). Dispensa multiMAN.
+**NMBC00039 · 01.20 · 17.407.456 bytes**. O [PKG incremental](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.20.pkg) requer a versão 01.19 instalada. Feche o jogo, ative o HEN e instale o PKG no Package Manager do XMB. Mantenha os dados anteriores. Não precisa de multiMAN.
 
-SHA-256 do PKG `6243db4428869ed8e0e5ffe53f38a20aec2a00a13aaeff59bca1224fd5e39e66`
+SHA-256 do PKG `06930f2015bb5fa549ed261364dafeab7b62b44b8bb1c799be1e689e4081f691`
 
-## ✔️ Cores e uniformes
+## ✔️ Como testar no Treino
 
-Na animação de repouso do Zabuza, o quadro (0,4) dura 9 de 40 ticks. Ele compartilha os índices da imagem (0,0), mas pede a paleta 3. A leitura antiga aplicava a 0. Corrigi o vínculo no conversor e na leitura direta do SFF2. O SFF1 mantém sua regra de paletas PCX. A regressão testa duas referências sucessivas, ciclo e índice inválido.
+Use os controles padrão. Inverta a horizontal olhando para a esquerda. As direções da tabela mostram a entrada aceita pelo port. O guia de pausa indica atalhos e comandos lidos do CMD.
 
-A auditoria percorreu as 134 pastas. O arquivo linked.tsv registra 132 referências usadas em AIR com diferença de pixels em 24 pastas. Uma referência também pode ser um efeito ou pertencer a um estado inativo. Nos quatro bancos de corpo recompilados, só seis quadros de repouso mudaram. A estrutura, as durações e as caixas desses bancos ficaram idênticas.
+| Personagem | Entrada no port | Estados do PC | Resultado observado na simulação |
+|---|---|---|---|
+| Jiraiya Sennin | Segure ↓ + Quadrado com 3.000 de chakra | Gamarinshou 18100 → 18190 | Entrada custa 2.500. Finalização custa mais 500, retira 1.000 de chakra do alvo atingido e termina com recuo |
+| Obito Rikudou | No ar, perto do adversário, pressione X a cada acerto. Também aceita Quadrado ou Triângulo | 2600 → 2610 → 2620 | Esfera 2625 inicia a captura. 2628 acompanha o alvo por 20 ticks antes do impacto de 50. A sequência somou 100 |
+| Jiraiya normal | ↓ ↙ ← + Triângulo | Doton Yomi Numa 1500 → 1550 | 1.000 de chakra. Captura no chão, pausa de 20 ticks, 180 de dano no tick 40 de 1551 e soltura no 65 |
+| Jiraiya normal | ↓ + Triângulo | Cho Oodama Rasengan 3200 → 3201 → 3202 | 3.000 de chakra. 80 de dano a 160, 280 e 400 unidades no teste contra o perfil 100. Errou a 520, 640 e 760 |
+| Zabuza | ↓ + X | Suiton Goshokuzame 3000 → 2771 → 2770 | 2.000 de chakra. O auxiliar verifica contato a cada 4 ticks de 20 a 130. O alvo de teste recebeu 28 impactos de 10 |
 
-| Perfil | Quadros de repouso alterados, a partir de zero | Ciclo conferido |
-|---|---|---|
-| 82 Zabuza | 0 | 40 ticks |
-| 57 Rin | 1 e 3 | 43 ticks |
-| 89 Homem Mascarado | 0 | 36 ticks |
-| 92 Obito | 1 e 5 | 54 ticks |
-| 47 Jiraiya normal | Nenhum | 56 ticks |
-| 48 Jiraiya Sennin | Nenhum na ação inicial 15000 | 48 ticks |
+O Gamarinshou testa a continuação nos ticks 300 a 699 com o adversário em reação ao golpe. Nos 12 ensaios com carga completa e botões mantidos, a continuação entrou no tick 300. O dano total variou de 256 a 285. Com 2.500 de chakra ou ao soltar antes da janela, a segunda parte não entrou. O treino com defesa permitiu quebra de guarda e também chegou à segunda parte.
 
-check_linked.py verificou os pixels RGBA dos 32 quadros instalados desses seis ciclos contra o DEF, SFF e AIR do PC. A paleta divergente (0,1) do Sennin pertence às ações 0 e 3001. A ação inicial instalada já era a 15000. O erro de forma estava também nos comandos e no recuo.
+A esfera do Obito entrou em 12 de 36 tentativas do teste específico, nas duas menores distâncias. Nas outras 24 o primeiro golpe errou. O teste do encadeamento terrestre de 2420 confirmou que X e Triângulo podem continuar após a expiração do auxiliar. Quadrado não liberou essa saída.
 
-check_costumes.py comparou 733 quadros em oito perfis, incluindo 213 do Jiraiya Sennin, 148 do Obito Rikudou e 126 da Sakura Guerra. Os testes incluem eixos e pixels depois da escala aplicada pelo compilador. Os conjuntos se sobrepõem, por isso os totais não devem ser somados.
+## ✔️ O que foi medido
 
-## ✔️ Combate
+- **Build e instalação.** PSL1GHT sem avisos do compilador. O PKG leva PARAM.SFO, ICON0.PNG, USRDIR/EBOOT.BIN, tech3920.bin, cues3920.bin e guide.bin. RPCS3 0.0.44-20769, firmware 4.93, Linux e OpenGL por llvmpipe. O instalador registrou sucesso, avisou sobre 385 bytes e encerrou com código 134. check_install.py conferiu o EBOOT, cinco arquivos idênticos e 385 bytes de metadados e alinhamento. O jogo iniciou em 1280×720 e abriu as duas lutas no mapa 3 contra o perfil 11. A regeneração dos três bancos a partir dos dados 01.19 coincidiu byte por byte com a instalação.
+- **Simulação nativa com dados instalados.** 1.742 ensaios de entradas e mais 132 de finalizações, consumo, dano e recuperação. Os testes usam a mesma atualização de combate do jogo. O conjunto maior chegou a 2620 em 36 sequências aéreas. Os dois conjuntos usam distâncias diferentes. Os ensaios de regressão passaram com 134 perfis, 784 caminhos, 96.756 quadros de simulação e 541 caminhos com contato a 240 unidades. O teste de integridade rejeitou 20 substituições por dados de outros perfis.
+- **Cores.** A reexportação dos corpos conferiu eixos, colisões, tempos e RGBA de 82 quadros do Jiraiya, 67 do Sennin, 63 do Zabuza e 114 do Obito Rikudou. O teste separado de repouso conferiu os 32 quadros de seis ciclos contra AIR e SFF. O teste de uniformes conferiu 733 quadros em oito perfis, incluindo Sakura Guerra. Há sobreposição entre esses testes. Mantive a correção de paleta de 01.19 e os quatro arquivos de corpo sem alterações.
+- **Memória.** O ELF tem 819.308 bytes de texto, 17.512 de dados e 157.942.208 de BSS. O maior registro novo de técnicas descomprimido ocupa 8.582.005 de 9.000.000 bytes disponíveis por lutador. O maior de sons e efeitos ocupa 2.994.384 bytes. Os auxiliares recorrentes reutilizam posições fixas. Essas medidas não incluem toda a memória dinâmica nem a VRAM.
 
-**Jiraiya Sennin.** O estado negativo fixa var(2) em 1. A seleção de comandos agora usa essa condição. O recuo por dois toques para trás usa o estado 2070 e AIR 15105. Os 12 estados de combo têm quatro entradas CMD e 20 transições CNS. O guia da pausa separa os inícios no solo e no ar das continuações condicionadas ao contato.
+## Gravações reais do PKG
 
-No Treino, tente **X → Quadrado → X** de perto ou três toques de ataque no ar. As entradas dependem de contato. O estado 15310 só aceita X e Quadrado como terceiro comando. O teste confirmou essa restrição para os três inícios, sem acrescentar uma sequência de Triângulo ausente no PC.
+Os vídeos têm 1280×720, H.264 a 30 quadros por segundo e áudio AAC estéreo. A legenda mostra amostras do contador do RPCS3. As medições abaixo cobrem os intervalos de ação indicados. Não representam desempenho no console.
 
-| Especial do perfil 48 | Controle padrão, olhando à direita | Estado | Energia exigida no CMD | Ensaios com dano de 26 |
+| Captura | Trecho | Amostras | FPS mínimo | Mediana |
 |---|---|---:|---:|---:|
-| Sempo Rasengan | ↓ ↘ → + X | 17000 | 500 | 16 |
-| Katon Gokakyu no Jutsu | ↓ ↘ → + Quadrado | 17200 | 1000 | 26 |
-| Katon Endan | ↓ ↙ ← + X | 1100 | 1500 | 26 |
-| Senpo Kebari Senbon | ↓ ↙ ← + Quadrado | 17300 | 1000 | 26 |
-| Fukasaku Zessenzan | ↓ ↙ ← + Triângulo | 17500 | 1000 | 26 |
-| Senpo Goemon | ↓ + X | 18000 | 2000 | 26 |
-| Senpo Cho Rasengan | ↓ + Triângulo | 18200 | 3000 | 22 |
+| [Jiraiya Sennin](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Canto3920.mp4) | 34 a 51 s | 16 | 24,29 | 55,52 |
+| [Obito Rikudou](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Esfera3920.mp4) | 43 a 61 s | 17 | 48,83 | 59,96 |
 
-A janela dos seis movimentos em quarto de círculo é de 15 ticks. Inverta esquerda e direita ao trocar de lado. Nos dois Rasengans, o primeiro ensaio registrou zero dano em todas as distâncias. O compilador agora lê a parada por P2BodyDist no caminho de corrida, os PosAdd do salto, os intervalos de VelSet e a repetição de elementos condicionada ao helper. As colisões usam o AIR. A tabela registra dano em alvo neutro em 13 distâncias, de 80 a 560 unidades, nos dois sentidos. Não é uma taxa de sucesso contra um jogador.
+## 🟡 Limites conhecidos
 
-**Obito Rikudou.** Triângulo → Triângulo → Triângulo → Triângulo percorreu 2400 → 2410 → 2420 → 2430 em 16 dos 26 ensaios. Pressione após o contato e espere o auxiliar da terceira fase passar do tick 15 antes do último toque. As transições carregam a posição de repouso da esfera e consideram o estado atual para o contato. A compactação eliminou dados sem referência e preservou os hashes lógicos dos 15 golpes anteriores. Com os três estados adicionais o banco ocupa 7.809.988 bytes descomprimidos, abaixo do limite de 9.000.000.
+- Há queda de desempenho durante o canto. O efeito 9023 referenciado pelo Sennin não está no AIR da pasta. O exportador registra a ausência. O port ainda não reproduz toda a câmera e a câmera lenta da sequência.
+- A posição horizontal da água usa o centro dos lutadores como referência da tela local. O limite do mapa pode deslocar essa origem. A escala é aplicada, mas falta a rotação de −25°. A textura de água usa até 70 pixels no maior lado. A saída visual da esfera que erra também não reproduz toda a dissipação do PC.
+- A comparação dos arquivos de corpo não cobre os efeitos sobrepostos, iluminação e todas as paletas em movimento. Não isolei uma piscada adicional do Jiraiya. A névoa 3100 de Zabuza e o Gamaken 3000 do Jiraiya normal ainda não têm toda a lógica do PC.
+- A variante opcional G6_Naruto_Rikudou_unotag continua sem a subpasta com Naruto.cmd, IA.cns e tag_system.cns. O DEF principal é independente dessa variante.
 
-**Sakura Guerra.** O estado 1000 usa os oito elementos da ação 21000. As durações passaram de 66 para 112 ticks no total, com as caixas de defesa específicas do uniforme verificadas no AIR. O teste não mede o tempo de toda a sequência de auxiliares.
+## ❌ Validação ausente
 
-## ✔️ Compilação, instalação e ensaios
+Não houve teste físico desta atualização, medição de pico da memória no Super Slim nem comparação quadro a quadro de todo o elenco contra o executável de PC. A versão não comprova fidelidade integral, suporte universal de scripts ou 60 FPS constantes.
 
-Reutilizei PSL1GHT, o compilador PPU, as ferramentas de empacotamento, RPCS3 0.0.44-20769 com firmware 4.93, Xvfb, PulseAudio e FFmpeg. A compilação terminou sem avisos ou erros no build.log. O BSS permaneceu em 157.942.208 bytes. O valor não mede o pico de RAM ou VRAM. O PKG contém PARAM.SFO, ICON0.PNG, EBOOT.BIN e oito arquivos de dados. O relatório verified.log registra dez arquivos idênticos e EBOOT com 16 bytes de preenchimento zero. O instalador headless anunciou sucesso, avisou sobre 652 bytes de metadados e preenchimento e terminou com status 134. O verificador conferiu o conteúdo e o jogo instalado iniciou duas lutas em processos separados.
+## Código e reprodução
 
-| Gravação real do RPCS3 | P1 / P2 / mapa | Amostras entre 36 e 49 s | FPS mínimo / mediana / máximo |
-|---|---|---:|---|
-| [Zabuza](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Nevoa3919.mp4) | 82 / 11 / 3 | 13 | 39,60 / 54,58 / 59,75 |
-| [Jiraiya Sennin](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Eremita3919.mp4) | 48 / 80 / 13 | 12 | 33,08 / 44,08 / 55,65 |
-
-Os vídeos mostram menu, seleção, carregamento, luta e lista de golpes. O indicador mostra amostras do título da janela do RPCS3. O vídeo é H.264 1280 × 720 a 30 fps com AAC estéreo. A máquina usou OpenGL por software em llvmpipe com captura e testes concorrentes. Os números não estimam o desempenho do console.
-
-A simulação com entradas e colisões do port percorreu 1.742 tentativas. Do perfil 48, 24 sequências terrestres de três toques e três entradas aéreas atingiram o terceiro estado com dano em ao menos uma distância de cada lado. Isso não demonstra que cada impacto da sequência seja inevitável ou que o hitstun reproduza o PC. Os testes de integridade carregaram os 134 perfis e rejeitaram 19 substituições de bancos. A varredura percorreu 780 caminhos e 94.899 quadros. Houve contato em 538 caminhos a uma distância fixa de 240. O leitor de pastas abriu 136 de 137 DEF e os 31 mapas. Abrir o arquivo não comprova todas as mecânicas.
-
-## 🟡 Limites observados
-
-- A piscada do Jiraiya normal fora do repouso não foi isolada. O pacote não regenera todos os efeitos antigos das 24 pastas. O teto de 80 pixels no maior lado das novas texturas de golpes pode reduzir detalhes no zoom.
-- O Gamarinshou 18100 usa uma sequência de até 700 ticks, controles durante a execução e auxiliares recorrentes. O compilador limita a duração de uma trilha a 480 ticks. Não foi publicado um substituto.
-- A finalização aérea 2620 do Obito depende da captura pelos estados 2628 e 2629. O caminho alternativo de 2420 sem auxiliar também não foi habilitado. O teste confirma a rota por contato.
-- G6_Naruto_Rikudou_unotag.def aponta para uma subpasta ausente com Naruto.cmd, IA.cns e tag_system.cns. O DEF principal do Naruto Rikudou abriu. O importador recusa a variante incompleta para evitar misturar scripts.
-
-## ❌ Sem validação
-
-Sem teste físico no Super Slim, garantia de 60 FPS, comparação de todos os golpes quadro a quadro com o executável do PC ou compatibilidade universal comprovada.
-
-## Arquivos e reprodução
-
-O [ZIP de fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.19.zip) inclui alterados3919.txt, COMMIT, logs, entradas, tabelas e instruções em ps3/README.md. Os [recursos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.19.zip) são opcionais para quem recompila. O jogador só precisa do PKG sobre 01.18.
+O [fonte completo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.20.zip) inclui alterados3920.txt, COMMIT, logs, relatórios TSV e instruções em ps3/README.md. Os [bancos da atualização](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.20.zip) servem para recompilar. Para jogar basta o PKG sobre 01.19.
