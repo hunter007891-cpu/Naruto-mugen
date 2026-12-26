@@ -58,7 +58,7 @@ def merge_book(before, extra):
     return out
 
 
-def merge_cues(before, extra, allowed):
+def merge_cues(before, extra, allowed, share=False):
     def split(blob):
         source = zlib.decompress(blob)
         n, = unpack_from('>i', source)
@@ -68,6 +68,7 @@ def merge_cues(before, extra, allowed):
     old = {r[0] for r in rows}
     payload = bytearray(raw)
     copied = {}
+    images = {}
     for state, tick, kind, off, length, x, y, flags in new:
         if state in old or state not in allowed:
             continue
@@ -88,11 +89,17 @@ def merge_cues(before, extra, allowed):
             payload.extend(bytes(start-len(payload)+28*length))
             for k in range(length):
                 loc, w, h, dx, dy, age, mode = unpack_from('>7i', added, off+28*k)
-                pack_into('>7i', payload, start+28*k, len(payload), w, h, dx, dy, age, mode)
-                payload.extend(added[loc:loc+w*h*4])
+                rgba=added[loc:loc+w*h*4]
+                assert len(rgba)==w*h*4
+                at=images.get(rgba) if share else None
+                if at is None:
+                    at=len(payload)
+                    payload.extend(rgba)
+                    if share:images[rgba]=at
+                pack_into('>7i', payload, start+28*k, at, w, h, dx, dy, age, mode)
             off = start
         rows.append((state,tick,kind,off,length,x,y,flags))
-    assert len(rows)<=2048 and len(payload)<=3000000 and payload.startswith(raw)
+    assert len(rows)<=2048 and len(payload)<=3000000 and payload.startswith(raw), (len(rows),len(payload))
     return zlib.compress(pack('>i',len(rows))+b''.join(pack('>8i',*r) for r in sorted(rows,key=lambda r:(r[0],r[1],r[2],r[5] if r[2]==0 else 0,r[6] if r[2]==0 else 0)))+payload, 6)
 
 

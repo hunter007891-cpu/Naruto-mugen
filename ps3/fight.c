@@ -367,7 +367,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.17 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.18 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -487,9 +487,32 @@ static int contact_target(const Actor *p,int k,int button) {
     int slot=((word>>shift)&255)-1;
     return slot>=0 && slot<13 && p->motion.attack[slot]>0?slot:-1;
 }
+// Source zero belongs to a CMD starter. Its destination is a complete
+// helper-driven technique, so the legacy body attack must not also run.
+static int helper_starter(Actor *p,int mask) {
+    Book *b=&p->book;
+    if(!b->routeCount || ctrl_u16(b->routes[0])) return 0;
+    for(int i=0;i<b->routeCount;i++) {
+        U8 *r=b->routes[i];
+        if(ctrl_u16(r)) break;
+        if(!(r[6]&mask) || r[7]!=(p->y<0)) continue;
+        for(int j=0;j<b->count;j++) {
+            Technique *m=b->list+j;
+            if(m->key>=12 && m->id==ctrl_u16(r+2)) {
+                if(start_tech(p,m->key,p->dir)>0 && r[7]) {
+                    p->subY=p->y*1000;
+                    p->vy=m->part[0].vy;
+                }
+                return 1;
+            }
+        }
+    }
+    return 1;
+}
 static int strike(Actor *p,int k) {
     if(k<0 || k>=13) return 0;
     if((k==4 || k==5) && p->fighter==0 && p->motion.attack[k]==18100) return 0;
+    if(helper_starter(p,k==0?1:k==1?2:4)) return 1;
     if(k==1 && p->motion.script[k].warp && p->warpLock) return 0;
     int state=k<2?LIGHT+k:EXTRA1+k-2;
     int cost=(k==4 || k==5)?p->motion.cost[k-4]:0;
@@ -581,6 +604,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(p->state>=LIGHT) return;
     p->dir=dir;
     if((key&(OK|RANDOM|HELP)) && (p->y<0 || !p->vy)) {
+        if(helper_starter(p,!!(key&OK)+2*!!(key&RANDOM)+4*!!(key&HELP))) return;
         int k=controller(p,game.p+(p==game.p),key,held,0,0);
         if(k>=0 && strike(p,k)) return;
     }

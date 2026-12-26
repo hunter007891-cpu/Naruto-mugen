@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in guerra|rikudou) tag=${3}3918 ;; esac
 case ${3:-} in gaara|katsuyu|sorteado) tag=${3}3917 ;; esac
 case ${3:-} in sakura|tsunade|aleatorio) tag=${3}3916 ;; esac
 case ${3:-} in carga|random) tag=${3}3915 ;; esac
@@ -47,7 +48,8 @@ if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
     gaara3917) keys Down Down Down Down Right Right Right Right Right Right; pause ;;
-    katsuyu3917) keys Down Down Right Right Right Right Right; pause ;;
+    rikudou3918) keys Down Down Down Down Down Down Down Down Down Down Right Right Right; pause ;;
+    guerra3918|katsuyu3917) keys Down Down Right Right Right Right Right; pause ;;
     sakura3916) keys Down Down Right Right Right Right; pause ;;
     tsunade3916) keys Down Down Down Down Down Right; pause ;;
     carga3915) pause ;;
@@ -109,7 +111,17 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == gaara3917 || $tag == katsuyu3917 ]]; then
+if [[ $tag == *3918 ]];then
+    sleep 1; hold Down .5; hold Right .45; sleep .3
+    keys x x x; sleep .7; keys z z z; sleep .8
+    keys Up; keys v; sleep 1; hold Right .4; keys v x; sleep 1
+    motion x; sleep 4
+    if [[ $tag == guerra3918 ]]; then
+        xdotool keydown Down; sleep .1; keys x; xdotool keyup Down; sleep 4
+    else
+        reverse x; sleep 4
+    fi
+elif [[ $tag == gaara3917 || $tag == katsuyu3917 ]]; then
     sleep 2
     button=v
     if [[ $tag == katsuyu3917 ]]; then button=x;fi

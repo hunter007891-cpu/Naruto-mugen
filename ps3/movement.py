@@ -23,7 +23,7 @@ def loop_points(text):
         loops[k]=count
     return loops
 
-def build(folder,idx,giant):
+def build(folder,idx,giant,costume=None):
     files,d=definition(folder)
     air=files[field(d,'anim').strip('"')]
     sprites=SFF(files[field(d,'sprite').strip('"')])
@@ -32,13 +32,14 @@ def build(folder,idx,giant):
     base={1:15000,12:15000,14:15000,54:15000,134:2000,138:10000}.get(idx,0)
     if folder.name=='Ashura_Otsutsuki':base=13000
     if folder.name in ('G6_Naruto_4_Tails','G6_Naruto_KCM2'):base=11000
+    if costume:base=costume[1]
     atlas=bytearray()
     cache={}
     rows=[];lengths=[]
     for k in ACTIONS:
         number=base+k
         if giant:number={20:3460,41:3465}.get(k,-1)
-        if k==7015 or (k==110 and number not in clips and not giant):number=k
+        if k==7015 or (k==110 and number not in clips and not giant and not costume):number=k
         if not k and idx<134:number=-1
         if idx>=134 and number not in clips:number=k
         frames=clips.get(number,[])

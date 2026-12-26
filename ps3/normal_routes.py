@@ -14,6 +14,7 @@ def transitions(states,attacks):
             for group in branches(c):
                 helper=0
                 for j,term in enumerate(group):
+                    if re.fullmatch(r"\(helper\(\d+\)\s*,\s*move(hit|contact|guarded)\)",term):term=term[1:-1]
                     m=re.fullmatch(r'helper\((\d+)\)\s*,\s*(movehit|movecontact|moveguarded)',term)
                     if m:
                         helper=int(m[1])

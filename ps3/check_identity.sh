@@ -13,7 +13,7 @@ import struct, subprocess, sys, zlib
 from pathlib import Path
 
 game,tmp=map(Path,sys.argv[1:])
-files=['poses','retreat','tech393','cues393','tech3910','cues3910','tech3913','cues3913','tech3916','cues3916','tech3917','cues3917','impact3911','windows3912','guide','cancel']
+files=['poses','retreat','tech393','cues393','tech3910','cues3910','tech3913','cues3913','tech3916','cues3916','tech3917','cues3917','tech3918','cues3918','impact3911','windows3912','guide','cancel']
 sandbox=tmp/'substitutions'
 sandbox.mkdir()
 for name in files+['tech','cues']:
@@ -32,8 +32,17 @@ for name in files:
         return f.read(size)
     with path.open('rb') as f:
         records=((i,read(f,i)) for i in range(134))
-        dst,old=next((i,r) for i,r in records if r)
-        src,other=next((i,r) for i,r in records if r and r!=old)
+        # A newer sparse bank supersedes some older slots. Corrupt an
+        # active record, otherwise the test never reads the changed bytes.
+        def active(i):
+            if name!='tech3917':return True
+            with (game/'tech3918.bin').open('rb') as g:return not read(g,i)
+        dst,old=next((i,r) for i,r in records if r and active(i))
+        src,other=next(((i,r) for i,r in records if r and r!=old),(None,None))
+        if other is None:
+            assert name=='cues3918'
+            with (game/'cues.bin').open('rb') as g:other=read(g,0)
+            assert other and other!=old
     path.unlink()
     with path.open('xb') as f:
         f.seek(width*dst)

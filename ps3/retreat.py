@@ -104,7 +104,7 @@ def frames(air,nums,sff,fxscale,effects):
         index.extend([len(clip),loop])
     return bytes(index)+b''.join(rows)+data,clips[nums[0]],len(data)
 
-def compile_dash(folder,room):
+def compile_dash(folder,room,costume=None):
     files,d=definition(folder)
     def file(k):return files[field(d,k).strip('"')]
     cmd,cns=sources(folder)
@@ -142,11 +142,18 @@ def compile_dash(folder,room):
     require(all(b.get('type') in ('velset','changeanim','playsnd','ctrlset','statetypeset','changestate','explod','helper','posadd') for b in ctrl),'controller '+state)
     def number(v):
         # Startup variant with an unset offset uses the base animation.
-        return int(re.sub(r'\s*\+\s*\(?var\(11\)\)?$','',v))
+        offset=r'\s*\+\s*\(?var\(11\)\)?$'
+        return int(re.sub(offset,'',v))+(costume[1] if costume and re.search(offset,v) else 0)
     ground=number(field(body,'anim'))
     air=ground
     for a in of('changeanim'):
         if 'prevstateno' in a.get('triggerall',''):air=number(a['value'])
+    if costume and any(re.sub(r'\s+','',a.get('value','')) in ('anim+var(11)','anim+(var(11))')
+                       and re.sub(r'\s+','',a.get('trigger1',''))=='time=0' for a in of('changeanim')):
+        available=actions(file('anim'),first=True)
+        if ground+costume[1] in available:
+            ground+=costume[1]
+            air=air+costume[1] if air+costume[1] in available else ground
     speeds=of('velset')
     v=[(b.get('x'),b.get('y'),b['trigger1'].replace(' ','')) for b in speeds]
     if of('posadd'):

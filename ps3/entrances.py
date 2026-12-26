@@ -3,7 +3,7 @@ from combat_assets import actions, SFF
 from pathlib import Path
 import zlib,struct,sys
 
-def pack(folder,slot):
+def pack(folder,slot,costume=None):
     additive=set()
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size),additive=additive)
     sprites=SFF(max(folder.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
@@ -26,10 +26,12 @@ def pack(folder,slot):
         # Action 3465 is already in the jump slot. Reuse its pixels.
         intro={122:3466,124:3466,127:3490,131:3466,133:9037}.get(slot,0)
         if slot==131: clips[intro]=clips[intro][2:]
+    if costume:intro=costume[3] or costume[1]
     for n,k in enumerate((intro,1150,3100,3103,3111,3112,3113,1100,100,500)):
         start=len(frames)
         if n==7 and slot in (63,119): k=215 if slot==63 else 425
-        if n>=8 and slot in (1,12,14,54): k+=15000
+        if n>=8 and costume:k+=costume[1]
+        elif n>=8 and slot in (1,12,14,54): k+=15000
         if n>=8 and slot>=122: k=0
         if k and (n>=8 or not n or slot<2 or (n==7 and slot in (63,119))):
             for key,x,y,t,flip,attack,hurt in clips[k][:24] if k in clips else []:

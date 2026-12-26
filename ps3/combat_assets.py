@@ -132,7 +132,7 @@ def export_cloak(folder,clips,source,attacks,path):
     path.write_bytes(gzip.compress(header+struct.pack('>I',len(data))+data,6,mtime=0))
 
 
-def fighter(folder,sprites,out=None,serious=False,blank=None):
+def fighter(folder,sprites,out=None,serious=False,blank=None,costume=None):
     clips=actions(max(folder.glob('*.[aA][iI][rR]'),key=lambda p:p.stat().st_size))
     s=SFF(max(sprites.glob('*.[sS][fF][fF]'),key=lambda p:p.stat().st_size))
     from motion import motion
@@ -147,6 +147,9 @@ def fighter(folder,sprites,out=None,serious=False,blank=None):
         for n in (5000,5110):
             if clips.get(11000+n): clips[n]=clips[11000+n]
     movement,attacks=motion(sprites,clips,serious)
+    if costume:
+        from appearance import adjust
+        adjust(clips,costume,attacks)
     if folder.name=='G6_Naruto_Kid_1_Tail' and out is not None:
         export_cloak(folder,clips,s,attacks,out/'cloak.gz')
     cache={}

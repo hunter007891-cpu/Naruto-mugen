@@ -1,3 +1,11 @@
+# 0.39.18 | Aparência inicial e ataques por auxiliares
+
+O compilador confere a pasta, a família AIR e a condição inicial do estado negativo antes de aplicar um perfil revisado. appearance.py separa o deslocamento de movimento, a reação ao dano e a entrada. add_costumes.py gera os corpos e as tabelas de movimento, recuo e entrada. Mantém os registros comprimidos dos demais perfis. O manifesto de 134 pastas está em costumes.tsv.
+
+O gerador costume_tracks.py reaproveita os estados, os sons e as caixas das técnicas já instaladas. Nas mudanças de uniforme confirmadas, troca os pixels e o eixo de cada quadro compatível. As durações dos golpes anteriormente compilados são preservadas. A atualização não regrava os arquivos de PC.
+
+Quando o CMD da forma determina que o ataque pertence a um auxiliar, o registro com origem zero identifica a entrada por botão. O destino é um estado compilado do CNS. A máscara de botões e a condição de solo ou ar se aplicam antes de consultar as continuações. Os demais registros exigem contato do auxiliar indicado. A atualização usa o mesmo espaço de técnicas, áudio e poses reservado no executável anterior.
+
 # 0.39.17 | Duração dos auxiliares e confirmação de acerto
 
 A partir do manifesto 3916, add_helpers.py localiza cada estado na pasta do respectivo DEF. A seleção de estados para este patch é explícita. O compilador verifica a origem, o comando e o espaço antes de unir o novo registro ao banco anterior. O perfil 136 é a forma de Hagoromo. Não é uma célula extra na seleção. O carregamento verifica o identificador do perfil antes de utilizar os recursos e recua para bancos anteriores nas posições vazias do patch.

@@ -1,10 +1,10 @@
-# PS3 | 0.39.17
+# PS3 | 0.39.18
 
-O jogador instala o PKG sobre NMBC00039 versão 01.16. Os passos abaixo são para recompilar.
+O jogador instala o PKG sobre NMBC00039 versão 01.17. Os passos abaixo são para recompilar.
 
 ## Compilar o patch
 
-Extraia [Fonte-0.39.17.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.17.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) e [Recursos-Patch-0.39.17.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.17.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
+Extraia [Fonte-0.39.18.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.18.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) e [Recursos-Patch-0.39.18.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.18.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
 
     bash tools/setup.sh
     S=/workspace/scratch
@@ -12,17 +12,17 @@ Extraia [Fonte-0.39.17.zip](https://raw.githubusercontent.com/hunter007891-cpu/N
     unzip -o Recursos-0.39.zip -d "$S/v39"
     ELF_ONLY=1 bash ps3/build.sh --reuse
     bash ps3/check.sh
-    unzip -o Recursos-Patch-0.39.17.zip -d "$S/pc17/banks"
-    BANKS="$S/pc17/banks" bash ps3/patch.sh
+    unzip -o Recursos-Patch-0.39.18.zip -d "$S/pc18/banks"
+    BANKS="$S/pc18/banks" bash ps3/patch.sh
 
-O resultado é /workspace/scratch/Patch-0.39.17.pkg. O arquivo patchpath3917 indica o diretório de compilação. O ZIP inclui a árvore integrada do executável em upstream, as licenças e os resultados dos testes.
+O resultado é /workspace/scratch/Patch-0.39.18.pkg. O arquivo patchpath3918 indica o diretório de compilação. O ZIP inclui a árvore integrada do executável em upstream, as licenças e os resultados dos testes.
 
 ## Conferir o pacote instalado
 
 Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualização aplicada e ROOT como a raiz do DirectX extraído com chars e stages.
 
     USRDIR="$GAME/USRDIR"
-    python3 ps3/check_install.py "$S/Patch-0.39.17.pkg" "$(cat "$S/patchpath3917")/build/pkg" "$GAME"
+    python3 ps3/check_install.py "$S/Patch-0.39.18.pkg" "$(cat "$S/patchpath3918")/build/pkg" "$GAME"
     bash ps3/check_stage_load.sh "$USRDIR"
     bash ps3/check_identity.sh "$USRDIR"
     bash ps3/check_direct.sh "$USRDIR" "$ROOT"
@@ -36,20 +36,26 @@ Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualizaç
     bash ps3/check_routes.sh "$USRDIR" landings > "$S/landings.tsv"
     cmp landings.tsv "$S/landings.tsv"
     bash ps3/check_routes.sh "$USRDIR" helper_paths > "$S/helpers.tsv"
-    cmp installed.tsv "$S/helpers.tsv"
+    cmp helpers.tsv "$S/helpers.tsv"
+    python3 ps3/check_costumes.py "$ROOT" "$USRDIR" < slots
+    bash ps3/check_routes.sh "$USRDIR" costumes > "$S/costumes.tsv"
+    cmp installed.tsv "$S/costumes.tsv"
 
 ## Gerar os registros novamente a partir do PC
 
-Use uma cópia da USRDIR 01.16 anterior à atualização como BASE. A raiz original extraída do PC é ROOT. O ZIP de fonte contém slots e o manifesto anterior. A regeneração é opcional.
+Use uma cópia da USRDIR 01.17 anterior à atualização como BASE. A raiz original extraída do PC é ROOT. O ZIP de fonte contém slots e o manifesto anterior. A regeneração é opcional.
 
-    python3 -B ps3/add_helpers.py "$ROOT" "$BASE" tech3916.tsv "$S/regen" < slots
-    python3 -B ps3/bank_ids.py "$BASE" "$BASE/retreat.bin" "$S/regen/tech3917.tsv" "$S/ids.tsv" "$S/regen" < slots > "$S/ids.h"
+    python3 -B ps3/add_costumes.py "$ROOT" "$BASE" "$S/regen" < slots
+    python3 -B ps3/costume_tracks.py "$ROOT" "$BASE" "$S/regen" < slots
+    cp -a "$BASE" "$S/preview3918"
+    cp "$S/regen/"*.bin "$S/regen/"*.gz "$S/preview3918/"
+    python3 -B ps3/bank_ids.py "$S/preview3918" "$S/regen/retreat.bin" tech3917.tsv "$S/ids.tsv" < slots > "$S/ids.h"
     cmp "$S/ids.h" ps3/bank_ids.h
 
-Com o RPCS3 aberto e o perfil de captura configurado, use os roteiros abaixo em execuções separadas. As outras opções são katsuyu e sorteado.
+Com o RPCS3 aberto e o perfil de captura configurado, execute cada roteiro separadamente. A segunda opção é rikudou.
 
-    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 gaara
-    bash ps3/video.sh gaara
+    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 guerra
+    bash ps3/video.sh guerra
 
 ## Conferir os comandos do PC
 
