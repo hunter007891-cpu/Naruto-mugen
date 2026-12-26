@@ -2,13 +2,21 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>TRACK_VEL_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>LEFT_EDGE_OP) return 0;
     switch(e->near) {
         case PULSE_OP:return (unsigned)e->far<=120 && e->duration==1 &&
             e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
         case RANGE_VX_OP:return e->duration==1 && (unsigned)e->far<=4000;
         case DIVE_OP:return e->x>0 && e->x<=100;
         case NO_PUSH_OP:return !e->x && !e->y && !e->far;
+        case HELD_FINISH_OP:return e->start+e->duration==e->far && e->far<=960 &&
+            e->x>0 && e->x<=9000 && (unsigned)e->y<=480 && e->limit>=e->start && e->limit<e->far;
+        case ON_HIT_COST_OP:return e->x>=0 && e->x<=9000 && e->y>0 && e->y<=480;
+        case EXIT_BACK_OP:return e->duration==1;
+        case TRAP_OP:return (unsigned)e->far<(unsigned)e->y && e->y>0 && e->y<=480 &&
+            e->x>0 && e->x<=999 && e->limit>=-100 && e->limit<=0;
+        case LEFT_EDGE_OP:return e->duration==1 && (unsigned)e->x<=1000;
+        case ORB_BIND_OP:return e->limit>0 && e->limit<=480 && e->far>0;
         case RANGE_POS_OP:return e->duration<=2 && e->far>=-4096 && e->far<=e->limit && e->limit<=4096;
         case TRACK_VEL_OP:return e->duration>0 && e->duration<=480 && !e->far;
         case AIR_CANCEL_OP:return (unsigned)e->x<3 && e->duration==1 && e->far>0 && e->far<=65535;
@@ -46,6 +54,52 @@ static int branch_tick(Actor *p,Technique *m) {
         if((e->near==REVERSE_OP || e->near==OVERRIDE_OP) && b->tick==m->part[0].duration && !b->reversed) return 0;
         if(b->tick<e->start || b->tick>=e->start+e->duration) continue;
         switch(e->near) {
+        case LEFT_EDGE_OP:
+            for(int k=0;k<m->count;k++) {
+                Part *h=m->part+k;
+                if(h->kind!=1 || h->id!=e->id || h->start!=e->start) continue;
+                // postype=left is in the 320-wide local space, independent of facing.
+                b->ready[k]=2;b->spawn[k][0]=(p->x+q->x)/2+4*(e->x-160);
+                b->spawn[k][1]=0;
+            }
+            break;
+        case TRAP_OP:
+            if(!b->capture) break;
+            if(q->state!=HURT) {b->capture=0;break;}
+            for(int k=0;k<m->count;k++) {
+                Part *h=m->part+k;
+                if(h->kind!=GROUND_TRAP || h->id!=e->id || !b->hits[k]) continue;
+                int age=b->tick-h->start-b->hits[k]+1-h->targetPause;
+                q->x=b->origin[k][0];
+                q->y=q->subX=q->subY=q->vy=q->vx=0;
+                if(age==e->far) b->victimDamage+=e->x;
+                if(age>=e->y) {
+                    b->capture=0;q->vy=4000*e->limit;
+                    q->stun=h->stun>age?h->stun-age:1;
+                }
+                break;
+            }
+            break;
+        case HELD_FINISH_OP: {
+            int cpu=game.autoSide[p!=game.p];
+            int cmd=cpu?b->tick==e->limit:((b->held&(DOWN|RANDOM))==(DOWN|RANDOM));
+            if(cmd && q->state==HURT && p->power>=e->x) {
+                b->tick=e->far;p->power-=e->x;b->pauseLeft=e->y;
+                b->cues.voices=0;
+            } else if(b->tick+1==e->far) {
+                b->cues.voices=0;b->branchEnd=e->far;
+            }
+            break;
+        }
+        case EXIT_BACK_OP:
+            if(p->back.mode && !p->y) {
+                b->current=b->pauseLeft=0;
+                action(p,IDLE);
+                p->back.remaining=2;p->back.air=0;p->back.lastDir=p->dir;
+                retreat_step(p,0,0,p->dir,1,-p->dir);
+                return 1;
+            }
+            break;
         case RANGE_POS_OP: {
             if(b->tick!=e->start || startGap<4*e->far || startGap>4*e->limit) break;
             int rel=e->duration==2;

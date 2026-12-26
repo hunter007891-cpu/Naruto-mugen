@@ -1,3 +1,13 @@
+# 0.39.20 | Auxiliares e finalizações
+
+O exportador finish_tracks.py lê os arquivos dos perfis 47, 48, 82 e 93. A tabela tech3920.bin contém somente esses registros, incorporando suas técnicas anteriores. Antes da escrita, o exportador compara os dados de cada técnica já presente. A seleção usa a tabela mais nova disponível para aquele índice. bank_ids.h protege os vínculos de comandos, sprites, estados e áudio. A atualização não reescreve os arquivos do PC.
+
+O estado 18100 do Sennin usa uma janela de 700 ticks para o corpo. Os auxiliares de 103 ticks usam 11 posições por sentido a cada 10 ticks. Cada nova geração zera os marcadores de contato da posição reutilizada. A transição para 18190 exige que o alvo esteja em reação e que haja chakra suficiente. O controle manual testa os botões mantidos. A saída expirada ignora a segunda parte. A saída da finalização reaproveita o recuo 2070.
+
+O estado aéreo 2620 só entra pela rota interna de 2610. O auxiliar 2625 fixa a origem de 2628 no contato. A posição do oponente acompanha o auxiliar durante o vínculo. A rota terrestre de 2420 tem verificações separadas para contato e expiração do auxiliar. A lista de pausa exibe a condição adicional.
+
+O estado 1550 ancora o pântano na posição do alvo. A contagem de 1551 começa após a pausa do alvo. O auxiliar 2770 usa uma âncora orientada pela tela, independente do sentido de P1. A janela periódica mede a idade do auxiliar. Os eventos usam os vetores já alocados por lutador, com limite de 128 trilhas por técnica. A animação auxiliar continua limitada a 480 ticks.
+
 # 0.39.19 | Paletas e continuidade de estados
 
 O leitor SFF2 segue os links apenas para localizar os índices de cor, o formato e as dimensões. O registro solicitado determina a paleta e o eixo. O importador em C e o gerador Python usam a mesma regra. A auditoria compara a interpretação antiga e a atual por referência presente no AIR. O teste check_linked.py lê os pixels já instalados.

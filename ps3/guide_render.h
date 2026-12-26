@@ -69,7 +69,15 @@ static void guide_line(const Menu *m,int side,int index,int y) {
                 label(338,y+54,INK,"CMD  /  %d quadros%s",c->time,repeat?"  /  clones ativos":"");
             } else {
                 label(338,y+27,0x8b2923,"%s %s",k<4?"D, DF, F +":k<7?"D, DB, B +":"D +",pad_name(m,side,(k-1)%3));
-                label(338,y+54,INK,"%s",repeat?"Repetir com clones ativos":"Atalho do port  /  no solo");
+                int follow=0;
+                for(int j=0;j<t->count;j++) {
+                    const Part *e=t->part+j;
+                    if(e->kind==EVENT_TRACK && e->near==HELD_FINISH_OP) {
+                        label(338,y+54,INK,"Manter no acerto / %d-%d / +%d",e->start,e->far-1,e->x);
+                        follow=1;
+                    }
+                }
+                if(!follow) label(338,y+54,INK,"%s",repeat?"Repetir com clones ativos":"Atalho do port  /  no solo");
             }
         } else if(k==10 || k==11) {
             int buttonIndex=k==11 || a->fighter==110?6:i==0?0:i==2?1:i==4?2:6;
@@ -103,6 +111,7 @@ static void guide_line(const Menu *m,int side,int index,int y) {
         if(!r[0] && !r[1]) label(338,y,INK,"Inicio CMD  #%d",r[2]*256+r[3]);
         else label(338,y,INK,"Combo CNS  #%d > #%d",r[0]*256+r[1],r[2]*256+r[3]);
         const char *condition=r[7]==1?"se acertar":r[7]==2?"na defesa":"acerto ou defesa";
+        if(r[7]==4) condition="apos o auxiliar";
         if(!r[0] && !r[1]) condition=r[7]?"no ar":"no solo";
         char input[48]={0};
         for(int k=0;k<3;k++) if(r[6]&(1<<k)) {

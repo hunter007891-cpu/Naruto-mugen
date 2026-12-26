@@ -98,13 +98,13 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
-           m->sounds>12 || m->key<1 || m->key>33 || m->key==24 || m->cost<(m->key<=10) || m->cost>9000) return 0;
+           m->sounds>12 || m->key<1 || m->key>33 || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->direct=m->events=m->duration=0;
         int deferred=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
-               a->attack<0 || a->attack>255749 || a->limit < -65535 || a->duration<1 || a->duration>480 || a->kind<0 || a->kind>RICOCHET || (a->kind>=SHURIKEN && (a->near<1 || a->near>4000)) || (a->kind<TEMPLATE && (a->kind&3)>2) ||
+               a->attack<0 || a->attack>255749 || a->limit < -65535 || a->duration<1 || a->duration>(a->kind?480:700) || a->kind<0 || a->kind>RICOCHET || (a->kind>=SHURIKEN && (a->near<1 || a->near>4000)) || (a->kind<TEMPLATE && (a->kind&3)>2) ||
                a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
                a->vy < -400000 || a->vy>400000 || a->rx < -1000 || a->rx>1000 ||
                a->ry < -1000 || a->ry>1000 || a->rv < -100 || a->rv>100 ||
@@ -113,6 +113,10 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
                a->pause<0 || a->pause>90 || a->stun<0 || a->stun>90 ||
                a->push < -400000 || a->push>400000 || a->lift < -400000 || a->lift>400000) return 0;
             for(int k=0;k<4;k++) if(a->velocity[k][1]<-400000 || a->velocity[k][1]>400000) return 0;
+            if(a->kind==RING_SLOT || a->kind==EFFECT_SLOT) {
+                int period=a->kind==RING_SLOT?a->near:a->period;
+                if(period<a->duration || period>960 || a->far<=a->start || a->far>960) return 0;
+            }
             if(a->kind==EVENT_TRACK) {
                 if(!valid_event(a)) return 0;
                 if(a->near==DEFER_COST_OP || a->near==ENTRY_POWER_OP) {
@@ -151,7 +155,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3919.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3920.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3919.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3918.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3917.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
@@ -301,7 +306,7 @@ static int tech_roll(Book *b,int range) {
 #include "helpers.h"
 // Snapshot postype=P2 when the helper is born. Walking away must be possible.
 static int flying(const Part *a) {
-    return a->kind<TEMPLATE && a->attack && (a->kind&3)==1 && !(a->kind&4) && a->vx;
+    return a->kind!=RING_SLOT && a->kind!=CAPTURE_HELPER && a->kind<TEMPLATE && a->attack && (a->kind&3)==1 && !(a->kind&4) && a->vx;
 }
 // Copy only at the spawn boundary or when releasing a moving helper.
 // Publish the slot with its own origin, age and collision history.
@@ -339,7 +344,15 @@ static void place_helpers(Actor *p) {
     Actor *q=game.p+(p==game.p);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
-        if(flying(a) && b->tick>=a->start && !b->ready[j]) {
+        if((a->kind==RING_SLOT || a->kind==EFFECT_SLOT) && !part_age(b,a,j)) {
+            b->counts[j]=b->hits[j]=0;
+            if(a->kind==RING_SLOT) game.shake=10;
+            if(a->kind==EFFECT_SLOT && a->vx) {
+                b->jitter[j][0]=tech_roll(b,2);
+                b->jitter[j][2]=tech_roll(b,501)-250;
+            }
+        }
+        if((flying(a) || a->kind==CAPTURE_HELPER) && b->tick>=a->start && !b->ready[j]) {
             b->ready[j]=2;b->spawn[j][0]=p->x;b->spawn[j][1]=p->y;
         }
         // MoveContact can change a projectile's state after the owner
@@ -364,7 +377,7 @@ static int start_tech(Actor *p,int key,int dir) {
     for(int i=0;i<b->count;i++) {
         Technique *m=b->list+i;
         if(m->key!=key) continue;
-        if(key>23 && key<34) return -1;
+        if(key>24 && key<34) return -1;
         if(helpers_live(b,i+1)) {
             int variant=-1;
             for(int j=0;j<b->count;j++) if(b->list[j].key==key+24) variant=j;
@@ -439,6 +452,16 @@ static void advance_tech(Actor *p) {
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!(s->attack&GRAB_OPEN) || b->tick<s->start || b->tick>=s->start+s->duration) continue;
+        if(s->kind==CAPTURE_HELPER) {
+            if(b->capture) b->tick=s->start+s->duration-1;
+            else if(b->tick+1==s->start+s->duration) {
+                // Destroy the missed orb without entering P1StateNo.
+                for(int k=0;k<m->count;k++) if(m->part[k].start>=b->tick+1 && m->part[k].kind!=EVENT_TRACK)
+                    b->released[k]=1;
+                b->branchEnd=m->part[0].duration;
+            }
+            continue;
+        }
         if(b->capture) b->tick=s->start+s->duration-1;
         else if(b->tick+1==s->start+s->duration) {
             b->current=b->pauseLeft=0;action(p,IDLE);return;
@@ -448,6 +471,7 @@ static void advance_tech(Actor *p) {
     if(m->events && !branch_tick(p,m)) {
         b->pauseLeft=b->current=0;action(p,IDLE);return;
     }
+    if(!b->current) return;
     if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
@@ -541,6 +565,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 }
             }
         }
+        if(s->kind==GROUND_TRAP && s->far>0 && age>=s->far) continue;
         if(!s->attack || age<s->active || age<0 || age>=s->duration) continue;
         const ImpactRule *rule=impact_rule(b,s->id);
         const WindowSet *set=&b->windows;
@@ -596,7 +621,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             if(wh) element_contact(b,wh,q,age,facing);
             int score=dispatch_cues(b,s->id,q->state==GUARD?CUE_GUARD:CUE_HIT,
                                 p->x+dx,p->y+dy,facing,q,wh!=NULL);
-            if((s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return s->chip;
+            if(!(s->attack&UNBLOCKABLE) && (s->attack&(2|STATUS_HIT|GRAB_OPEN)) && q->state==GUARD) return s->chip;
             if(s->attack&CONTACT_FOLLOW) {
                 int owner=free?free->move:b->current;
                 Technique *source=b->list+owner-1;
@@ -649,7 +674,15 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             }
             if(s->attack&(STATUS_HIT|GRAB_OPEN)) {
                 q->scriptedHit=1;
-                if(s->attack&GRAB_OPEN) b->capture=1;
+                if(s->kind==GROUND_TRAP) b->capture=1;
+                if(s->attack&GRAB_OPEN) {
+                    b->capture=1;
+                    if(s->kind==CAPTURE_HELPER) for(int k=0;k<m->count;k++) {
+                        Part *next=m->part+k;
+                        if(next->kind!=CAPTURE_HELPER || next->start!=s->start+s->duration) continue;
+                        b->spawn[k][0]=p->x+dx;b->spawn[k][1]=p->y+dy;b->ready[k]=2;
+                    }
+                }
                 return 0;
             }
             if(!free && damage) {
@@ -665,6 +698,14 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     if(e->kind==EVENT_TRACK && e->near==BOUNCE_OP && e->id==s->id) {
                         b->velocity=4000*e->x;p->vy=4000*e->y;
                     }
+                }
+            }
+            if(!free && damage && m->events) for(int k=0;k<m->count;k++) {
+                Part *e=m->part+k;
+                if(e->kind==EVENT_TRACK && e->near==ON_HIT_COST_OP && e->id==s->id &&
+                   b->tick>=e->start && b->tick<e->start+e->duration) {
+                    q->power=q->power>e->x?q->power-e->x:0;
+                    q->stun=e->y;q->vy=q->y=q->subY=0;
                 }
             }
             q->fallLock=(launch || timedLaunch || q->rebound.state || (wh?wh->fall:(s->attack&4))) && (q->y<0 || q->vy<0);

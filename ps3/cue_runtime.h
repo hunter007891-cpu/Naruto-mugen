@@ -36,7 +36,8 @@ static int load_cues(Book *b,int id) {
     U8 rec[8];
     if(!f) return 0;
     uLongf patch;
-    int ok=(overlay(ROOT "cues3919.bin",id,&patch,expected[id].cues) ||
+    int ok=(overlay(ROOT "cues3920.bin",id,&patch,expected[id].cues) ||
+        overlay(ROOT "cues3919.bin",id,&patch,expected[id].cues) ||
         overlay(ROOT "cues3918.bin",id,&patch,expected[id].cues) ||
         overlay(ROOT "cues3917.bin",id,&patch,expected[id].cues) ||
         overlay(ROOT "cues3916.bin",id,&patch,expected[id].cues) ||

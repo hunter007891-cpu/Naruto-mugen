@@ -76,6 +76,7 @@ typedef struct {
 } Actor;
 typedef struct {
     Actor p[2];
+    int autoSide[2];
     char music[384];
     struct {int floor,left,width,top,height,minZoom,maxZoom,minX,maxX,follow,threshold,tension,start[2];} stage;
     int panoLo,panoHi;

@@ -22,7 +22,7 @@ static inline int guide_chain(const Book *b,const unsigned char *r) {
     int from=r[0]*256+r[1],to=r[2]*256+r[3];
     for(int j=0;j<b->count;j++) {
         const Technique *m=b->list+j;
-        if(m->key<12 || m->key>23) continue;
+        if(m->key<12 || m->key>24) continue;
         if(m->id==to) return 1;
         if(!m->events) continue;
         for(int i=0;i<m->count;i++) {

@@ -892,6 +892,7 @@ static void technique_pass(Actor *p,int detached,int pass) {
         if(!tech_frame(b,a,art_tick(a,t),&f,NULL)) continue;
         int sx=p->motion.sx*zoom/1000,sy=p->motion.sy*zoom/1000;
         if(pass) sx=sy=4000;
+        if(!free && a->kind==EFFECT_SLOT && b->jitter[j][0]) {sx/=2;sy/=2;}
         if(a->kind>=SHURIKEN) sy=sy*a->near/1000;
         // Explod scale X,Y and the final helper AngleDraw affect art only.
         if((a->kind&3)==2 && a->kind<TEMPLATE && a->far<0 && a->far>=-4000)

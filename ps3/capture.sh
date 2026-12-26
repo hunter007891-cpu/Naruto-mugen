@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in canto|esfera) tag=${3}3920 ;; esac
 case ${3:-} in nevoa|eremita) tag=${3}3919 ;; esac
 case ${3:-} in guerra|rikudou) tag=${3}3918 ;; esac
 case ${3:-} in gaara|katsuyu|sorteado) tag=${3}3917 ;; esac
@@ -49,7 +50,7 @@ if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
     gaara3917) keys Down Down Down Down Right Right Right Right Right Right; pause ;;
-    rikudou3918) keys Down Down Down Down Down Down Down Down Down Down Right Right Right; pause ;;
+    esfera3920|rikudou3918) keys Down Down Down Down Down Down Down Down Down Down Right Right Right; pause ;;
     guerra3918|katsuyu3917) keys Down Down Right Right Right Right Right; pause ;;
     sakura3916) keys Down Down Right Right Right Right; pause ;;
     tsunade3916) keys Down Down Down Down Down Right; pause ;;
@@ -71,7 +72,7 @@ case $tag in
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
     tenten398) keys Down Down Down Left Left; pause ;;
-    eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
+    canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
     nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
     indra398|indrakid398) keys Down Down Right; pause ;;
@@ -113,7 +114,19 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == *3919 ]];then
+if [[ $tag == canto3920 ]];then
+    sleep 2
+    xdotool keydown Down; sleep .13; xdotool keydown z; sleep 14; xdotool keyup z Down
+    sleep 3; hold Right .5; keys x z v; sleep 2
+elif [[ $tag == esfera3920 ]];then
+    sleep 2; hold Right .5; sleep .15
+    for button in x z v;do
+        keys Up; xdotool key --delay 90 "$button"{,,,,,,,,,,,,,,}
+        sleep 1.4; hold Right .37
+    done
+    xdotool key --delay 100 v v v v v v v v v v v v v v
+    sleep 3;motion x;sleep 3
+elif [[ $tag == *3919 ]];then
     sleep 2; hold Right .54; sleep .3
     keys x z v; sleep 1.4; hold Right .3; keys z z z; sleep 1
     motion x; sleep 4

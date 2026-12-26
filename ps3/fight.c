@@ -367,7 +367,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.19 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.20 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -970,6 +970,8 @@ static int command(Actor *p,int key,int held,int facing) {
 }
 
 static int update(Menu *m,int *key,int *held) {
+    game.autoSide[0]=m->mode==WATCH;
+    game.autoSide[1]=m->mode==WATCH || (m->mode==TRAINING?m->training==2:cpu_opponent(m->mode)||!game.second);
     if(game.delay) {
         if(game.shake) game.shake--;
         for(int i=0;i<2;i++) if(game.delay==game.introLength-4-72*i) {
@@ -1104,6 +1106,17 @@ static int update(Menu *m,int *key,int *held) {
         Technique *move=tech_current(b);
         for(int j=0;j<move->count;j++) {
             Part *s=move->part+j;
+            if(s->kind==EVENT_TRACK && s->near==ORB_BIND_OP) {
+                for(int k=0;k<move->count;k++) {
+                    Part *orb=move->part+k;
+                    int age=b->tick-orb->start;
+                    if(orb->kind!=CAPTURE_HELPER || orb->id!=s->far || age<0 || age>s->limit) continue;
+                    int x=b->spawn[k][0]+a->dir*(tech_x(b,orb,k,age)+4*s->x);
+                    q->x=bound_position(x,wall(-1)+width(q,-1),wall(1)-width(q,1));
+                    q->y=bound_position(b->spawn[k][1]+tech_y(b,orb,k,age)+4*s->y,-4000,0);
+                    q->subY=q->y*1000;q->vx=q->vy=q->subX=0;
+                }
+            }
             if(s->kind!=BIND_TRACK || b->tick<s->start || b->tick>=s->start+s->duration) continue;
             q->x=bound_position(a->x+a->dir*s->x*4,wall(-1)+width(q,-1),wall(1)-width(q,1));
             q->y=s->y*4;q->subX=q->subY=q->vx=q->vy=0;

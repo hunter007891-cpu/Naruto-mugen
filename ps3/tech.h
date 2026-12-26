@@ -6,7 +6,9 @@
 enum {TECH_CLSN=64, TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
 enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP,PULSE_OP,MISS_OP,BODY_MIN_OP,WINDOW_OP,
-      RANGE_VX_OP,DIVE_OP,NO_PUSH_OP,ENTRY_POWER_OP,SHRINK_OP,AIR_CANCEL_OP,RANGE_POS_OP,TRACK_VEL_OP};
+      RANGE_VX_OP,DIVE_OP,NO_PUSH_OP,ENTRY_POWER_OP,SHRINK_OP,AIR_CANCEL_OP,RANGE_POS_OP,TRACK_VEL_OP,
+      HELD_FINISH_OP,ON_HIT_COST_OP,EXIT_BACK_OP,ORB_BIND_OP,TRAP_OP,LEFT_EDGE_OP};
+enum {CAPTURE_HELPER=33, GROUND_TRAP=37, RING_SLOT=49, EFFECT_SLOT=58};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
 typedef struct {
@@ -74,6 +76,12 @@ static inline int art_tick(const Part *a,int age) {
     return age;
 }
 static inline int part_age(const Book *b,const Part *s,int slot) {
+    // Each slot lives for one generation. Do not carry a contact into the next.
+    if(s->kind==RING_SLOT || s->kind==EFFECT_SLOT) {
+        int period=s->kind==RING_SLOT?s->near:s->period;
+        if(b->tick<s->start || b->tick>=s->far || period<=0) return -1;
+        return (b->tick-s->start)%period;
+    }
     if(!b->drag[slot]) return b->tick+b->skip[slot]-s->start;
     int age=b->helperTick-s->start;
     if(b->counts[slot] && age>=b->hits[slot]) {
@@ -128,6 +136,7 @@ static inline int tech_x(const Book *b,const Part *a,int j,int age) {
 static inline int tech_y(const Book *b,const Part *a,int j,int age) {
     int y=b->origin[j][1]+(a->y+b->jitter[j][1])*4;
     if(!a->kind) return y;
+    if(a->kind==EFFECT_SLOT) return y+(age>1?(age-1)*b->jitter[j][2]/25:0);
     int v=a->vy+b->jitter[j][2]*4000;
     int64_t dy=(int64_t)age*v;
     for(int k=0;k<4;k++) {

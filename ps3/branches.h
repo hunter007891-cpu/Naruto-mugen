@@ -72,7 +72,14 @@ static int branch_attack(Actor *p,int button,int technique) {
         int helper=ctrl_u16(r+4),target=ctrl_u16(r+2);
         int contact=helper?(b->helperHit==helper?b->helperType:0):
                     b->contactState==state?(b->contactType==2?1:b->contactType==3?2:0):0;
-        if(!(contact&r[7])) continue;
+        if(r[7]==4 && technique && helper) {
+            int expired=0;
+            for(int j=0;j<m->count;j++) {
+                const Part *h=m->part+j;
+                if(h->kind==1 && h->id==helper && age>=h->start+h->duration) expired=1;
+            }
+            if(!expired) continue;
+        } else if(!(contact&r[7])) continue;
         for(int j=0;j<13;j++) if(p->motion.attack[j]==target) {
             if(!technique && contact_target(p,k,button)>=0) return 0;
             int old=b->current;
