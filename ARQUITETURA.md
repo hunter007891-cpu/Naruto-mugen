@@ -1,3 +1,15 @@
+# 0.39.15 | Da seleção ao primeiro quadro
+
+A tela READY mantém cinco etapas de 24 quadros. main.c apresenta cada etapa antes de executar a leitura correspondente e consulta o controle entre leituras. A preparação de câmera também inicializa a partida. P1 e P2 ocupam estruturas separadas. prepare_stage só usa a área temporária depois que ambos terminam. LOAD_START publica FIGHT, que aciona áudio e primeiro quadro. O próximo round reaproveita o cenário. Nenhuma leitura bloqueante individual pode ser interrompida no meio.
+
+O estado de erro fica visível na seleção. O erro identifica câmera, imagem ou lado e grupo de arquivos do lutador. A saída descarta o estado da partida e o cache visual. O registro loading.txt guarda o resultado para testes automáticos. Na 01.15, a etapa em andamento é mostrada diretamente na tela. O arquivo deixou de ser uma fonte confiável para diagnosticar um congelamento no meio da leitura.
+
+Os seis padrões direcionais de cada perfil original e a janela F,F são lidos do CMD apontado pelo DEF e deduplicados em pc_inputs.h. Os perfis usam a área de comandos do próprio ator. O leitor de pastas mantém precedência para conteúdo novo. A rotina player_motion encaminha o comando ao banco de técnicas existente, que ainda aplica energia, condição de contato e janelas de cancelamento. Os atalhos de combinação de botões e os comandos de agachar são separados dessas seis sequências.
+
+O leitor de áudio só reutiliza amostras com o mesmo comprimento e deslocamento no mesmo banco aberto para o ator atual. O ganho e os cursores permanecem individuais. A verificação test_voices.c compara cada referência com a leitura direta.
+
+## Histórico
+
 # 0.39.14 | Importação de formas e cenários do PC
 
 O cache identifica os arquivos completos antes de usar um dos 134 perfis. Uma alteração no DEF ou nas dependências aciona o leitor de pasta. O catálogo mantém 134 lutadores por página e limita os cenários a 48. Apenas a seleção ativa entra no carregamento de AIR, SFF e SND. Os originais permanecem em modo de leitura.

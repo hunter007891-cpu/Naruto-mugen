@@ -1,48 +1,46 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.14
+# Mugen Battle Clímax | Atualização 0.39.15 para PS3 HEN
 
-**[Baixar Patch-0.39.14.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg)** · [Fonte e registros](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.14.zip) · [Projeto](https://github.com/hunter007891-cpu/Naruto-mugen/tree/revisao-cns)
+**[Baixar o patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.15.pkg)** · [Código e registros](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.15.zip) · [Alterações do motor](https://github.com/hunter007891-cpu/Naruto-mugen/commit/49ac0a8)
 
-## Instalação e diagnóstico no Super Slim
+## Instalação pelo XMB
 
-O relato foi de travamento em Carregando após Random na atualização anterior. A combinação de personagens e mapa era desconhecida. Esta atualização reduz a memória necessária nessa passagem, trata erros de leitura e registra onde a carga parou. Não foi possível reproduzir o travamento do console físico no emulador.
+Com NMBC00039 em **01.13 ou 01.14**, feche o jogo, ative o HEN, instale o PKG pelo Package Manager e confira **01.15**. O patch depende dos bancos já instalados. A sequência para versões antigas está no README. Não é necessário abrir o multiMAN.
 
-1. Confira no XMB se o jogo NMBC00039 está na versão **01.12 ou 01.13**. Nesse caso feche o jogo, ative o HEN, instale somente o novo PKG e confira **01.14**. Preserve a instalação e as pastas de jogadores. Para começar do zero consulte a sequência no README.
-2. Abra Treinamento e use Random. Se a seleção reaparecer com erro de imagem, escolha outro mapa. O jogo mantém os lutadores.
-3. Se travar, assim que puder acessar os arquivos, fotografe ou copie `/dev_hdd0/game/NMBC00039/USRDIR/loading.txt` **antes de tentar outra luta**. O próximo carregamento substitui o registro. Se o arquivo faltar ou ainda indicar outra versão, informe isso e confira `startup.txt` na mesma pasta.
+O PKG contém PARAM.SFO, ICON0.PNG e USRDIR/EBOOT.BIN. O tamanho é 477.456 bytes. O SHA-256 é `b42235cc36dd2ffd8241e155d76f441e769a5bbb34c54bb83ea734af3cb79437`.
 
-O arquivo registra a etapa mais recente, o mapa e os dois jogadores já sorteados. Por exemplo, `01.14 | mapa=9 | P1=104 | P2=18 | luta iniciada` significa que o motor enviou o primeiro quadro da luta. A etapa indica onde investigar, sem provar a causa. Uma leitura do HDD que deixe de responder ainda pode bloquear o carregamento síncrono.
+## Carregamento e diagnóstico
 
-## O que mudou
+✔️ A espera fixa da tela de confronto passou a intercalar as leituras de câmera, P1, P2, imagem do mapa e início da partida. Cada fase fica visível antes da leitura. A tela mostra os IDs sorteados, o mapa e a tecla de voltar do primeiro controle. Círculo é o padrão. Se o leitor detectar uma falha, a seleção mostra o recurso afetado e permite nova escolha. O arquivo de diagnóstico fica disponível para testes automáticos.
 
-- **Carregamento**. Em main.c, fight.c e view.c o motor verifica câmera, jogadores e imagem antes de iniciar áudio e apresentação da luta. Fecha o arquivo de diagnóstico a cada etapa. Se a imagem falhar, limpa a partida e reabre a seleção de mapa.
-- **Memória**. O ELF PowerPC passou de 169.598.016 para 157.942.144 bytes de BSS em relação à 01.13, uma redução de 11.655.872 bytes (11,12 MiB). Bancos temporários de entrada, personagens e imagens usam a mesma área em momentos distintos. A reserva dos efeitos passou de 24 para 16 milhões de bytes para um atlas de 15.828.244 bytes. Em jpeg.c a decodificação reutiliza 10 MiB, com pico medido de 9.397.249 bytes nos testes nativos. A queda de BSS não mede o consumo total de RAM nem a VRAM.
-- **Cenários e cor**. sff.h lê PCX grande por fluxo, inclusive nos cenários Bridge e Tsukuyomi Battle. foreground.h e air_color.h corrigem recorte e composição aditiva. A seleção continua limitada a 48 mapas, independente das páginas de 134 personagens.
-- **Pastas de PC**. raw_actor.h, raw_forms.h, raw_overlay.h e bound_layer.h interpretam atribuições literais no início, deslocamentos de forma e uma camada Explod aditiva ligada ao lutador com LoopStart. O HUD usa o retrato 9000,95 quando disponível. A comparação de quatro retratos passou.
-- **Comandos**. MugenCombatAnalyzer.h, MugenStateVM.h, mugen_cmd.h e raw_tech.h ampliam alternativas de comando, destinos de solo e ar, intervalos, IfElse, Abs, Min, Max e um caso de Helper preso à origem do pai. O teste de Obito 2200/2205 registrou um contato no tick 5 nos dois sentidos. Nenhum golpe novo foi escrito para substituir os originais. A lista pré-compilada da 01.13 continua a mesma.
+✔️ Teste com SFF incompleto. Cancelei uma carga pelo controle e tentei o mapa 31 com a imagem truncada de propósito. A seleção informou a falha e manteve Naruto Kid e Sasuke Kid. Troquei para ZoneOfTheFirstOrb e a luta começou. A pasta inválida ficou fora do pacote. [Ver o teste a partir do menu](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Carga3915.mp4). O cancelamento ocorre perto de 19 s, o erro em 25 s e a nova carga em 31 s.
 
-## Testes do pacote
+✔️ O leitor de vozes consultou 5.226 referências em 134 perfis. Fez 1.166 leituras de amostras, reutilizou 2.364 repetições e ignorou 1.696 entradas vazias. O teste comparou todas as amostras não vazias com a leitura direta do mesmo arquivo. Nenhum banco foi substituído. O BSS do executável ocupa 157.942.208 bytes, 64 bytes a mais que na 01.14. Isso não inclui heap, pilha e memória RSX.
 
-Compilação PSL1GHT sem avisos no registro build3914.log. O pacote tem 25.900.912 bytes e contém PARAM.SFO, ICON0.PNG, USRDIR/EBOOT.BIN e os bancos tech3913.bin, cues3913.bin e guide.bin da versão anterior. O SHA-256 do PKG está abaixo.
+## Comparação com os arquivos do PC
 
-`e5c503236d1d2de2bfecd49f2ac4709d4dffc30031922d4619291783d35276d7`
+- ✔️ pc_inputs.py seguiu a referência CMD em cada DEF dos 134 perfis da base. Foram extraídas 804 sequências direcionais de seis tipos e 134 janelas de toque duplo para a frente. O arquivo commands.tsv registra cada padrão e o tempo. Os dados se agrupam em cinco perfis de entrada. O jogo usa a área reservada aos comandos de cada ator. Personagens importados continuam usando os seus próprios CMD.
+- ✔️ Os especiais com diagonal exigem a passagem pela diagonal. O comando de soltura simples e o que aceita diagonais são diferenciados. No Naruto Kid, ~D,DF,F,a tem 15 quadros. No Orochimaru da Guerra, D,F,a tem 25. A lista de golpes mostra a sequência e o tempo para as técnicas mapeadas. Os atalhos adicionais do port continuam separados.
+- ✔️ Foram verificadas 1.608 entradas nos dois sentidos, incluindo os limites de tempo, a exigência de soltar ou manter o botão e a rejeição de diagonais ausentes. São verificações do leitor, não 1.608 técnicas diferentes.
+- ✔️ O teste dos bancos selecionou 762 rotas por comando e verificou energia, estado de destino, término e 92.587 registros de quadros. Houve 523 contatos com o alvo de teste a uma distância fixa de 240 unidades. Uma técnica sem contato nessa distância precisa de avaliação nas condições próprias. As quatro variantes de clones dos perfis 0, 2, 5 e 9 foram verificadas nos dois sentidos com clones ativos e gasto de 500.
+- ✔️ A auditoria encontrou 1.223 regras de cancelamento em 113 perfis. O teste do Naruto Kid, estado 200 para 1000, cobriu contato, defesa, erro, energia e reinício nos dois sentidos. As 6.432 simulações de invocações deram o mesmo resultado da 01.14. Também passaram 25 testes Python, 131.072 sorteios de índices, 48 comparações de desenho, validação de identidade e 29 panoramas da base.
 
-RPCS3 0.0.44-20769, firmware 4.93, OpenGL por software llvmpipe, 1280×720. O instalador registrou sucesso e depois abortou ao encerrar com código 134. O aviso de 378 bytes correspondeu ao tamanho dos metadados e do alinhamento. check_install.py verificou as sete entradas e comparou os seis arquivos instalados, inclusive o EBOOT, com a compilação. As gravações vieram da execução posterior do EBOOT instalado.
+## Execução do pacote
 
-| Captura com som e FPS | Resultado | Trecho medido | Média | Mínimo |
-|---|---|---|---:|---:|
-| [Random](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3914.mp4) | Kushina (104) e Sasuke da Guerra (18), Amegakure (9). Entrou em combate. | 38,20 a 54,78 s | 55,13 | 39,83 |
-| [Mapa incompleto e nova escolha](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Retorno3914.mp4) | O SFF truncado do mapa 33 gerou erro por volta de 34 s. Naruto Kid Uma Cauda (137) e Sasuke Kid (11) passaram para Bridge (31) sem reiniciar. | 50,48 a 67,22 s | 55,45 | 37,55 |
+Compilação PSL1GHT sem avisos no registro build.log. A instalação foi exercitada sobre o perfil do RPCS3 que tinha a 01.14. Após ajustar o painel visual reinstalei a 01.15. O instalador headless do RPCS3 confirmou sucesso e abortou ao encerrar com código 134. A verificação das quatro entradas encontrou os dois arquivos de interface idênticos e EBOOT.BIN idêntico com 16 bytes de alinhamento. Os 194 bytes do aviso de instalação correspondem a metadados e alinhamento. Os vídeos vieram do EBOOT instalado após essa conferência.
 
-Foram 16 amostras da janela do emulador por trecho. As capturas H.264 a 30 quadros/s têm áudio AAC. O mapa inválido foi criado em perfil de teste e ficou fora do pacote. Os tempos, teclas e registros estão no ZIP.
+RPCS3 0.0.44-20769, firmware 4.93, OpenGL por software llvmpipe, 1280×720. Capturas H.264 a 30 quadros/s, com áudio AAC. Os FPS sobrepostos vêm da janela do emulador. A medição considera o intervalo entre a primeira caminhada programada e a pausa. Os arquivos steps, amostras e fps no ZIP permitem conferir os tempos.
 
-## Cobertura e limites
+| Vídeo do pacote final | Trecho | Amostras | Média | Mínimo |
+|---|---|---:|---:|---:|
+| [Cancelamento, mapa incompleto e troca para ZoneOfTheFirstOrb](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Carga3915.mp4) | 41,15 a 55,03 s | 14 | 60,07 FPS | 59,15 FPS |
+| [Random com Naruto Kid e Naruto em Bridge Samurai - Upper](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Random3915.mp4) | 37,15 a 53,82 s | 16 | 58,35 FPS | 51,93 FPS |
 
-- ✔️ Foram 65.536 sorteios com 134 lutadores e 29 mapas, mais 65.536 com 161 e 48. Nenhum usou a casa Random como lutador. São testes de índices. Houve uma luta sorteada gravada.
-- ✔️ No computador, o leitor abriu 31 de 31 mapas da pasta de PC. Os 29 panoramas JPEG da base coincidiram pixel a pixel. Arquivos ausentes e com dimensões incorretas foram rejeitados. Passaram 48 comparações de desenho, 25 testes Python e os testes nativos registrados. Foram reavaliadas 6.432 simulações de invocações e 12 casos de identificação de forma.
-- 🟡 O leitor abriu 136 de 137 DEF de personagens. A variante adicional G6_Naruto_Rikudou_unotag.def não encontrou Naruto.cmd, IA.cns e tag_system.cns nos caminhos indicados. O perfil principal abriu. Ler os arquivos não valida todos os golpes.
-- 🟡 A leitura de formas cobre inicializações literais e parte das expressões. Ainda faltam combinações de helpers, a saída 2206, IA, transformações e outros controladores. Para Shino 15215 faltam S6,0 e S5,0 na auditoria anterior. Para Naruto KCM2 1100 falta o helper 15002.
-- ❌ Das 1.076 candidatas dos 134 perfis, 310 seguem sem confirmação na auditoria anterior. Não há comparação completa quadro a quadro com o PC, garantia de 60 FPS ou confirmação em PS3 físico desta revisão.
+O segundo vídeo tem P1 0, P2 2 e mapa 10. Antes do ajuste de tamanho do painel, um sorteio adicional carregou Zabuza e Matatabi em Oro. As medições são amostras curtas do emulador, sujeitas a pequenas oscilações em torno de 60. Não medem o desempenho do Super Slim.
 
-## Reprodução
+## Limites e reprodução
 
-[Alterações de importação](https://github.com/hunter007891-cpu/Naruto-mugen/commit/1b42a82) · [Alterações de carregamento](https://github.com/hunter007891-cpu/Naruto-mugen/commit/3b086bb). O arquivo alterados3914.txt lista a diferença desde 44d5731. O ZIP inclui a árvore integrada em upstream, licenças, testes, tabelas e registros. Consulte ps3/README.md para os recursos de compilação, a instalação em RPCS3 e o teste com SFF incompleto. Os recursos de compilação são separados do código. Para jogar sobre 01.13 basta o PKG.
+- 🟡 O carregamento continua síncrono dentro de cada etapa. O controle responde entre as leituras. Se o HDD deixar de responder no meio de uma chamada, o jogo pode ficar parado na última tela. Não houve confirmação da causa do congelamento no Super Slim nem teste físico desta atualização.
+- 🟡 As 804 entradas não representam 804 especiais exclusivos. A alteração corrige a leitura dos comandos e o tempo de toque duplo para a frente. Não adiciona estados ao banco nem confirma a fidelidade de cada golpe. Os testes de 12 formas, 51 elementos de colisão e 139 registros de impacto têm alcance limitado. Continuam sem cobertura completa a IA, transformações, helpers e sequências cinematográficas.
+- ❌ A auditoria da 01.13 ainda registra 310 candidatas sem confirmação entre 1.076 nos perfis principais. Não houve comparação completa quadro a quadro com o executável de PC.
+
+O arquivo alterados3915.txt lista a diferença desde 9080733. Consulte ps3/README.md para compilação, requisitos, regeneração da tabela a partir do PC e roteiros de teste. O ZIP traz a árvore integrada para PSL1GHT, licenças, comandos, tabelas de referência e registros. A pasta de cenário truncado e o material de captura intermediário não fazem parte da distribuição.
