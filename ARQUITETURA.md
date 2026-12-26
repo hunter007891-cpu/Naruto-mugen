@@ -1,3 +1,15 @@
+# 0.39.19 | Paletas e continuidade de estados
+
+O leitor SFF2 segue os links apenas para localizar os índices de cor, o formato e as dimensões. O registro solicitado determina a paleta e o eixo. O importador em C e o gerador Python usam a mesma regra. A auditoria compara a interpretação antiga e a atual por referência presente no AIR. O teste check_linked.py lê os pixels já instalados.
+
+A seleção de forma do Jiraiya Sennin segue o valor inicial de var(2). O compilador extrai os inícios do CMD e expande as transições do CNS. As rotas com origem zero substituem os inícios da forma comum na lista de golpes. Na luta, cada continuação exige contato e o botão autorizado. A validação aérea acompanha também a continuação imediata de um início aéreo.
+
+A geração dos especiais interpreta blocos específicos de PosAdd com dois trigger1, a parada por distância, janelas de VelSet e repetições de ChangeAnim condicionadas ao estado de um auxiliar. O runtime verifica os limites das operações antes de aceitá-las. O port ainda trabalha com trilhas compiladas para o elenco base.
+
+Para o Obito Rikudou, linked_routes.py só transporta a posição quando o auxiliar com física N já tem velocidade zero no primeiro quadro ativo. Ele verifica a mudança por Root,StateNo, integra os VelSet até a parada e associa os contatos seguintes ao novo estado. A compactação elimina dados sem referência e compara o hash lógico de cada golpe antigo antes e depois. O espaço para texturas e sons de técnicas continua limitado a 9.000.000 bytes por lutador. O custo de cada luta depende apenas dos perfis selecionados.
+
+O patch troca quatro corpos e os bancos de guia e recuo, adiciona duas tabelas esparsas e atualiza o executável. A busca testa 3919 antes de 3918 e valida o CRC esperado para cada perfil. A base completa e as versões anteriores continuam necessárias.
+
 # 0.39.18 | Aparência inicial e ataques por auxiliares
 
 O compilador confere a pasta, a família AIR e a condição inicial do estado negativo antes de aplicar um perfil revisado. appearance.py separa o deslocamento de movimento, a reação ao dano e a entrada. add_costumes.py gera os corpos e as tabelas de movimento, recuo e entrada. Mantém os registros comprimidos dos demais perfis. O manifesto de 134 pastas está em costumes.tsv.
