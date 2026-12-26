@@ -157,6 +157,25 @@ static int load_book(Book *b,FILE *f,int id) {
     uLongf len=sizeof plane;
     return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
 }
+#include "pc_inputs.h"
+// The six direction/button keys refer to existing techniques in the active book.
+// Reuse the actor's otherwise unused CMD storage for precompiled profiles.
+static int bind_pc_inputs(Actor *p,int id) {
+    if((unsigned)id>=BASE_ROSTER) return 0;
+    CommandSet *set=&p->cmd;
+    const struct PcProfile *profile=pc_profiles+pc_profile[id];
+    set->prev=set->count=set->baseMotions=0;
+    memset(set->held,0,sizeof set->held);
+    for(int i=0;i<6;i++) {
+        const struct PcInput *in=&profile->move[i];
+        MugenCommand *cmd=&set->commands[i];
+        *cmd=(MugenCommand){0};
+        if(!in->seq || !cmd_compile(cmd,in->seq,in->time,1)) return 0;
+    }
+    set->dashWindow=profile->dash;
+    set->baseMotions=set->count=6;
+    return 1;
+}
 // Commands are stored relative to the opponent when the direction was sampled.
 // Forward and reverse motions work on either side. A chord must contain a new press.
 static int recipe(Book *b,int edge,int held,int facing) {
@@ -186,6 +205,20 @@ static int recipe(Book *b,int edge,int held,int facing) {
         }
     }
     if(dir==2 && button) return 6+button;
+    return 0;
+}
+static int player_motion(Actor *p,int edge,int held,int facing) {
+    CommandSet *set=&p->cmd;
+    if(set->used) return 0; // a loose folder owns its complete CMD
+    int old=recipe(&p->book,edge,held,facing);
+    if(!set->baseMotions || old>=7) return old;
+    for(int i=0;i<set->baseMotions;i++) {
+        MugenCommand *c=set->commands+i;
+        if(c->active) {
+            c->active=0;
+            return i+1;
+        }
+    }
     return 0;
 }
 static void helper_tick(Book *b) {
@@ -243,7 +276,7 @@ static int cancel_allowed(const Actor *p,int key) {
 }
 static void freeze_input(Actor *p,int edge,int held,int facing) {
     Book *b=&p->book;
-    int key=p->cmd.used?0:recipe(b,edge,held,facing);
+    int key=player_motion(p,edge,held,facing);
     if(key && cancel_allowed(p,key)) {
         for(int i=0;i<b->count;i++) if(b->list[i].key==key) {
             b->pending=key;

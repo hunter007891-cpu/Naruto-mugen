@@ -1,4 +1,20 @@
-# Mugen Battle Clímax 0.39.14 para PS3 HEN
+# Mugen Battle Clímax 0.39.15 para PS3 HEN
+
+**[Patch-0.39.15.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.15.pkg)** · 477.456 bytes · NMBC00039
+
+Se o XMB mostrar **01.13 ou 01.14**, feche o jogo, ative o HEN e instale somente este PKG pelo Package Manager. Confira **01.15**. Os bancos de dados instalados permanecem no lugar. A atualização não exige abrir o multiMAN, copiar pastas ou editar configurações.
+
+Durante o carregamento, a tela mostra os dois IDs sorteados, o cenário e a etapa de leitura. **Círculo** volta entre etapas com o mapeamento padrão. Se a imagem estiver incompleta, troque o mapa pela própria seleção. Se uma leitura travar, uma foto da tela mostra a última etapa indicada.
+
+Os comandos direcionais dos perfis da base usam as sequências e janelas extraídas dos CMD. Em Pausa → Lista de Golpes, D significa baixo, F frente e B trás em relação ao adversário. DF e DB são diagonais. O sinal ~ pede soltar a direção. A indicação “segurar” vem do modificador / do CMD.
+
+[Random no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Random3915.mp4) · [Mapa incompleto e recuperação](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Carga3915.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3915.md) · [Código e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.15.zip)
+
+Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [Patch-0.39.15.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.15.pkg).
+
+## Histórico
+
+## 0.39.14
 
 **[Baixar o patch 0.39.14 · 25.900.912 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg)**
 
@@ -10,9 +26,9 @@ Este patch corrige a leitura de formas, comandos alternativos e cenários grande
 
 Com o jogo fechado, copie a pasta completa do lutador para `/dev_hdd0/game/NMBC00039/USRDIR/chars/`. Coloque o DEF e o SFF do cenário juntos em uma subpasta de `USRDIR/stages/`. Abra a seleção. Os extras ficam a partir da página 2. Os cenários usam uma lista separada com até 48 entradas. Consulte `USRDIR/import.log` e `player1.log` ou `player2.log` para diagnosticar pastas sem perfil pronto.
 
-**Se ficar em Carregando**, veja `/dev_hdd0/game/NMBC00039/USRDIR/loading.txt`. Esse registro guarda os números sorteados do mapa e dos dois lutadores e a última etapa alcançada. Tire uma foto antes de tentar outra luta. Se não aparecer nem o menu, o arquivo relevante é `startup.txt` na mesma pasta.
+**Somente na 01.14, se ficar em Carregando**, veja `/dev_hdd0/game/NMBC00039/USRDIR/loading.txt`. Esse registro guarda os números sorteados do mapa e dos dois lutadores e a última etapa alcançada. Tire uma foto antes de tentar outra luta. Se não aparecer nem o menu, o arquivo relevante é `startup.txt` na mesma pasta.
 
-## Histórico
+
 
 ## 0.39.13
 

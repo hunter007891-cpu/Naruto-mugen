@@ -24,6 +24,7 @@ typedef struct {
     BoundLayer layer[16+13]; // 16 movement tracks followed by normal attacks
     MugenCommand commands[CMD_LIMIT];
     MugenRule rules[MUGEN_RULES];
+    int baseMotions,dashWindow;
     int count,used,prev,held[11],vars[60],sysvars[5],unknown,skipped;
 } CommandSet;
 static inline int cmd_symbol(char c) {
@@ -75,6 +76,8 @@ static inline int cmd_match(const InputStep *s,int now,int prev,const int *held)
     if((now&need)!=need || (dir && !s->wide && (now&15)!=dir)) return 0;
     if(s->release) {
         if((prev&s->release)!=s->release) return 0;
+        // ~D requires down itself. ~$D also permits a diagonal.
+        if((s->release&15) && !s->wide && (prev&15)!=(s->release&15)) return 0;
         if((now&s->release)==s->release && (!(s->release&15) || s->wide || (prev&15)==(now&15))) return 0;
         for(int j=0;j<11;j++) if((s->release>>j&1) && held[j]<s->charge) return 0;
     }
@@ -94,7 +97,12 @@ static inline void cmd_tick(CommandSet *b,int now,int stopped) {
         if(c->next && ++c->age>c->time) c->next=0;
         InputStep *s=&c->steps[c->next];
         if(!cmd_match(s,now,b->prev,b->held)) {
-            if(s->strict && (now&~b->prev)) c->next=0;
+            // Releasing Down again starts a fresh roll after an incomplete one.
+            if(c->next && c->steps[0].release && cmd_match(c->steps,now,b->prev,b->held)) {
+                c->age=0;
+                c->next=1;
+                if(c->count>2 && cmd_match(c->steps+1,now,b->prev,b->held)) c->next++;
+            } else if(s->strict && (now&~b->prev)) c->next=0;
             continue;
         }
         if(!c->next) c->age=0;

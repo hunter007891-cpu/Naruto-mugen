@@ -1,6 +1,25 @@
 #include "fight.c"
 #include <assert.h>
 // Read the actual release, including every offset and every frame end.
+static int input_key(Actor *p,int id,int key) {
+    assert(bind_pc_inputs(p,id));
+    game.hitstop=p->freeze=0; // independent trial, no prior opponent pause
+    Book *b=&p->book;
+    b->previous=0;
+    memset(b->input,0,sizeof b->input);
+    int button=(int[]){OK,RANDOM,HELP}[(key-1)%3];
+    int turn=key<=3?RIGHT:LEFT;
+    if(key<=6) {
+        cmd_sample(p,DOWN,1);
+        assert(!player_motion(p,0,DOWN,1));
+        if(p->cmd.commands[key-1].text[0]=='~') {
+            cmd_sample(p,DOWN|turn,1);
+            assert(!player_motion(p,0,DOWN|turn,1));
+        }
+    } else turn=DOWN;
+    cmd_sample(p,turn|button,1);
+    return player_motion(p,button,turn|button,1);
+}
 int main(int argc,char **argv) {
     assert(argc==2);
     FILE *f=fopen(argv[1],"rb");assert(f);
@@ -33,7 +52,11 @@ int main(int argc,char **argv) {
                 if(e->kind==EVENT_TRACK && e->near==DEFER_COST_OP) deferred+=e->x;
             }
             assert(deferred>=0 && deferred<=m->cost);
-            assert(start_tech(p,m->key,1)==1 && p->power==deferred);
+            int actual=input_key(p,i,m->key);
+            if(actual!=m->key) fprintf(stderr,"input %d state %d key %d actual %d freeze %d hitstop %d used %d\n",i,m->id,m->key,actual,p->freeze,game.hitstop,p->cmd.used);
+            assert(actual==m->key);
+            assert(start_tech(p,actual,1)==1 && p->power==deferred);
+            assert(tech_current(b)==m);
             p->x=400;q->x=640;p->motion.front=q->motion.front=52;
             p->motion.sx=p->motion.sy=q->motion.sx=q->motion.sy=4000;
             q->frames[0]=(Frame){.nh=1,.hurt={{-15,-60,15,0}}};

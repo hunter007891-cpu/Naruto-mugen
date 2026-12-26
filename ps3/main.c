@@ -44,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.39.14 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.39.15 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -128,21 +128,27 @@ int main(void) {
             if((k&START) && splash<180) splash=180;
         } else if(m.screen==READY) {
             refresh=2;
-            if(++loading>=120) {
-                lastTime=0;
+            if(k&BACK) {
+                move_menu(&m,BACK);
+                effect=2;
+            } else if(++loading%LOAD_TICKS==0) {
+                const int phase=loading/LOAD_TICKS-1;
                 padInfo info={0};
+                int second=phase==LOAD_CAMERA && !ioPadGetInfo(&info) && info.connected>=2;
                 intro=0;
-                effect=-1;
-                if(!begin_fight(&m,!ioPadGetInfo(&info) && info.connected>=2)) {
+                lastTime=0;
+                if(!load_fight_phase(&m,phase,second,prepare_stage)) {
+                    static const char *errors[]={"camera","P1","P2","imagem do mapa","inicio"};
+                    char message[96];
+                    snprintf(message,sizeof message,"erro %s %s",errors[phase],m.loadDetail?m.loadDetail:"");
+                    fight_checkpoint(&m,message);
                     m.screen=STAGE;
-                } else {
-                    fight_checkpoint(&m,"imagem do mapa");
-                    if(!prepare_stage(&m)) {
-                        fight_checkpoint(&m,"erro imagem do mapa");
-                        memset(&game,0,sizeof game);
-                        m.screen=STAGE;m.status=-5;
-                    } else fight_checkpoint(&m,"audio e primeiro quadro");
+                    effect=2;
                 }
+            }
+            if(m.screen!=READY && m.screen!=FIGHT) {
+                release_battle();
+                memset(&game,0,sizeof game);
             }
         } else if(m.screen==FIGHT) {
             int shoulders=L3|R3|PREV|NEXT|FAST_LEFT|FAST_RIGHT;

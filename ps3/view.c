@@ -468,8 +468,10 @@ static void selection(const Menu *m) {
             page*BASE_ROSTER+cell+1,BASE_ROSTER+catalog.fighters,
             page?catalog.chars[id-FIRST_MOD].name:names[id]);
     }
-    if(catalog.overflow) label(-1,606,WHITE,"Limite de 48 mapas. Excedentes: %d",catalog.overflow);
-    else if(catalog.rejected) label(-1,606,WHITE,"Pastas indisponiveis: %d",catalog.rejected);
+    if(m->status>=0 || m->screen!=STAGE) {
+        if(catalog.overflow) label(-1,606,WHITE,"Limite de 48 mapas. Excedentes: %d",catalog.overflow);
+        else if(catalog.rejected) label(-1,606,WHITE,"Pastas indisponiveis: %d",catalog.rejected);
+    }
     layer(cursorArt[2],387+57*8,68+35*14,50,29,0,50);
     for(int i=0;i<2;i++) {
         if(m->screen==PICK && i>m->side) break;
@@ -493,13 +495,22 @@ static void selection(const Menu *m) {
         int x=391+57*(slot%9),y=72+35*(slot/9);
         layer(cursorArt[i],x-4,y-4,50,29,0,50);
     }
-    if(m->screen==STAGE && m->stage>=BASE_MAPS) label(-1,657,WHITE,"%s",catalog.stages[m->stage-BASE_MAPS].name);
+    if(m->screen==STAGE && m->stage>=BASE_MAPS) {
+        box(462,645,356,62,INK);
+        label(-1,648,GOLD,"MAPA %d",m->stage);
+        label(-1,676,WHITE,"%.23s",catalog.stages[m->stage-BASE_MAPS].name);
+    }
     else if(m->screen==STAGE) layer(tiles[m->stage],545,647,199,53,0,199);
     if(m->screen==PICK && !playable(m->cursor[m->side]))
         label(-1,653,WHITE,"Indisponivel");
     if(m->status<0 && m->screen==STAGE) {
         const char *what=m->status==-2?"camera":m->status==-3?"lutador P1":m->status==-4?"lutador P2":"imagem do mapa";
-        label(-1,608,WHITE,"Erro em %s. Veja USRDIR/loading.txt",what);
+        box(310,542,660,98,INK);
+        label(-1,546,GOLD,"Falha em %s%s%.20s",what,m->loadDetail?" / ":"",m->loadDetail?m->loadDetail:"");
+        label(-1,576,WHITE,"P1 %d   P2 %d   Mapa %d",m->picks[0][0],m->picks[1][0],m->stage);
+        label(-1,606,WHITE,"%s",m->status==-3 || m->status==-4 ?
+              "Volte para trocar o lutador." :
+              "Escolha outro mapa ou tente novamente.");
     }
 }
 static void controls(const Menu *m,const int *pads) {
@@ -1259,7 +1270,7 @@ void opening(Pixel *dst,const Menu *m,int t,const int *pads,int sound) {
 }
 void versus(Pixel *dst,const Menu *m,int t) {
     screen=(Pixel (*)[W])dst;
-    if(!t || cached!=-2) {
+    if(!t) {
         if(!photo(ROOT "versus.jpg",&background[0][0],W,H)) memset(background,0,sizeof background);
         cached=-2;
         for(int i=0;i<2;i++) {
@@ -1272,6 +1283,13 @@ void versus(Pixel *dst,const Menu *m,int t) {
         }
     }
     memcpy(dst,background,sizeof background);
-    label(-1,650,WHITE,"Carregando...");
+    // Do not reload portraits after prepare_stage sets the battle cache.
+    static const char *steps[LOAD_COUNT]={"Camera","Jogador 1","Jogador 2","Cenario","Audio e inicio"};
+    int phase=clamp(t/LOAD_TICKS,0,LOAD_COUNT-1);
+    const char *map=m->stage<BASE_MAPS?stages[m->stage]:catalog.stages[m->stage-BASE_MAPS].name;
+    box(310,598,660,84,INK);
+    label(-1,606,WHITE,"P1 %d  P2 %d  M%d  %.18s",m->picks[0][0],m->picks[1][0],m->stage,map);
+    label(-1,640,GOLD,"%d/%d  %s   |   %s volta",phase+1,LOAD_COUNT,steps[phase],buttons[m->cfg.map[0][1]]);
+    for(int i=0;i<LOAD_COUNT;i++) box(310+133*i,678,128,4,i<=phase?GOLD:PANEL);
     fade(dst,t,15);
 }

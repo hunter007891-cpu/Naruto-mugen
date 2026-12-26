@@ -27,8 +27,10 @@ static void command_file(FILE *f,CommandSet *set) {
                     const char *from=strchr(buttons,*t);
                     if(from) *t=remap[from-buttons];
                 }
-                if(set->count<CMD_LIMIT && cmd_compile(set->commands+set->count,text,tm,buf))
+                if(set->count<CMD_LIMIT && cmd_compile(set->commands+set->count,text,tm,buf)) {
+                    if(!strcmp(text,"F,F") && !set->dashWindow) set->dashWindow=tm;
                     strcpy(set->commands[set->count++].name,name);
+                }
                 else set->skipped++;
             }
             if(!k) break;

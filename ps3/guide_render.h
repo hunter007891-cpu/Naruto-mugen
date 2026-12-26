@@ -56,8 +56,16 @@ static void guide_line(const Menu *m,int side,int index,int y) {
         if(repeat) k-=24;
         label(338,y,INK,"#%d  %.24s   energia %d",t->id,a->titles[i][0]?a->titles[i]:"Estado",t->cost);
         if(k>=1 && k<=9) {
-            label(338,y+27,0x8b2923,"%s %s",k<4?"D, DF, F +":k<7?"D, DB, B +":"D +",pad_name(m,side,(k-1)%3));
-            label(338,y+54,INK,"%s",repeat?"Repetir com clones ativos":"Atalho do port  /  no solo");
+            const MugenCommand *c=k<=a->cmd.baseMotions?a->cmd.commands+k-1:NULL;
+            if(c) {
+                const char *end=strrchr(c->text,',');
+                label(338,y+27,0x8b2923,"%.*s + %s%s",(int)(end-c->text),c->text,
+                      end[1]=='/'?"segurar ":"",pad_name(m,side,(k-1)%3));
+                label(338,y+54,INK,"CMD  /  %d quadros%s",c->time,repeat?"  /  clones ativos":"");
+            } else {
+                label(338,y+27,0x8b2923,"%s %s",k<4?"D, DF, F +":k<7?"D, DB, B +":"D +",pad_name(m,side,(k-1)%3));
+                label(338,y+54,INK,"%s",repeat?"Repetir com clones ativos":"Atalho do port  /  no solo");
+            }
         } else if(k==10 || k==11) {
             int buttonIndex=k==11 || a->fighter==110?6:i==0?0:i==2?1:i==4?2:6;
             label(338,y+32,0x8b2923,"D + %s  /  %s",pad_name(m,side,buttonIndex),k==11?"Voltar":"Transformar");

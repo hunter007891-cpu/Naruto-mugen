@@ -103,6 +103,18 @@ static int load_entries(Actor *p,int id) {
     }
     return 1;
 }
+// Offsets belong to this open voice bank only. Multiple actions often name
+// the same sample. Preserve their own gain and cursor while reading it once.
+static int voice_clip(FILE *bank,Actor *p,const uint32_t offsets[39],int i) {
+    uint32_t n=p->length[i];
+    if(n>8000) return 0;
+    if(!n) return 1;
+    for(int j=0;j<i;j++) if(offsets[j]==offsets[i] && p->length[j]==n) {
+        memcpy(p->clips[i],p->clips[j],n*sizeof(int16_t));
+        return 1;
+    }
+    return !fseek(bank,offsets[i],SEEK_SET) && fread(p->clips[i],sizeof(int16_t),n,bank)==n;
+}
 static int load(Actor *p,int id) {
     char path[128];
     if(!p || id<0 || (id>=FIRST_MOD && id-FIRST_MOD>=catalog.fighters)) return 0;
@@ -148,12 +160,11 @@ static int load(Actor *p,int id) {
     ok=gzread(f,p->name,sizeof p->name)==sizeof p->name;
     FILE *bank=fopen(id>=FIRST_MOD?mod_path(path,0,id,"voices.pcm"):ROOT "voices.pcm","rb");
     if(!bank) {gzclose(f);return 0;}
+    uint32_t offsets[39];
     for(int i=0;ok && i<39;i++) {
-        uint32_t offset;
         if(i%3==0) ok=gzread(f,p->gain+i/3,4)==4;
-        ok=ok && gzread(f,p->length+i,4)==4 && p->length[i]<=8000 &&
-            gzread(f,&offset,4)==4 && !fseek(bank,offset,SEEK_SET) &&
-            fread(p->clips[i],2,p->length[i],bank)==p->length[i];
+        ok=ok && gzread(f,p->length+i,4)==4 && gzread(f,offsets+i,4)==4 &&
+            voice_clip(bank,p,offsets,i);
     }
     fclose(bank);
     gzclose(f);
@@ -256,6 +267,8 @@ static int enter(Menu *m,int i,int slot) {
         if(bank) fclose(bank);
         loadPart="tech";
         if(!valid) return 0;
+        loadPart="comandos";
+        if(!bind_pc_inputs(p,selected)) return 0;
         loadPart="poses/retreat";
         if(!load_poses(p,selected)) return 0;
         loadPart="cues/impact/windows";
@@ -350,24 +363,23 @@ static void start_intro(void) {
     game.delay=game.introLength=duration+76;
 }
 #include "raw_stage.h"
-// A stopped console leaves the last completed I/O checkpoint on the HDD.
-// Only written during loading, never on a frame-by-frame basis.
+// Keep the last result for automated runs. All diagnostics are visible in-game.
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.14 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.15 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
     *capacity=sizeof plane;
     return plane;
 }
-int begin_fight(Menu *m,int second) {
+static int load_camera(Menu *m,int second) {
     char path[128];
     memset(&game,0,sizeof game);
     if(!m || m->stage<0 || m->stage>=map_count()) return 0;
     m->status=-2;
-    fight_checkpoint(m,"camera");
+    m->loadDetail=NULL;
     const char *stageSource=source_def(1,m->stage);
     int ok=1;
     if(stageSource) {
@@ -397,20 +409,34 @@ int begin_fight(Menu *m,int second) {
     game.finished=game.wins[0]=game.wins[1]=0;
     game.endTick=game.paused=game.over=game.clock=game.shake=game.hitstop=0;
     game.second=second;game.result=ROUND_KO;
-    if(!ok) return 0;
-    for(int side=0;side<2;side++) {
-        m->status=-3-side;
-        fight_checkpoint(m,side?"carregando P2":"carregando P1");
-        if(!enter(m,side,0)) {
-            char message[80];
-            snprintf(message,sizeof message,"erro P%d %s",side+1,loadPart);
-            fight_checkpoint(m,message);
-            memset(&game,0,sizeof game);return 0;
+    return ok;
+}
+// Only publish FIGHT after both actors and the actual panorama are ready.
+// A round restart reuses its resident panorama and the same actor loader.
+int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
+    if(phase==LOAD_CAMERA) return load_camera(m,second);
+    if(!m || m->status!=-(phase+1)) return 0;
+    if(phase==LOAD_P1 || phase==LOAD_P2) {
+        m->status=-2-phase;
+        if(!enter(m,phase-LOAD_P1,0)) {
+            m->loadDetail=loadPart;
+            return 0;
         }
+    } else if(phase==LOAD_STAGE) {
+        m->status=-5;
+        if(map && !map(m)) return 0;
+    } else if(phase==LOAD_START) {
+        m->status=0;
+        start_intro();
+        m->screen=FIGHT;
+    } else return 0;
+    return 1;
+}
+int begin_fight(Menu *m,int second) {
+    for(int phase=0;phase<LOAD_COUNT;phase++) if(!load_fight_phase(m,phase,second,NULL)) {
+        memset(&game,0,sizeof game);
+        return 0;
     }
-    m->status=0;
-    start_intro();
-    m->screen=FIGHT;
     return 1;
 }
 static void queue_button(Actor *p,int key) {
@@ -601,7 +627,7 @@ static void advance(Actor *p,int key,int held,int dir) {
        && (p->poses.count[RUN] || p->artCount[8])) {
         if(p->tap==dx && p->tapTime) {
             p->dash=15;p->airDash=state==JUMP;p->tapTime=p->tap=0;
-        } else {p->tap=dx;p->tapTime=12;}
+        } else {p->tap=dx;p->tapTime=p->cmd.dashWindow?p->cmd.dashWindow+1:12;}
     }
     if(!dx || dx!=dir) p->dash=0;
     locomotion(p,state,dx,dir,held,airborne,wasCharging);
@@ -981,7 +1007,7 @@ static int update(Menu *m,int *key,int *held) {
         if(pending && start_tech(p+i,pending,i?-dir:dir)>0) continue;
         if(book->current) {
             if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode)))) {
-                int next=p[i].cmd.used?0:recipe(book,key[i],held[i],i?-dir:dir);
+                int next=player_motion(p+i,key[i],held[i],i?-dir:dir);
                 if(next && start_tech(p+i,next,i?-dir:dir)>0) continue;
             }
             if(m->mode!=WATCH && (!i || !cpu_opponent(m->mode))) queue_button(p+i,key[i]);
@@ -1015,7 +1041,7 @@ static int update(Menu *m,int *key,int *held) {
         if((h&FAST_LEFT) && (k&HELP) && transform(m,i)) continue;
         // An imported CMD owns its matched states. An old shortcut must not
         // bypass its power, state, variable or contact conditions.
-        int combo=p[i].cmd.used?0:recipe(&p[i].book,k,h,d);
+        int combo=player_motion(p+i,k,h,d);
         if(combo) {
             int done=start_tech(p+i,combo,d);
             if(done>0) continue;
@@ -1026,7 +1052,7 @@ static int update(Menu *m,int *key,int *held) {
                 }
             }
         }
-        advance(p+i,p[i].cmd.used?k:command(p+i,k,h,d),h,d);
+        advance(p+i,(p[i].cmd.used || p[i].cmd.baseMotions)?k:command(p+i,k,h,d),h,d);
     }
     // Apply TargetBind after both players advance, before Clsn1/Clsn2.
     for(int i=0;i<2;i++) {

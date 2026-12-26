@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in carga|random) tag=${3}3915 ;; esac
 case ${3:-} in cauda|marca|mapa|sorteio|retorno) tag=${3}3914 ;; esac
 case ${3:-} in presai|sai|onda|agua) tag=${3}3913 ;; esac
 if [[ ${3:-} == preay || ${3:-} == ay || ${3:-} == kimimaro ]]; then tag=${3}3912; fi
@@ -43,7 +44,8 @@ keys Up Up Up Up; pause; keys x; sleep 1
 if [[ $tag == block3911 ]]; then keys Right; pause; fi
 keys Down Right; pause; keys x; sleep 2
 case $tag in
-    sorteio3914) keys Up Left; pause ;;
+    carga3915) pause ;;
+    random3915|sorteio3914) keys Up Left; pause ;;
     mapa3914) keys Down Down Left Left Left; pause ;;
     cauda3914|retorno3914) keys e Right Right; sleep 2 ;;
     marca3914) keys e Right Right Right; sleep 2 ;;
@@ -66,12 +68,17 @@ case $tag in
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == sorteio3914 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3914 || $tag == random3915 ]]; then keys z; pause; fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
 # Catalog of the clean update, default training stage 3, bonus maps 29/30.
-if [[ $tag == sorteio3914 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3914 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == carga3915 ]]; then
+    # Cancel a healthy load, try a truncated SFF, then retry without restarting.
+    keys x; sleep .38; keys c; sleep 1.2
+    keys Left Left Left Left; pause; keys x; sleep 6; keys Right; pause
+fi
 if [[ $tag == cauda3914 ]]; then keys Left Left Left Left Left; pause; fi
 if [[ $tag == marca3914 ]]; then keys Left Left Left Left; pause; fi
 if [[ $tag == retorno3914 ]]; then keys Left Left Left Left; pause; keys x; sleep 6; keys Left Left; pause; fi
@@ -96,7 +103,11 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == *3914 ]]; then
+if [[ $tag == carga3915 ]]; then
+    sleep 2; hold Right .30; sleep .3
+    motion x; sleep 4; reverse x; sleep 5
+    hold Right .42; keys x x x; sleep 2
+elif [[ $tag == *3914 || $tag == random3915 ]]; then
     sleep 3; hold Right .5; sleep .35; keys x x x x; sleep 2
     hold Right .35; keys z z z; sleep 1.3
     hold Right .25; keys v v v; sleep 1.5
@@ -202,7 +213,9 @@ else
     reverse z; sleep 6
     motion x; sleep 4
 fi
-keys Return Down x; sleep 2; keys Down; sleep 2; keys Right; sleep 2; keys c Down x; sleep 3
+keys Return Down x; sleep 2; keys Down; sleep 2
+if [[ $tag == *3915 ]]; then keys Down; sleep 2; fi
+keys Right; sleep 2; keys c Down x; sleep 3
 kill -INT "$record"
 wait "$record" || [[ $? == 255 ]]
 wait "$sample"

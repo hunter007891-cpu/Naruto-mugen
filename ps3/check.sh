@@ -32,3 +32,5 @@ gcc -std=c11 -O2 -Wall -Werror -fsanitize=undefined ps3/test_foreground.c -lm -l
 "$tmp/foreground"
 gcc -std=c11 -O2 -Wall -Werror -fsanitize=undefined ps3/test_random.c ps3/menu.c -o "$tmp/random"
 "$tmp/random"
+gcc -std=c11 -O1 -Wall -Werror -fsanitize=undefined ps3/test_pc_inputs.c ps3/menu.c -lz -o "$tmp/inputs"
+"$tmp/inputs"

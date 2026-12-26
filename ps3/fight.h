@@ -85,6 +85,7 @@ typedef struct {
 } Fight;
 extern Fight game;
 int begin_fight(Menu *m,int second);
+int load_fight_phase(Menu *,int,int,int (*)(const Menu *));
 int step_fight(Menu *m,int k1,int k2,int *held);
 int timed_fight(Menu *,int,int,int *,unsigned);
 int winner_strip(const char *,int,unsigned *,char [4][3][74]);
