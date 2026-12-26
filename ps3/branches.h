@@ -85,7 +85,13 @@ static int branch_attack(Actor *p,int button,int technique) {
             // Only a declared airborne starter may continue in the air.
             int aerial=0;
             for(int l=0;l<b->routeCount && !ctrl_u16(b->routes[l]);l++)
-                if(b->routes[l][7] && ctrl_u16(b->routes[l]+2)==state) aerial=1;
+                if(b->routes[l][7]) {
+                    int first=ctrl_u16(b->routes[l]+2);
+                    if(first==state) aerial=1;
+                    // A confirmed continuation of this starter can also cancel.
+                    for(int z=0;z<b->routeCount && !aerial;z++)
+                        if(ctrl_u16(b->routes[z])==first && ctrl_u16(b->routes[z]+2)==state) aerial=1;
+                }
             if(!aerial) continue;
         }
         for(int j=0;j<b->count;j++) if(b->list[j].key>=12 && b->list[j].id==target)

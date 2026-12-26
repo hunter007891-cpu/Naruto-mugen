@@ -185,3 +185,26 @@ def victim_life(body,controller='lifeadd'):
     return result
 
 PULSE,MISS,BODY_MIN,WINDOW=18,19,20,21
+
+# P2BodyDist gates are evaluated on the original position, before PosAdd.
+RANGE_POS,TRACK_VEL=28,29
+
+def range_positions(body):
+    for raw in re.split(r'(?m)^\s*\[state\b',body)[1:]:
+        pairs=re.findall(r'(?m)^[ \t]*([\w.]+)[ \t]*=([^\n]*)',raw)
+        h={k:compact(v) for k,v in pairs}
+        if h.get('type')!='posadd':continue
+        gates=[compact(v) for k,v in pairs if k.startswith('trigger')]
+        if len(gates)!=2 or not re.fullmatch('time=[0-9]+',gates[1]):continue
+        at=int(gates[1][5:])
+        interval=re.fullmatch(r'p2bodydistx=\[(-?\d+),(-?\d+)\]',gates[0])
+        bound=re.fullmatch(r'p2bodydistx([<>])(-?\d+)',gates[0])
+        if interval:
+            lo,hi=map(int,interval.groups())
+            x=re.fullmatch(r'p2bodydistx([+-]\d+)',h.get('x',''))
+            y=re.fullmatch(r'p2bodydisty([+-]\d+)',h.get('y',''))
+            if x and y:yield RANGE_POS,at,2,int(x[1]),int(y[1]),lo,hi
+        elif bound and all(re.fullmatch(r'-?\d+',h.get(k,'')) for k in ('x','y')):
+            edge=int(bound[2])
+            lo,hi=(-4096,edge-1) if bound[1]=='<' else (edge+1,4096)
+            yield RANGE_POS,at,1,int(h['x']),int(h['y']),lo,hi

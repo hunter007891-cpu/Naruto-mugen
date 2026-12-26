@@ -2,13 +2,15 @@
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>AIR_CANCEL_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>TRACK_VEL_OP) return 0;
     switch(e->near) {
         case PULSE_OP:return (unsigned)e->far<=120 && e->duration==1 &&
             e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
         case RANGE_VX_OP:return e->duration==1 && (unsigned)e->far<=4000;
         case DIVE_OP:return e->x>0 && e->x<=100;
         case NO_PUSH_OP:return !e->x && !e->y && !e->far;
+        case RANGE_POS_OP:return e->duration<=2 && e->far>=-4096 && e->far<=e->limit && e->limit<=4096;
+        case TRACK_VEL_OP:return e->duration>0 && e->duration<=480 && !e->far;
         case AIR_CANCEL_OP:return (unsigned)e->x<3 && e->duration==1 && e->far>0 && e->far<=65535;
         case SHRINK_OP:return (unsigned)e->x<=480 && e->y>0 && e->y<=480;
         case ENTRY_POWER_OP:return !e->start && e->duration==1 && e->x>=-9000 && e->x<=9000;
@@ -36,6 +38,7 @@ static int branch_tick(Actor *p,Technique *m) {
     Book *b=&p->book;
     Actor *q=game.p+(p==game.p);
     int destination=0,end=0;
+    int startGap=(q->x-p->x)*p->dir-p->motion.front-q->motion.front;
     if(b->branchEnd && b->tick>=b->branchEnd) return 0;
     for(int j=0;j<m->count;j++) {
         Part *e=m->part+j;
@@ -43,6 +46,17 @@ static int branch_tick(Actor *p,Technique *m) {
         if((e->near==REVERSE_OP || e->near==OVERRIDE_OP) && b->tick==m->part[0].duration && !b->reversed) return 0;
         if(b->tick<e->start || b->tick>=e->start+e->duration) continue;
         switch(e->near) {
+        case RANGE_POS_OP: {
+            if(b->tick!=e->start || startGap<4*e->far || startGap>4*e->limit) break;
+            int rel=e->duration==2;
+            p->x=bound_position(p->x+p->dir*(4*e->x+(rel?startGap:0)),wall(-1)+width(p,-1),wall(1)-width(p,1));
+            p->y=bound_position((rel?q->y:p->y)+4*e->y,-4000,0);
+            p->subY=p->y*1000;p->subX=0;p->warped=1;
+            break;
+        }
+        case TRACK_VEL_OP:
+            b->velocity=e->x;p->vy=e->y;
+            break;
         case RANGE_VX_OP: {
             int gap=(q->x-p->x)*p->dir-p->motion.front-q->motion.front;
             b->velocity=4*(gap<=e->far?e->x:e->y);

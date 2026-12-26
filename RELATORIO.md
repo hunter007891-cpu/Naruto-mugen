@@ -1,63 +1,74 @@
-# Mugen Battle Clímax 0.39.18 | Sakura Guerra e Obito Rikudou
+# Mugen Battle Clímax 0.39.19 para PS3 HEN
 
-**Patch HEN para NMBC00039** — 23.981.648 bytes. Sobre a versão 01.17, feche o jogo, ative o HEN e instale pelo Package Manager. Confira 01.18 no XMB. Mantenha a instalação anterior e os outros bancos de dados. O README traz a ordem de instalação do zero. Não é necessária nenhuma operação pelo multiMAN.
+**NMBC00039 · 01.19 · 19.099.216 bytes**. Este pacote incremental requer a instalação 01.18. Feche o jogo, ative o HEN e instale [Patch-0.39.19.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.19.pkg) pelo Package Manager. Mantenha a base e os patches anteriores. A ordem completa está no [README](https://github.com/hunter007891-cpu/Naruto-mugen/blob/entrega-combate-39/README.md). Dispensa multiMAN.
 
-## Diagnóstico
+SHA-256 do PKG `6243db4428869ed8e0e5ffe53f38a20aec2a00a13aaeff59bca1224fd5e39e66`
 
-A pasta correta pode conter várias formas. Na 01.17 o carregador conferia a identidade do banco, mas o gerador podia escolher a ação AIR da forma inicial mesmo quando o estado negativo do personagem fixava outra aparência. O problema afetava também as reações ao dano, as entradas e os golpes cujo dano vinha de uma entidade auxiliar.
+## ✔️ Cores e uniformes
 
-A análise percorreu 134 pastas da base. O arquivo costumes.tsv registra as famílias de animações encontradas e as condições de inicialização reconhecidas. O patch aplica uma tabela de oito perfis revisados. Os recursos sempre vêm da pasta do lutador. Não houve edição dos arquivos do PC. Uma transformação condicional por vida, paleta ou invocação exige avaliação própria.
+Na animação de repouso do Zabuza, o quadro (0,4) dura 9 de 40 ticks. Ele compartilha os índices da imagem (0,0), mas pede a paleta 3. A leitura antiga aplicava a 0. Corrigi o vínculo no conversor e na leitura direta do SFF2. O SFF1 mantém sua regra de paletas PCX. A regressão testa duas referências sucessivas, ciclo e índice inválido.
 
-## Correções e como testar
+A auditoria percorreu as 134 pastas. O arquivo linked.tsv registra 132 referências usadas em AIR com diferença de pixels em 24 pastas. Uma referência também pode ser um efeito ou pertencer a um estado inativo. Nos quatro bancos de corpo recompilados, só seis quadros de repouso mudaram. A estrutura, as durações e as caixas desses bancos ficaram idênticas.
 
-- **Sakura Guerra, perfil 23.** O estado -3 ativa var(14) quando var(2) vale zero. Para o uniforme de guerra, var(11) desloca as ações em 2.000 e var(10) desloca as reações em 1.000. A entrada usa 2190, o recuo usa 2105 e 2115. A troca de aparência nos estados 1000, 1100 e 415 usa 21000, 21100 e 2415. Teste na mesma luta o salto, a guarda, o recuo, os ataques e a invocação com ↓ + X.
-- **Obito Rikudou, perfil 93.** O estado -3 fixa var(2) em 1. O CMD desse modo abre os estados 2200, 2300 e 2400 no chão e 2600 no ar. O ataque de cada esfera usa o helper e as caixas da própria ação. Os estados 2210, 2310, 2220, 2320 e 2610 foram adicionados às continuações. Os seis especiais ativos da versão anterior conservaram suas assinaturas de conteúdo. As três continuações do Obito comum deixaram de ser escolhidas no perfil Rikudou. A entrada 2190 inclui a transição de aparência prevista no PC. A ação 2220 começa com cinco ticks sem sprite, conforme a linha -1,-1 do AIR.
-- **Outras formas.** Os bancos de movimento, entrada e corpo foram revistos para Kakashi Sharingan, Guy Oito Portões, Jiraiya Sennin, Minato Jounin, Naruto Quatro Caudas e Naruto KCM2. A revisão inclui 37 quadros de técnicas do Minato e cinco do Kakashi. O deslocamento de movimento do Naruto Quatro Caudas e do KCM2 é 15.000. O deslocamento dos ataques correspondentes é 11.000.
+| Perfil | Quadros de repouso alterados, a partir de zero | Ciclo conferido |
+|---|---|---|
+| 82 Zabuza | 0 | 40 ticks |
+| 57 Rin | 1 e 3 | 43 ticks |
+| 89 Homem Mascarado | 0 | 36 ticks |
+| 92 Obito | 1 e 5 | 54 ticks |
+| 47 Jiraiya normal | Nenhum | 56 ticks |
+| 48 Jiraiya Sennin | Nenhum na ação inicial 15000 | 48 ticks |
 
-### Obito no Treino
+check_linked.py verificou os pixels RGBA dos 32 quadros instalados desses seis ciclos contra o DEF, SFF e AIR do PC. A paleta divergente (0,1) do Sennin pertence às ações 0 e 3001. A ação inicial instalada já era a 15000. O erro de forma estava também nos comandos e no recuo.
 
-Use os controles padrão perto do oponente e confirme o contato do auxiliar antes de pressionar o botão seguinte.
+check_costumes.py comparou 733 quadros em oito perfis, incluindo 213 do Jiraiya Sennin, 148 do Obito Rikudou e 126 da Sakura Guerra. Os testes incluem eixos e pixels depois da escala aplicada pelo compilador. Os conjuntos se sobrepõem, por isso os totais não devem ser somados.
 
-| Entrada | Início | Continuação observada |
-|---|---:|---:|
-| X → X | 2200 | 2210 |
-| Quadrado → Quadrado | 2300 | 2310 |
-| Triângulo → X | 2400 | 2210 |
-| Salto e dois toques em X, Quadrado ou Triângulo | 2600 | 2610 |
+## ✔️ Combate
 
-## Verificação
+**Jiraiya Sennin.** O estado negativo fixa var(2) em 1. A seleção de comandos agora usa essa condição. O recuo por dois toques para trás usa o estado 2070 e AIR 15105. Os 12 estados de combo têm quatro entradas CMD e 20 transições CNS. O guia da pausa separa os inícios no solo e no ar das continuações condicionadas ao contato.
 
-✔️ **Pacote instalado** — check_costumes.py conferiu pixels, dimensões e eixos dos quadros visíveis contra os SFF e AIR. Também conferiu o quadro transparente e sua duração. O teste considera a redução de tamanho usada no banco de técnicas. O total foi de 538 quadros, com 126 da Sakura, 122 do Obito e 290 distribuídos pelos seis outros perfis. O arquivo fullpixels.log discrimina o resultado. A amostra não cobre toda a duração de todos os especiais.
+No Treino, tente **X → Quadrado → X** de perto ou três toques de ataque no ar. As entradas dependem de contato. O estado 15310 só aceita X e Quadrado como terceiro comando. O teste confirmou essa restrição para os três inícios, sem acrescentar uma sequência de Triângulo ausente no PC.
 
-✔️ **Combate nativo com UBSan** — 312 tentativas contra o perfil 100, em dois sentidos, seis entradas por personagem e 13 distâncias de 120 a 600 unidades. Todas saíram do ataque e voltaram ao chão. Nas 62 tentativas de Obito que acertaram, o próximo comando ativou a continuação. As demais 94 ficaram sem continuação. Os resultados em trials.tsv e installed.tsv são idênticos. Os 792 ensaios de helpers da 01.17 foram repetidos sem divergência.
+| Especial do perfil 48 | Controle padrão, olhando à direita | Estado | Energia exigida no CMD | Ensaios com dano de 26 |
+|---|---|---:|---:|---:|
+| Sempo Rasengan | ↓ ↘ → + X | 17000 | 500 | 16 |
+| Katon Gokakyu no Jutsu | ↓ ↘ → + Quadrado | 17200 | 1000 | 26 |
+| Katon Endan | ↓ ↙ ← + X | 1100 | 1500 | 26 |
+| Senpo Kebari Senbon | ↓ ↙ ← + Quadrado | 17300 | 1000 | 26 |
+| Fukasaku Zessenzan | ↓ ↙ ← + Triângulo | 17500 | 1000 | 26 |
+| Senpo Goemon | ↓ + X | 18000 | 2000 | 26 |
+| Senpo Cho Rasengan | ↓ + Triângulo | 18200 | 3000 | 22 |
 
-✔️ **Integridade** — 134 perfis carregaram e 18 substituições deliberadas de registros foram rejeitadas. A varredura de comandos principais leu 94.532 quadros em 778 caminhos. Houve 535 acertos a 240 unidades. O teste de cancelamento leu 1.223 regras e o de áudio comparou 5.226 referências. A geração das novas rotas do Obito não relatou amostra ausente. A reutilização de pixels idênticos dos efeitos permitiu manter o limite de três milhões de bytes no banco de eventos.
+A janela dos seis movimentos em quarto de círculo é de 15 ticks. Inverta esquerda e direita ao trocar de lado. Nos dois Rasengans, o primeiro ensaio registrou zero dano em todas as distâncias. O compilador agora lê a parada por P2BodyDist no caminho de corrida, os PosAdd do salto, os intervalos de VelSet e a repetição de elementos condicionada ao helper. As colisões usam o AIR. A tabela registra dano em alvo neutro em 13 distâncias, de 80 a 560 unidades, nos dois sentidos. Não é uma taxa de sucesso contra um jogador.
 
-✔️ **PSL1GHT e RPCS3** — compilação sem diagnósticos de erro ou aviso no build.log. O BSS permaneceu em 157.942.208 bytes. Esse valor não mede toda a memória em execução. O RPCS3 0.0.44-20769 registrou instalação bem-sucedida e abortou com código 134 ao encerrar o instalador sem interface. O aviso de 978 bytes confere com os metadados e o alinhamento. As 17 entradas incluem um diretório, 15 arquivos idênticos e o EBOOT com 32 bytes de preenchimento zero. As duas partidas iniciaram pelo executável instalado contra o perfil 11 no mapa 3.
+**Obito Rikudou.** Triângulo → Triângulo → Triângulo → Triângulo percorreu 2400 → 2410 → 2420 → 2430 em 16 dos 26 ensaios. Pressione após o contato e espere o auxiliar da terceira fase passar do tick 15 antes do último toque. As transições carregam a posição de repouso da esfera e consideram o estado atual para o contato. A compactação eliminou dados sem referência e preservou os hashes lógicos dos 15 golpes anteriores. Com os três estados adicionais o banco ocupa 7.809.988 bytes descomprimidos, abaixo do limite de 9.000.000.
 
-## Gravações e desempenho
+**Sakura Guerra.** O estado 1000 usa os oito elementos da ação 21000. As durações passaram de 66 para 112 ticks no total, com as caixas de defesa específicas do uniforme verificadas no AIR. O teste não mede o tempo de toda a sequência de auxiliares.
 
-OpenGL por software em llvmpipe, H.264 em 1280 × 720 a 30 quadros por segundo, áudio AAC estéreo. O indicador usa a taxa da janela do RPCS3. O intervalo de 36 a 49 segundos cobre combate nos dois vídeos. A máquina também executava testes durante a gravação.
+## ✔️ Compilação, instalação e ensaios
 
-| Vídeo | Amostras | Mínimo | Mediana | Máximo |
-|---|---:|---:|---:|---:|
-| Guerra3918.mp4 | 13 | 21,64 | 55,53 | 60,07 |
-| Rikudou3918.mp4 | 13 | 26,56 | 53,14 | 58,77 |
+Reutilizei PSL1GHT, o compilador PPU, as ferramentas de empacotamento, RPCS3 0.0.44-20769 com firmware 4.93, Xvfb, PulseAudio e FFmpeg. A compilação terminou sem avisos ou erros no build.log. O BSS permaneceu em 157.942.208 bytes. O valor não mede o pico de RAM ou VRAM. O PKG contém PARAM.SFO, ICON0.PNG, EBOOT.BIN e oito arquivos de dados. O relatório verified.log registra dez arquivos idênticos e EBOOT com 16 bytes de preenchimento zero. O instalador headless anunciou sucesso, avisou sobre 652 bytes de metadados e preenchimento e terminou com status 134. O verificador conferiu o conteúdo e o jogo instalado iniciou duas lutas em processos separados.
 
-## Limites
+| Gravação real do RPCS3 | P1 / P2 / mapa | Amostras entre 36 e 49 s | FPS mínimo / mediana / máximo |
+|---|---|---:|---|
+| [Zabuza](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Nevoa3919.mp4) | 82 / 11 / 3 | 13 | 39,60 / 54,58 / 59,75 |
+| [Jiraiya Sennin](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Eremita3919.mp4) | 48 / 80 / 13 | 12 | 33,08 / 44,08 / 55,65 |
 
-🟡 A troca de arte dos especiais já existentes mantém as durações e colisões compiladas na versão anterior. Há diferenças de timing em relação a algumas ações alternativas do PC, inclusive a 21000 da Sakura. Os novos ataques do Obito usam limite de 72 pixels por textura, com escala de exibição compensada. A lista de golpes pode rotular uma entrada de CMD como transição do estado zero.
+Os vídeos mostram menu, seleção, carregamento, luta e lista de golpes. O indicador mostra amostras do título da janela do RPCS3. O vídeo é H.264 1280 × 720 a 30 fps com AAC estéreo. A máquina usou OpenGL por software em llvmpipe com captura e testes concorrentes. Os números não estimam o desempenho do console.
 
-🟡 O ensaio de combate confirma as quatro sequências acima. Ainda não há reprodução integral das extensões de auxiliares com mudanças condicionais durante o golpe, como a cadeia 2410 → 2420 e a finalização aérea 2620. A auditoria das demais pastas identifica candidatos e condições de inicialização. Não comprova ausência de trocas em todos os especiais, retratos, efeitos e transformações.
+A simulação com entradas e colisões do port percorreu 1.742 tentativas. Do perfil 48, 24 sequências terrestres de três toques e três entradas aéreas atingiram o terceiro estado com dano em ao menos uma distância de cada lado. Isso não demonstra que cada impacto da sequência seja inevitável ou que o hitstun reproduza o PC. Os testes de integridade carregaram os 134 perfis e rejeitaram 19 substituições de bancos. A varredura percorreu 780 caminhos e 94.899 quadros. Houve contato em 538 caminhos a uma distância fixa de 240. O leitor de pastas abriu 136 de 137 DEF e os 31 mapas. Abrir o arquivo não comprova todas as mecânicas.
 
-❌ Sem teste físico no Super Slim, comparação integral quadro a quadro com o executável do PC ou garantia de 60 FPS. A instalação e as gravações foram feitas no emulador com entrada simulada. A compatibilidade universal de personagens importados continua em desenvolvimento.
+## 🟡 Limites observados
 
-## Código e conteúdo
+- A piscada do Jiraiya normal fora do repouso não foi isolada. O pacote não regenera todos os efeitos antigos das 24 pastas. O teto de 80 pixels no maior lado das novas texturas de golpes pode reduzir detalhes no zoom.
+- O Gamarinshou 18100 usa uma sequência de até 700 ticks, controles durante a execução e auxiliares recorrentes. O compilador limita a duração de uma trilha a 480 ticks. Não foi publicado um substituto.
+- A finalização aérea 2620 do Obito depende da captura pelos estados 2628 e 2629. O caminho alternativo de 2420 sem auxiliar também não foi habilitado. O teste confirma a rota por contato.
+- G6_Naruto_Rikudou_unotag.def aponta para uma subpasta ausente com Naruto.cmd, IA.cns e tag_system.cns. O DEF principal do Naruto Rikudou abriu. O importador recusa a variante incompleta para evitar misturar scripts.
 
-O ZIP de fonte inclui a revisão em COMMIT, a lista exata de arquivos em alterados3918.txt, os testes, os registros da instalação e instruções em ps3/README.md. Os módulos appearance.py, add_costumes.py e costume_tracks.py fazem a geração. combat_assets.py, movement.py, entrances.py e retreat.py recebem a aparência selecionada. add_summons.py reutiliza pixels e normal_routes.py reconhece condições de helper com parênteses. fight.c, branches.h, tech_runtime.h e cue_runtime.h executam as rotas e carregam os bancos. bank_ids.py e bank_ids.h verificam a origem. check_costumes.py, test_costumes.c e check_identity.sh validam a atualização. main.c, patch.sh, capture.sh e video.sh identificam, empacotam e gravam a versão.
+## ❌ Sem validação
 
-O PKG contém ICON0.PNG, PARAM.SFO, EBOOT.BIN, oito corpos pN.gz, poses.bin, retreat.bin, entries.bin, tech3918.bin e cues3918.bin.
+Sem teste físico no Super Slim, garantia de 60 FPS, comparação de todos os golpes quadro a quadro com o executável do PC ou compatibilidade universal comprovada.
 
-SHA-256 do PKG
+## Arquivos e reprodução
 
-    272b7f41dc931a976d6a6960698b97804e7b07a7c7487dcd19b1889af39ad46a
+O [ZIP de fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.19.zip) inclui alterados3919.txt, COMMIT, logs, entradas, tabelas e instruções em ps3/README.md. Os [recursos de compilação](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.19.zip) são opcionais para quem recompila. O jogador só precisa do PKG sobre 01.18.

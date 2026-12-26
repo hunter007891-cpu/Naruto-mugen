@@ -4,6 +4,8 @@ enum { GUIDE_ROWS=4 };
 // Attack storage order is not button order. Use the same human starter
 // records as controller(), ignoring CPU routes and down-only variants.
 static inline int guide_slot(const Actor *a,int button,int air) {
+    // The CMD route table supersedes the old form's normal attacks.
+    if(a->book.routeCount && !a->book.routes[0][0] && !a->book.routes[0][1]) return -1;
     for(int i=0;i<128 && a->rules[i][0];i++) {
         const unsigned char *r=a->rules[i];
         int k=(r[0]>>4)-1;

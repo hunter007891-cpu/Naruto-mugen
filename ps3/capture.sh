@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in nevoa|eremita) tag=${3}3919 ;; esac
 case ${3:-} in guerra|rikudou) tag=${3}3918 ;; esac
 case ${3:-} in gaara|katsuyu|sorteado) tag=${3}3917 ;; esac
 case ${3:-} in sakura|tsunade|aleatorio) tag=${3}3916 ;; esac
@@ -70,7 +71,8 @@ case $tag in
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
     tenten398) keys Down Down Down Left Left; pause ;;
-    zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
+    nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
     indra398|indrakid398) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
@@ -111,7 +113,17 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == *3918 ]];then
+if [[ $tag == *3919 ]];then
+    sleep 2; hold Right .54; sleep .3
+    keys x z v; sleep 1.4; hold Right .3; keys z z z; sleep 1
+    motion x; sleep 4
+    if [[ $tag == eremita3919 ]]; then
+        xdotool keydown Down; sleep .1; keys x; xdotool keyup Down; sleep 4
+        reverse z; sleep 4
+    else
+        motion z; sleep 4; reverse x; sleep 4
+    fi
+elif [[ $tag == *3918 ]];then
     sleep 1; hold Down .5; hold Right .45; sleep .3
     keys x x x; sleep .7; keys z z z; sleep .8
     keys Up; keys v; sleep 1; hold Right .4; keys v x; sleep 1

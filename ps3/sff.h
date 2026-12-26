@@ -198,6 +198,9 @@ static int decode_sprite(int index,int *w,int *h) {
     bigIndexed=0;
     SpriteRec s=sprites.rec[index];
     for(int j=0;j<32 && !s.len && s.link<sprites.count;j++) s=sprites.rec[s.link];
+    // SFF2 links inherit storage, never the source record's palette.
+    // V1 shared PCX palettes still follow their source.
+    if(sprites.version==2) s.pal=sprites.rec[index].pal;
     if(!s.len || s.off>0x7fffffff || s.len>0x7fffffff-s.off) return 0;
     U8 colors[1024]={0};
     int step=1;

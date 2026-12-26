@@ -10,7 +10,7 @@ FORMS = (
 )
 
 def form_matches(folder,block,active):
-    transformed=folder in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')
+    transformed=folder in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou','G6_Jiraiya_Sennin')
     tests={2:int(transformed),5:0,59:0}
     if folder=='Hagoromo_Otsutsuki':
         tests.update({i:int(i==active) for i in (1,2,4,6)})

@@ -45,7 +45,7 @@ def gate(terms,form):
 
 def compile_rules(folder,tech,active=0):
     cmd,cns=sources(folder)
-    form=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')
+    form=folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou','G6_Jiraiya_Sennin')
     helper=0
     rules=collections.defaultdict(int)
     for b in blocks(cmd):

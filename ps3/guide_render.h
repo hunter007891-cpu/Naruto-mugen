@@ -100,8 +100,10 @@ static void guide_line(const Menu *m,int side,int index,int y) {
     for(int j=0;j<a->book.routeCount;j++) {
         const unsigned char *r=a->book.routes[j];
         if(!guide_chain(&a->book,r) || index--) continue;
-        label(338,y,INK,"Combo CNS  #%d > #%d",r[0]*256+r[1],r[2]*256+r[3]);
+        if(!r[0] && !r[1]) label(338,y,INK,"Inicio CMD  #%d",r[2]*256+r[3]);
+        else label(338,y,INK,"Combo CNS  #%d > #%d",r[0]*256+r[1],r[2]*256+r[3]);
         const char *condition=r[7]==1?"se acertar":r[7]==2?"na defesa":"acerto ou defesa";
+        if(!r[0] && !r[1]) condition=r[7]?"no ar":"no solo";
         char input[48]={0};
         for(int k=0;k<3;k++) if(r[6]&(1<<k)) {
             size_t used=strlen(input);

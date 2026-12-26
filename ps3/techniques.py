@@ -70,7 +70,7 @@ def command_list(folder,is_giant=False,active_form=0):
         if re.search(r'statetype\s*=\s*a\b',block):continue
         yield n,int(c[1]),key,label
 
-def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=(),isolated=None,linked=None):
+def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred=(),extend=(),capture_set=(),compact_fx=False,summons=(),isolated=None,linked=None,carry=None):
     dest,report=report,StringIO()
     overflow=False
     files,definition_text=definition(folder)
@@ -188,10 +188,17 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             body=bh.resolve_form(body,form_matches(folder.name,'var(2)=1',active_form))
         head=fields(body.split('[')[0])
         ctrls=controls(body)
+        if not depth and carry and int(n) in carry:ctrls.append(carry[int(n)])
         anim=resolve_animation(head,ctrls,prior)
         if not depth and anim<0: # command_list admits only grounded starters
             ground=re.fullmatch(r'ifelse\(pos\s+y\s*([<=])\s*0,\s*(\d+),\s*(\d+)\)',head.get('anim',''))
             if ground:anim=int(ground[2 if ground[1]=='=' else 3])
+        if isinstance(linked,list):
+            for c in ctrls:
+                if (c.get('type')=='changeanim' and bt.compact(c.get('trigger1',''))=='time=0'
+                    and bt.compact(c.get('triggerall',''))=='var(2)=1' and c.get('value','').isdigit()
+                    and form_matches(folder.name,'var(2)=1',active_form)):
+                    anim=int(c['value'])
         clip=clips.get(anim,[])
         root=not depth
         if root and isolated:
@@ -360,6 +367,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     if 'random' in h['y']:
                         base,varia=coordinate(h['y'],0);vy=speed(base)
             if k=='velset' and when and 'x' in h and len(events)<4 and h.get('triggerall','') in ('','movehit'):
+                if carry and kind and speed(h["x"])==next((v for _,v,mode in reversed(events) if not mode),vx):continue
                 if re.fullmatch(r'[+-]?[0-9.]+',h['x']):
                     # VelSet before Turn keeps its world direction on that tick.
                     turn=expanded and any(c.get('type')=='turn' and time(c.get('trigger1',''),clip)==when
@@ -387,6 +395,9 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     duration=t;follow=num(h.get('value'))
                     gap=re.fullmatch(r'p2bodydist\s*x\s*=\s*\[(-?\d+),\s*(-?\d+)\]',h.get('trigger1',''))
                     if gap: near,far=map(int,gap.groups())
+                    if isinstance(linked,list) and not kind:
+                        within=re.fullmatch(r'p2bodydistx<(\d+)',bt.compact(h.get('trigger2','')))
+                        if within:near,far=-4096,int(within[1])-1
                     break
                 if re.fullmatch(r'animtime\s*=\s*0',h.get('trigger1','')):
                     follow=num(h.get('value'));break
@@ -451,6 +462,12 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     cutoff=time(c.get('trigger1',''),clip)
                     if cutoff:limit=(cutoff-1)//int(period[1])+1 if period and int(period[1]) else limit
         if expanded and not kind and depth:
+            if isinstance(linked,list):
+                positions=list(bt.range_positions(body))
+                for op,at,mode,dx,dy,lo,hi in positions:
+                    ops.append((int(n),op,start+at,mode,dx,dy,lo,hi))
+                if positions:
+                    ctrls=[c for c in ctrls if c.get('type')!='posadd']
             for e in bt.motion_events(ctrls,clip,time):
                 ops.append((int(n),e[0],start+e[1],*e[2:]))
             for e in bt.repeat_events(ctrls,clip,time):
@@ -531,6 +548,22 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                     for j in range(len(clip)):flags[alias,j]=flags.get((anim,j),0)
                     duration=end+sum(max(1,r[3]) for r in clip[elem+1:])
                     anim=alias
+        if isinstance(linked,list) and not kind:
+            for c in ctrls:
+                if c.get('type')!='velset' or 'x' not in c or 'y' not in c:continue
+                gate=bt.compact(c.get('trigger1',''))
+                window=re.fullmatch(r'time<(\d+)&&time>(\d+)',gate)
+                since=re.fullmatch(r'time>=(\d+)',gate)
+                if window or since:
+                    at,end=(int(window[2])+1,int(window[1])) if window else (int(since[1]),duration)
+                    if at<end:ops.append((int(n),bt.TRACK_VEL,start+at,end-at,speed(c['x']),speed(c['y']),0))
+            loop=bh.repeat_tail(ctrls,anim,clip,states,controls)
+            if loop:
+                alias=-(4000000+int(n))
+                clips[alias]=[(*clip[j][:3],ticks,*clip[j][4:]) for j,ticks in loop]
+                for i,(j,_) in enumerate(loop):flags[alias,i]=flags.get((anim,j),0)
+                anim=alias
+                duration=sum(t for _,t in loop)
         if extra_capture and kind==1 and hit and period:
             cutoff=re.fullmatch(r'time<(\d+)',bt.compact(hit.get('triggerall','')))
             if linked and not cutoff:
@@ -552,6 +585,12 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
                 period=(None,every)
                 push=lift=0
                 ops.append((int(n),bt.PULSE,parent[3]+at,1,dx,dy,stop))
+            elif isinstance(linked,list) and period and follow and hit.get('ground.velocity')==hit.get('air.velocity')=='0':
+                # Literal TimeMod, then a separate finisher with its own HitDef.
+                duration=min(duration,next(int(g[5:]) for g in (bt.compact(c.get('trigger1',''))
+                    for c in ctrls if c.get('type')=='changestate' and c.get('value')==str(follow))
+                    if re.fullmatch('time=[0-9]+',g)))
+                push=lift=0
             elif hit:
                 invalid.append('unsupported_bound_hit')
             else:spin=bh.spin(ctrls)
@@ -663,7 +702,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             owner_slot=len(tracks)-1
             nx=x+int(duration*vx/4000) if kind else x
             ny=y+int(duration*vy/4000) if kind else y
-            if bound and parent:
+            if bound and parent and not isinstance(linked,list):
                 ny+=slide_y(parent[2],start+duration-parent[3])
             visit(str(follow),start+duration,kind,nx,ny,scale,depth+1,seen,rx,ry,anim,None,anchor,-1 if grab else on_hit)
             if expanded and kind==1 and near and far and vx and len(tracks)>owner_slot+1:
@@ -685,7 +724,7 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
             if origin not in ('p1','p2'):continue
             if origin=='p1' and re.fullmatch(r'p2bodydist\s*x\s*<\s*0',h.get('triggerall','')):continue
             gate_form=re.fullmatch(r'var\(2\)\s*=\s*([01])',h.get('triggerall',''))
-            if gate_form and int(gate_form[1])!=int(folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou')):continue
+            if gate_form and int(gate_form[1])!=int(folder.name in ('G6_Naruto_Kid_1_Tail','G6_Sasuke_Kid_CS2','G6_Sasuke_Hebi_CS2','G6_Minato_Jonin','G6_Obito_Rikudou','G6_Jiraiya_Sennin')):continue
             if gate_form:h={**h,'triggerall':''}
             if re.fullmatch(r'prevstateno\s*=\s*[1-9]\d*',h.get('triggerall','')):continue
             try: sc=float(h.get('size.xscale',1))
@@ -753,7 +792,11 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     extra=list(dict.fromkeys(t for _,t,*_ in routes if t not in attacks))[:12]
     for j,t in enumerate(extra):
         commands.append((t,0,12+j,'combo'))
-    if isolated or linked:
+    if isinstance(linked,list):
+        bykey={(c[0],c[2]):c for c in commands}
+        commands=[bykey[n,k] if k<12 else (n,0,k,'combo') for n,k in linked]
+        assert not routes
+    elif isolated or linked:
         state,key=isolated or linked
         commands=([c for c in commands if (c[0],c[2])==(state,key)] if key<12 else [(state,0,key,'combo')])
         assert len(commands)==1 and not routes
@@ -855,8 +898,8 @@ def compile_book(folder,report,index,side=160,is_giant=False,attacks=(),deferred
     result=zlib.compress(pack(len(moves),len(data),len(routes))+route_data+pack(len(leaps))+b''.join(leaps+moves)+data,5)
     if (overflow or len(result)>5*1048576) and side>56:
         if side==112 and capture_set and not compact_fx:
-            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons,isolated,linked)
-        return compile_book(folder,dest,index,{160:112,112:80,80:56,64:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons,isolated=isolated,linked=linked)
+            return compile_book(folder,dest,index,side,is_giant,attacks,deferred,extend,capture_set,True,summons,isolated,linked,carry)
+        return compile_book(folder,dest,index,{160:112,112:80,80:56,64:56}[side],is_giant,attacks,deferred,extend,capture_set,summons=summons,isolated=isolated,linked=linked,carry=carry)
     assert len(result)<=5*1048576
     dest.write(report.getvalue())
     print(index,side,len(data),len(moves),file=sys.stderr)

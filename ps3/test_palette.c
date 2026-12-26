@@ -25,6 +25,29 @@ int main(void) {
         assert(rgba[1]==0xff0000ffu && rgba[2]==(iteration?0x00ff00ffu:0x00ff0064u) && !rgba[3]);
         sff_close();
     }
+    // Two hops, one shared bitmap, two palettes. The same index is
+    // red on the base frame and green on the linked frame.
+    {
+        U8 file[64]={0};
+        file[0]=1;
+        file[16+8]=48;file[16+12]=8;
+        file[32+8]=56;file[32+12]=8;
+        file[52]=file[55]=255;
+        file[61]=file[63]=255;
+        FILE *fp=tmpfile();assert(fp && fwrite(file,1,sizeof file,fp)==sizeof file);
+        sprites.file=fp;sprites.count=3;sprites.version=2;sprites.palette=16;
+        sprites.countPal=2;sprites.data=0;sprites.alpha=1;
+        sprites.rec[0]=(SpriteRec){.len=1,.w=1,.h=1};
+        sprites.rec[1]=(SpriteRec){.link=0};
+        sprites.rec[2]=(SpriteRec){.link=1,.pal=1};
+        int w,h;
+        assert(decode_sprite(2,&w,&h) && rgba[0]==0x00ff00ffu);
+        assert(decode_sprite(0,&w,&h) && rgba[0]==0xff0000ffu);
+        sprites.rec[2].pal=2;assert(!decode_sprite(2,&w,&h));
+        sprites.rec[2].link=2;assert(!decode_sprite(2,&w,&h));
+        sff_close();
+        puts("SFF2 linked palette, two hops, cycle and index checks OK");
+    }
     // A 4096 x 2700 SFF1 image crosses both the 64 KiB input boundary
     // and the 10 MiB index buffer. The first split leaves an RLE marker
     // at the very end of a block. A truncated pair must fail closed.

@@ -151,7 +151,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3918.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3919.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3918.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3917.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||

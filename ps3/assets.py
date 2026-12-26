@@ -50,7 +50,7 @@ class SFF:
                 if not nxt: break
                 off=nxt
             return
-        table, count, self.pal, _, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
+        table, count, self.pal, self.npal, self.data, _, self.shared = struct.unpack_from('<7I', self.b, 36)
         self.index = {}
         self.keys = []
         self.records = []
@@ -75,7 +75,9 @@ class SFF:
             if link in visited or link>=len(self.records):
                 raise ValueError('invalid sprite link')
             visited.add(link)
-            w,h,_,_,link,fmt,depth,off,size,pal,flags=self.records[link]
+            # A link shares indexed pixels only. The requesting record
+            # owns its palette and axes even after multiple indirections.
+            w,h,_,_,link,fmt,depth,off,size,_,flags=self.records[link]
         off += self.shared if flags & 1 else self.data
         data = self.b[off+4:off+size]
         if fmt in (10,12):
@@ -93,11 +95,12 @@ class SFF:
         else:
             raise ValueError((key,fmt))
         for _ in range(32):
+            if pal>=self.npal:raise ValueError("palette index")
             link,offset,length = struct.unpack_from('<HII',self.b,self.pal+16*pal+6)
             if length:
                 break
             pal = link
-        if not length:
+        if not length or length>1024 or length%4 or self.data+offset+length>len(self.b):
             raise ValueError('missing palette')
         colors = self.b[self.data+offset:self.data+offset+length]
         im.putpalette(colors,'RGBA')
