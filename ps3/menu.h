@@ -5,9 +5,9 @@
 enum Mode { ARCADE, VERSUS, TEAM_ARCADE, TEAM_VS, COOP, SURVIVAL, SURV_COOP,
             TRAINING, WATCH, OPTIONS, EXIT_GAME };
 enum Screen { HOME, RULES, PICK, STAGE, READY, SETTINGS, MAPPING, TEST_PAD, EXIT_CONFIRM, FIGHT };
-// Each fighter is read in eight steps, with input and audio between reads.
+// Internal validation order. The versus screen has its own presentation clock.
 enum LoadPhase { LOAD_CAMERA, LOAD_P1, LOAD_P2, LOAD_STAGE, LOAD_START, LOAD_COUNT };
-enum { LOAD_TICKS=24, ACTOR_STEPS=8, STEP_TICKS=LOAD_TICKS/ACTOR_STEPS };
+enum { VERSUS_TICKS=120, ACTOR_STEPS=8 };
 enum Key { UP=1, DOWN=2, LEFT=4, RIGHT=8, OK=16, BACK=32, RANDOM=64, HELP=128,
            PREV=256, NEXT=512, FAST_LEFT=1024, FAST_RIGHT=2048, START=4096,
            SELECT=8192, L3=16384, R3=32768 };

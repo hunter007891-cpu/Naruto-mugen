@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # RPCS3 default keyboard controls on this project's dedicated Xvfb and audio sink.
 set -euo pipefail
-cd /workspace/scratch
+cd "${CAPTURE_DIR:-/workspace/scratch}"
 export DISPLAY=${1:?Specify virtual display}
-export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
+export HOME=$PWD PULSE_SERVER="${PULSE_SERVER:-unix:$PWD/pa/socket}"
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in duelo) tag=duelo3924 ;; esac
 case ${3:-} in montaria) tag=montaria3923 ;; esac
 case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
 case ${3:-} in gamaken|mist|ondas) tag=${3}3921 ;; esac
@@ -77,13 +78,14 @@ case $tag in
     tenten398) keys Down Down Down Left Left; pause ;;
     gamaken3921|montaria3923) keys Down Down Down Down Down Right Right; pause ;;
     ondas3921|canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
-    mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    duelo3924|mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
     indra398|indrakid398) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
 esac
 keys x; pause
 if [[ $tag == sorteio3923 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == duelo3924 ]];then keys Down Down Down Down; pause;fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
@@ -135,7 +137,7 @@ elif [[ $tag == gamaken3921 ]];then
     hold Right .55; keys z;sleep 1.5
     xdotool keydown Down;keys g;xdotool keyup Down;sleep 1
     keys x z v; sleep 5
-elif [[ $tag == mist3921 ]];then
+elif [[ $tag == mist3921 || $tag == duelo3924 ]];then
     sleep 2;xdotool keydown Down; sleep .13;keys z;xdotool keyup Down;sleep 6
     xdotool key --delay 105 Right Right; sleep 1;keys x z v;sleep 1.5
     xdotool key --delay 105 Left Left; sleep 2

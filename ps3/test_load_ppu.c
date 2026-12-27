@@ -26,12 +26,10 @@ int main(void) {
         m.picks[0][0]=pick(i);m.picks[1][0]=pick((i+1)%count);
         m.stage=(i/2)%map_count();
         uint64_t start=sysGetSystemTime();
-        int phase;
-        for(phase=0;phase<LOAD_COUNT;phase++) {
-            sysUtilCheckCallback();
-            if(!load_fight_phase(&m,phase,0,prepare_stage)) break;
-        }
-        int ok=phase==LOAD_COUNT && m.screen==FIGHT && game.p[0].fighter==m.picks[0][0]
+        sysUtilCheckCallback();
+        int started=start_match(&m,0,prepare_stage);
+        int phase=started?LOAD_COUNT:-m.status-2;
+        int ok=started && m.screen==FIGHT && game.p[0].fighter==m.picks[0][0]
                && game.p[1].fighter==m.picks[1][0] && game.introLength>0;
         if(ok) render(frame,&m,0,pads,0);
         else ++fail;

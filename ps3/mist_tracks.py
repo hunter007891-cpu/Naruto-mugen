@@ -58,6 +58,11 @@ def mist(e):
     assert child==991 and float(source['size.xscale'])==.0175
     born = time(source['trigger1'],[])
     a = e.anim(child)
+    # Keep the runtime's prefix in lockstep with the supplied AIR file.
+    air = read(next(e.folder.glob('*.[aA][iI][rR]'))).lower()
+    body = re.split(r'\[begin\s+action\s+6577\s*\]', air)[1].split('[begin action')[0]
+    assert a == 6577 and len(e.clips[a]) == 30 and all(f[3]==8 for f in e.clips[a])
+    assert 'loopstart' in body and len(re.findall(r'(?m)^\s*4868\s*,', body.split('loopstart')[0])) == 8
     # The hidden texture is read by the helper after the parent returns to idle.
     fog = e.track(child,2,born,e.duration(a),pair(source['pos']),anim=a,cap=50,blend=2)
     fog[27] = 1

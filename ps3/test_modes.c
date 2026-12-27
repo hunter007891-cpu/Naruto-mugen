@@ -36,6 +36,17 @@ static void fog(int side,int back,int air) {
         assert(mist_active(b)==(t>=130));
     }
     assert(!root() && b->mist.age==100);
+    Mist v=b->mist;
+    Part *fog=b->list[v.owner-1].part+v.part;
+    assert(fog->id==991 && fog->duration==240 && fog->count==30);
+    for(v.age=0;v.age<v.end;v.age++) {
+        int local=v.age<250?v.age:v.age-250;
+        int frame=local/8;
+        if(frame>=30) frame=8+(frame-8)%22;
+        ArtFrame f;
+        assert(tech_frame(b,fog,mist_art_tick(&v,fog),&f,NULL));
+        assert(f.element==frame);
+    }
     a->power=3000;
     assert(start_tech(a,8,side)==-1 && a->power==3000);
     int d=side*(back?-1:1)>0?RIGHT:LEFT;

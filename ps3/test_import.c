@@ -10,6 +10,42 @@ static void sequence(const char *pattern,const int *ticks,int count,int yes) {
 }
 int main(void) {
     Actor *p=game.p;
+    // Indexed texture larger than the RGBA workspace, with only two
+    // nontransparent pixels. Cropping must keep the pivot and palette.
+    FILE *large=tmpfile();assert(large);
+    const int pitch=2048,rows=513;
+    U8 indexedHeader[40]={0};
+    indexedHeader[8]=16;indexedHeader[12]=8;indexedHeader[20]=39;indexedHeader[23]=255;
+    assert(fwrite(indexedHeader,1,24,large)==24);
+    assert(!fseek(large,24+pitch*511+7,SEEK_SET));
+    fputc(1,large);fputc(1,large);
+    assert(!fseek(large,24+pitch*rows-1,SEEK_SET));fputc(0,large);
+    sprites.file=large;sprites.count=sprites.countPal=1;sprites.version=2;sprites.alpha=1;
+    sprites.rec[0]=(SpriteRec){.g=3,.i=4,.w=pitch,.h=rows,.off=24,.len=pitch*rows,.x=8,.y=512};
+    raw.used=1;Frame crop={0};
+    assert(raw_pixels(&crop,3,4,p) && bigIndexed && raw.used==3);
+    assert(crop.x==-1 && crop.y==-1 && crop.w==2 && crop.h==1 && p->pixels[2]==0x270000ff);
+    sff_close();memset(&raw,0,sizeof raw);
+    // An imported neutral animation must not replay its one-time entrance.
+    FILE *air=tmpfile();
+    assert(air);
+    fputs("[Begin Action 0]\n-1,0,0,0,1\nLoopStart\n-1,0,0,0,1\n-1,0,0,0,1\n"
+          "[Begin Action 20]\n-1,0,0,0,1\n-1,0,0,0,-1\n",air);
+    fputs("[Begin Action 200]\nClsn1: 1\nClsn1[0] = 1,2,3,4\n-1,0,0,0,4\n",air);
+    raw.start[0][0]=200;raw.n=raw.used=1;
+    raw.states[0]=(RawState){.id=200,.anim=200,.damage=1};
+    assert(raw_animations(p,air));
+    fclose(air);
+    assert(p->loopStart[IDLE]==1 && p->loopStart[WALK]==1);
+    assert(p->poses.loop[STEP]==1);
+    p->pose=STEP+1;p->poseTime=27;
+    assert(stance(p)==p->poses.frames+p->poses.first[STEP]+1);
+    action(p,IDLE);
+    for(int t=0;t<8;t++) {
+        advance(p,0,0,1);
+        assert(p->index==1+t%2);
+    }
+    memset(p,0,sizeof *p);memset(&raw,0,sizeof raw);
     sequence("~D,DF,F,a+b",(int[]){2,10,8,8|16|32},4,1);
     sequence("~D,DF,F,a+b",(int[]){2,10,8,8|16},4,0);
     sequence("F,D,DF,x",(int[]){8,2,10,10|128},4,1);

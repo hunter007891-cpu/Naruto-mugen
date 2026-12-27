@@ -1,6 +1,34 @@
 #include "sff.h"
 #include <assert.h>
+static void indexed_png(int bits) {
+    // Two odd-width rows, the second using the Up filter. Padding bits
+    // are deliberately nonzero, so crossing rows corrupts the result.
+    const int w=11,h=2,stride=(w*bits+7)/8,mask=(1<<bits)-1;
+    U8 scan[14]={0},*png=packed+4;
+    for(int y=0;y<h;y++) {
+        U8 *row=scan+y*(stride+1)+1;
+        for(int x=0;x<w;x++) row[x*bits/8]|=((x+y)&mask)<<(8-bits-(x*bits%8));
+        row[stride-1]|=1;
+    }
+    scan[stride+1]=2;
+    for(int x=0;x<stride;x++) scan[stride+2+x]-=scan[1+x];
+    memset(png,0,128);
+    memcpy(png,"\211PNG\r\n\032\n",8);
+    png[11]=13;memcpy(png+12,"IHDR",4);
+    png[19]=w;png[23]=h;png[24]=bits;png[25]=3;
+    uLongf n=64;
+    assert(compress(png+41,&n,scan,h*(stride+1))==Z_OK);
+    png[36]=n;memcpy(png+37,"IDAT",4);
+    assert(decode_png(png,png+45+n,w,h)==1);
+    for(int y=0;y<h;y++) for(int x=0;x<w;x++) assert(plane[y*w+x]==((x+y)&mask));
+}
 int main(void) {
+    for(int bits=1;bits<=4;bits*=2) indexed_png(bits);
+    sprites.count=3;
+    sprites.rec[0]=sprites.rec[2]=(SpriteRec){.g=5071,.i=10};
+    sprites.version=1;assert(sprite_id(5071,10)==0);
+    sprites.version=2;assert(sprite_id(5071,10)==2);
+    puts("Sub-byte indexed PNG with odd strides and duplicate SFF keys OK");
     // Synthetic SFF 2.01, indexed raw pixels. Entry 246 is transparent.
     U8 bytes[128+1024+4]={0};
     memcpy(bytes,"ElecbyteSpr",11);

@@ -131,8 +131,12 @@ static void load_act(const char *path,const Def *d) {
     fclose(f);
 }
 static int sprite_id(unsigned g,unsigned i) {
-    for(unsigned j=0;j<sprites.count;j++)
+    // Match assets.SFF on duplicate keys. This changes only named lookup,
+    // not numeric links, which always refer to their original table rows.
+    for(unsigned n=0;n<sprites.count;n++) {
+        unsigned j=sprites.version==2?sprites.count-1-n:n;
         if(sprites.rec[j].g==g && sprites.rec[j].i==i) return (int)j;
+    }
     return -1;
 }
 static int decode_lz5(const U8 *p,const U8 *end,int count) {
@@ -167,7 +171,9 @@ static int decode_lz5(const U8 *p,const U8 *end,int count) {
 // PNG8 stores SFF palette indices. Do not substitute the PNG palette.
 static int decode_png(U8 *p,U8 *end,int w,int h) {
     if(end-p<33 || memcmp(p,"\211PNG\r\n\032\n",8) || network32(p+16)!=(unsigned)w ||
-       network32(p+20)!=(unsigned)h || p[24]!=8 || p[28]) return 0;
+       network32(p+20)!=(unsigned)h || p[26] || p[27] || p[28]) return 0;
+    int bits=p[24];
+    if(bits!=8 && (p[25]!=3 || (bits!=1 && bits!=2 && bits!=4))) return 0;
     int step=p[25]==6?4:p[25]==2?3:p[25]==3 || !p[25]?1:0;
     if(!step) return 0;
     unsigned size=0;p+=8;
@@ -177,7 +183,7 @@ static int decode_png(U8 *p,U8 *end,int w,int h) {
         if(!memcmp(p+4,"IDAT",4)) {memmove(packed+size,p+8,n);size+=n;}
         p+=n+12;
     }
-    int stride=w*step;
+    int stride=(w*step*bits+7)/8;
     uLongf total=(stride+1)*h;
     if(total>sizeof plane || uncompress(plane,&total,packed,size)!=Z_OK || total!=(unsigned)(stride+1)*h) return 0;
     for(int j=0;j<h;j++) {
@@ -189,6 +195,15 @@ static int decode_png(U8 *p,U8 *end,int w,int h) {
             int pa=abs(b-c),pb=abs(a-c),pc=abs(a+b-2*c);
             int pred=f==0?0:f==1?a:f==2?b:f==3?(a+b)/2:pa<=pb && pa<=pc?a:pb<=pc?b:c;
             plane[k]=plane[k+j+1]+pred;
+        }
+    }
+    // PNG filters operate on packed bytes. Expand backwards only after
+    // unfiltering, skipping each row's unused low bits. No second image.
+    if(bits<8) {
+        unsigned mask=(1u<<bits)-1;
+        for(int y=h-1;y>=0;y--) for(int x=w-1;x>=0;x--) {
+            unsigned bit=x*bits;
+            plane[y*w+x]=(plane[y*stride+bit/8]>>(8-bits-bit%8))&mask;
         }
     }
     return step;
@@ -237,7 +252,7 @@ static int decode_sprite(int index,int *w,int *h) {
                 if(size) break;
                 s.pal=le16(r+6);
             }
-            if(!size || size>1024 || !get_at(sprites.file,(uint64_t)sprites.data+le32(r+8),colors,size)) return 0;
+            if(!size || size>1024 || (size&3) || !get_at(sprites.file,(uint64_t)sprites.data+le32(r+8),colors,size)) return 0;
         }
     }
     int alpha=0;

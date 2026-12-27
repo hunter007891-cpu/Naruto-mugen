@@ -384,13 +384,6 @@ static void start_intro(void) {
     game.delay=game.introLength=duration+76;
 }
 #include "raw_stage.h"
-// Keep the last result for automated runs. All diagnostics are visible in-game.
-void fight_checkpoint(const Menu *m,const char *step) {
-    FILE *out=fopen(ROOT "loading.txt","w");
-    if(!out) return;
-    fprintf(out,"01.23 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
-    fclose(out);
-}
 unsigned char *stage_workspace(size_t *capacity) {
     *capacity=sizeof plane;
     return plane;
@@ -435,7 +428,7 @@ static int load_camera(Menu *m,int second) {
 }
 // Only publish FIGHT after both actors and the actual panorama are ready.
 // A round restart reuses its resident panorama and the same actor loader.
-int load_fight_step(Menu *m,int phase,int step,int second,int (*map)(const Menu *)) {
+static int load_fight_step(Menu *m,int phase,int step,int second,int (*map)(const Menu *)) {
     if(!m || (unsigned)phase>=LOAD_COUNT || (unsigned)step>=ACTOR_STEPS) return 0;
     if(phase==LOAD_CAMERA) return !step && load_camera(m,second);
     if(m->status!=-(phase+1) || m->loadNext!=step) return 0;
@@ -460,17 +453,22 @@ int load_fight_step(Menu *m,int phase,int step,int second,int (*map)(const Menu 
     } else return 0;
     return 1;
 }
-int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
+static int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
     int count=phase==LOAD_P1 || phase==LOAD_P2?ACTOR_STEPS:1;
     for(int i=0;i<count;i++) if(!load_fight_step(m,phase,i,second,map)) return 0;
     return 1;
 }
-int begin_fight(Menu *m,int second) {
-    for(int phase=0;phase<LOAD_COUNT;phase++) if(!load_fight_phase(m,phase,second,NULL)) {
+// Resolve a whole match after the versus presentation. A restart already
+// has the panorama resident and only needs to reset the actors.
+int start_match(Menu *m,int second,int (*map)(const Menu *)) {
+    for(int phase=0;phase<LOAD_COUNT;phase++) if(!load_fight_phase(m,phase,second,map)) {
         memset(&game,0,sizeof game);
         return 0;
     }
     return 1;
+}
+int begin_fight(Menu *m,int second) {
+    return start_match(m,second,NULL);
 }
 static void queue_button(Actor *p,int key) {
     int button=key&OK?1:key&RANDOM?2:key&HELP?3:0;
@@ -636,7 +634,7 @@ static void advance(Actor *p,int key,int held,int dir) {
         p->age=0;
         if(++p->index>=p->first[a]+p->count[a]) {
             if(current>=0) action(p,IDLE);
-            else p->index=p->first[a];
+            else p->index=p->first[a]+p->loopStart[a];
         } else if(current>=0) {
             // Arm each HitDef once, even if hitstop holds its first tick.
             int element=p->index-p->first[a];

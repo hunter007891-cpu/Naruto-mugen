@@ -423,9 +423,9 @@ static int raw_pixels(Frame *r,int g,int i,Actor *p) {
     Frame *a=raw.decoded+id;
     if(!raw.seen[id]) {
         int w,h;
-        if(!decode_sprite(id,&w,&h) || bigIndexed) return 0;
+        if(!decode_sprite(id,&w,&h)) return 0;
         int left=w,right=0,top=h,bottom=0,pitch=w;
-        for(int y=0;y<h;y++) for(int x=0;x<w;x++) if(rgba[y*w+x]&255) {
+        for(int y=0;y<h;y++) for(int x=0;x<w;x++) if(stage_pixel(y*w+x)&255) {
             if(x<left) left=x;
             if(x>=right) right=x+1;
             if(y<top) top=y;
@@ -435,8 +435,14 @@ static int raw_pixels(Frame *r,int g,int i,Actor *p) {
         w=right-left;h=bottom-top;
         if(w*h>5000000-raw.used) return 0;
         *a=(Frame){.offset=raw.used*4,.w=w,.h=h,.x=sprites.rec[id].x-left,.y=sprites.rec[id].y-top};
-        for(int y=0;y<h;y++)
-            memcpy(p->pixels+raw.used+y*w,rgba+(y+top)*pitch+left,w*4);
+        // Large indexed effects need only their visible rectangle. Expand
+        // directly from the shared index plane into this fighter's atlas.
+        for(int y=0;y<h;y++) {
+            int at=(y+top)*pitch+left;
+            uint32_t *dst=p->pixels+raw.used+y*w;
+            if(bigIndexed) for(int x=0;x<w;x++) dst[x]=stage_pixel(at+x);
+            else memcpy(dst,rgba+at,w*4);
+        }
         raw.used+=w*h;raw.seen[id]=1;
     }
     r->w=a->w;r->h=a->h;r->offset=a->offset;
@@ -484,7 +490,7 @@ static int air_action(FILE *f,int anim,Actor *p,Frame *out,int limit) {
                 if(j) r->nh=q->n;else r->na=q->n;
                 local[j].n=-1;
             }
-            if(t<0) break;
+            if(t<0) {raw.loop=n-1;break;}
         }
     }
     return n;
@@ -605,6 +611,7 @@ static int raw_animations(Actor *p,FILE *air) {
         int n=air_action(air,initial_pose(p,poses[i]),p,r,36);
         if(!n && !i && initial_pose(p,0)==0) n=air_action(air,1,p,r,36);
         if(!n && !i) return 0;
+        p->loopStart[i]=n?(raw.loop<n?raw.loop:0):p->loopStart[IDLE];
         p->first[i]=n?raw.frames:0;p->count[i]=n?n:p->count[0];raw.frames+=n;
     }
     int rules=0;
@@ -684,6 +691,7 @@ static int raw_animations(Actor *p,FILE *air) {
             int bytes=0;
             for(int t=0;t<n;t++) bytes+=out[t].w*out[t].h;
             if(bytes>375000-used) continue;
+            bank->loop[j]=raw.loop<n?raw.loop:0;
             bank->count[j]=n;
             bank->first[j]=first;
             for(int t=0;t<n;t++) {

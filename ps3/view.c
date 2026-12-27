@@ -839,7 +839,7 @@ static void draw_helper(Actor *p) {
 static void additive_rows(const unsigned char *pixels,int pitch,int height,int top,int h,
                           int x0,int x1,const int *map) {
     unsigned rgb[W] __attribute__((aligned(16)));
-    int prev=-1;
+    int prev=-1,lo=x0,hi=x1;
     for(int y=top<0?0:top;y<H && y<top+h;y++) {
         int v=(y-top)*height/h;
         if(v!=prev) {
@@ -848,12 +848,17 @@ static void additive_rows(const unsigned char *pixels,int pitch,int height,int t
                 const unsigned char *c=row+4*map[x];
                 rgb[x]=!c[3]?0:((255u-c[3])<<24)|(c[0]<<16)|(c[1]<<8)|c[2];
             }
+            // An additive zero cannot change the destination. Compute the
+            // visible bounds once per texture row, including scaled repeats.
+            lo=x0;hi=x1;
+            while(lo<hi && !(rgb[lo]&0xffffffu)) lo++;
+            while(hi>lo && !(rgb[hi-1]&0xffffffu)) hi--;
             prev=v;
         }
         Pixel *dst=screen[y];
-        for(int x=x0;x<x1;) {
+        for(int x=lo;x<hi;) {
 #ifdef __ALTIVEC__
-            if(!(x&3) && x+4<=x1 && !((rgb[x]|rgb[x+1]|rgb[x+2]|rgb[x+3])>>24)) {
+            if(!(x&3) && x+4<=hi && !((rgb[x]|rgb[x+1]|rgb[x+2]|rgb[x+3])>>24)) {
                 typedef unsigned char Bytes __attribute__((vector_size(16),may_alias));
                 Bytes a,b;
                 memcpy(&a,dst+x,16);memcpy(&b,rgb+x,16);
@@ -881,7 +886,7 @@ static void draw_mist(const Book *b) {
     const Part *fog=m->part+v->part;
     int steady=v->age>=v->expand;
     ArtFrame f;
-    if(!tech_frame(b,fog,(v->age-(steady?v->expand:0))%fog->duration,&f,NULL)) return;
+    if(!tech_frame(b,fog,mist_art_tick(v,fog),&f,NULL)) return;
     int scale=steady?10000:(int)((int64_t)zoom*4*175*(1000+675*(v->age>1?v->age-1:0))/10000000);
     int dir=steady?1:v->dir;
     int w=(int)((int64_t)f.w*f.ratio*scale/1000000);
@@ -1343,16 +1348,6 @@ void versus(Pixel *dst,const Menu *m,int t) {
         }
     }
     memcpy(dst,background,sizeof background);
-    // Do not reload portraits after prepare_stage sets the battle cache.
-    static const char *steps[LOAD_COUNT]={"Camera","Jogador 1","Jogador 2","Cenario","Audio e inicio"};
-    int phase=clamp(t/LOAD_TICKS,0,LOAD_COUNT-1);
-    const char *map=m->stage<BASE_MAPS?stages[m->stage]:catalog.stages[m->stage-BASE_MAPS].name;
-    box(310,598,660,84,INK);
-    label(-1,606,WHITE,"P1 %d  P2 %d  M%d  %.18s",m->picks[0][0],m->picks[1][0],m->stage,map);
-    static const char *parts[ACTOR_STEPS]={"Perfil","Golpes","Poses","Sons e efeitos","Comandos","Sprites","Jutsus","Retrato"};
-    if(phase==LOAD_P1 || phase==LOAD_P2)
-        label(-1,640,GOLD,"P%d  %s  |  %s volta",phase,parts[t%LOAD_TICKS/STEP_TICKS],buttons[m->cfg.map[0][1]]);
-    else label(-1,640,GOLD,"%d/%d  %s   |   %s volta",phase+1,LOAD_COUNT,steps[phase],buttons[m->cfg.map[0][1]]);
-    for(int i=0;i<LOAD_COUNT;i++) box(310+133*i,678,128,4,i<=phase?GOLD:PANEL);
+    label(-1,650,WHITE,"Carregando...");
     fade(dst,t,15);
 }

@@ -1,13 +1,19 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.23
+# Mugen Battle Clímax para PS3 HEN | 0.39.24
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 completa | [Patch 01.23 · 5,6 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.23.pkg) |
-| Versão anterior, instalação incompleta, travamento no carregamento ou primeira instalação | [Jogo completo 01.23 · 587 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.23.pkg) |
+| 01.22 ou 01.23 completa | [Patch 01.24 · 5,6 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.24.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.24 · 587 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.24.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.23** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.24** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## O que mudou na 01.24
+
+A tela de confronto voltou ao formato da 01.13, com os retratos, a transição e “Carregando...”. A seleção aleatória continua disponível. As validações de personagem e mapa ocorrem antes da luta. Também ajustei o ciclo da névoa de Zabuza e a leitura de animações e sprites de personagens adicionados por pasta.
+
+[Vídeo de Zabuza contra Jiraiya](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3924.mp4) · [Relatório da 01.24](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3924.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.24.zip)
 
 ## Jiraiya normal em cima do Gamaken
 
@@ -21,9 +27,7 @@ No treino, use **↓ + X** com 2.000 de chakra. Espere o sapo aparecer e ficar p
 
 Inverta o direcional olhando para a esquerda. Complete o movimento em até 15 quadros de jogo. Sem chakra suficiente sai o ataque normal do botão. As entradas aparecem em **Pausa → Lista de Golpes**. A versão Sennin tem outro conjunto de estados.
 
-[Vídeo dos especiais](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Montaria3923.mp4) · [Partida com Random](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3923.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3923.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.23.zip)
-
-Validação no RPCS3. Ainda falta confirmar a entrada na luta no Super Slim físico. Se parar na tela de confronto, uma foto da última etapa com os números de P1, P2 e mapa ajuda a localizar a falha.
+Histórico da 01.23 · [Vídeo dos especiais](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Montaria3923.mp4) · [Partida com Random](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3923.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3923.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.23.zip)
 
 ## Histórico da 01.22
 
@@ -32,8 +36,6 @@ Validação no RPCS3. Ainda falta confirmar a entrada na luta no Super Slim fís
 1. Feche o jogo e ative o HEN.
 2. Instale o PKG pelo Package Manager do XMB. A versão 01.22 usa o mesmo ID NMBC00039. Pode instalar direto ou por cima da versão anterior, sem apagar o jogo, usar multiMAN ou instalar a sequência de patches.
 3. Confira a versão **01.22** nas informações do jogo. No Treino, experimente sortear os dois lutadores e o cenário.
-
-Se a tela de confronto parar, anote a linha de P1, P2 e mapa e a última etapa visível. Uma foto da TV basta. O botão de voltar é consultado entre as leituras.
 
 [Partida com Random no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3922.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3922.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.22.zip)
 

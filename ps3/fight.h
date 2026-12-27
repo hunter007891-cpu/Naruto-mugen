@@ -72,6 +72,8 @@ typedef struct {
     } back;
     int dashFX,dashX,dashY,dashDir;
     int pose,poseTime,axis,takeoff,airDash,crouch,form;
+    // Local AIR prefix lengths. Never part of the serialized body header.
+    unsigned char loopStart[ACTIONS];
 
 } Actor;
 typedef struct {
@@ -86,8 +88,7 @@ typedef struct {
 } Fight;
 extern Fight game;
 int begin_fight(Menu *m,int second);
-int load_fight_step(Menu *,int,int,int,int (*)(const Menu *));
-int load_fight_phase(Menu *,int,int,int (*)(const Menu *));
+int start_match(Menu *,int,int (*)(const Menu *));
 int step_fight(Menu *m,int k1,int k2,int *held);
 int timed_fight(Menu *,int,int,int *,unsigned);
 int winner_strip(const char *,int,unsigned *,char [4][3][74]);
@@ -140,6 +141,5 @@ static inline int captured_pose(Actor *q,Frame *frame) {
     return 0;
 }
 
-void fight_checkpoint(const Menu *,const char *);
 unsigned char *stage_workspace(size_t *);
 int stage_photo(const char *,unsigned *,int,int,unsigned char *,size_t);

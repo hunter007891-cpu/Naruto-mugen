@@ -52,6 +52,14 @@ typedef struct {
     uint32_t impactPixels[IMPACT_BYTES/4];
 } Book;
 typedef struct {int off,w,h,x,y,ratio,flip,time,n,nh,element;} ArtFrame;
+// Zabuza AIR 6577 starts with 8 x 8 ticks. Helper 991 and the
+// screen Explod each start once, then loop only the final 22 frames.
+static inline int mist_art_tick(const Mist *v,const Part *fog) {
+    int t=v->age-(v->age>=v->expand?v->expand:0);
+    int prefix=64;
+    if(fog->duration<=prefix) return 0;
+    return t<prefix?t:prefix+(t-prefix)%(fog->duration-prefix);
+}
 static inline int mist_active(const Book *b) {
     const Mist *v=&b->mist;
     return v->owner && v->age>=v->active && v->age<v->end;
