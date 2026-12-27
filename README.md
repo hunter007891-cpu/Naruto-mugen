@@ -1,16 +1,24 @@
-# Mugen Battle Clímax 0.39.20 para PS3 HEN
+# Mugen Battle Clímax 0.39.21 para PS3 HEN
 
-**[Baixar Patch-0.39.20.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.20.pkg)** · 17.407.456 bytes · NMBC00039
+**[Baixar Patch-0.39.21.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.21.pkg)** · 8.635.680 bytes · NMBC00039
 
-Se o XMB mostra **01.19**, feche o jogo, ative o HEN e instale o PKG pelo Package Manager. Confira **01.20** antes de iniciar. Mantenha a instalação anterior. Não precisa de multiMAN.
+Se o XMB mostra **01.20**, feche o jogo, ative o HEN e instale o PKG pelo Package Manager. Confira **01.21** antes de abrir. Mantenha a instalação anterior. Não precisa de multiMAN.
+
+- **Jiraiya normal** — use **↓ + X** com 2.000 de chakra. Espere o Gamaken aparecer e ficar pronto. Pule sobre ele e pressione **R3** no ar. Use **X**, **Quadrado** ou **Triângulo**. Para descer, use **↓ + R3**.
+- **Zabuza** — use **↓ + Quadrado** com 2.500 de chakra. Depois da ativação da névoa, toque duas vezes para frente ou para trás. **↓ + X** ativa o jutsu de água.
+
+[Gamaken](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Gamaken3921.mp4) · [Névoa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Mist3921.mp4) · [Gamarinshou](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ondas3921.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3921.md) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.21.zip)
+
+Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [0.39.16](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg) → [0.39.17](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.17.pkg) → [0.39.18](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.18.pkg) → [0.39.19](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.19.pkg) → [0.39.20](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.20.pkg) → [0.39.21](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.21.pkg).
+
+## Histórico
+
+## 0.39.20
 
 No Treino, com **Jiraiya Sennin**, comece com 3.000 de chakra e segure **↓ + Quadrado** até a finalização. Com **Obito Rikudou**, salte perto do adversário e aperte **X** a cada acerto da esfera. Com **Jiraiya normal**, use **↓ ↙ ← + Triângulo** olhando à direita ou **↓ + Triângulo**. Com **Zabuza**, use **↓ + X**.
 
 [Jiraiya Sennin](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Canto3920.mp4) · [Obito Rikudou](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Esfera3920.mp4) · [Relatório e limitações](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3920.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.20.zip)
 
-Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [0.39.16](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg) → [0.39.17](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.17.pkg) → [0.39.18](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.18.pkg) → [0.39.19](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.19.pkg) → [0.39.20](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.20.pkg).
-
-## Histórico
 
 ## 0.39.19
 
