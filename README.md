@@ -1,15 +1,21 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.25
+# Mugen Battle Clímax para PS3 HEN | 0.39.26
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22, 01.23 ou 01.24 completa | [Patch 01.25 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.25.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.25 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.25.pkg) |
+| 01.22 a 01.25 completa | [Patch 01.26 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.26.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.26 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.26.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.25** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.26** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
 
-## O que mudou na 01.25
+## O que mudou na 01.26
+
+Segure a direção oposta ao rival para usar a animação original de recuo. O toque duplo para trás continua reservado ao backdash dos perfis que têm essa técnica. Para um salto direcional, pressione cima junto com esquerda ou direita. O impulso continua ao soltar a direção. A versão inclui os 134 personagens base e mantém a seleção aleatória, a tela VS e a opção de brilho da 01.25.
+
+[Vídeo da 01.26](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3926.mp4) · [Relatório da 01.26](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3926.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.26.zip)
+
+## Histórico da 01.25
 
 O especial de água do Zabuza agora usa a inclinação do arquivo do PC e reduz a luz no final da onda. Para enxergar melhor durante a luta, abra **Opções → Brilho da névoa** e escolha **25%, 50%, 75% ou 100%**. O padrão é 100%. Se quiser manter o ajuste entre partidas futuras, escolha **Salvar**. O vídeo usa 25%. O sorteio e a tela VS clássica continuam como na 01.24.
 

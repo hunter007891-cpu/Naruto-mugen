@@ -1,63 +1,79 @@
-# 0.39.25 | Onda de Zabuza e visibilidade na névoa
+# 0.39.26 | Caminhada, salto e trajes na importação
 
-## Instalação no XMB
+## Instalação pelo XMB
 
-Ative o HEN e instale um único PKG pelo Package Manager. Confira NMBC00039, versão 01.25. Não é preciso remover o jogo ou usar multiMAN.
+Com o jogo fechado e o HEN ativo, escolha um dos dois pacotes no Package Manager. Confira o título NMBC00039 e a versão 01.26. Não é necessário apagar a instalação, mudar arquivos pelo multiMAN nem instalar atualizações intermediárias.
 
-| Instalação atual | Arquivo | Bytes |
-|---|---|---:|
-| Base completa 01.22, 01.23 ou 01.24 | [Patch](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.25.pkg) | 8.059.168 |
-| Anterior, incompleta ou primeira instalação | [Jogo completo](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.25.pkg) | 589.626.160 |
+| Instalação atual | Download |
+|---|---|
+| Base completa 01.22 a 01.25 | [Patch cumulativo de 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.26.pkg) |
+| Primeira instalação, base anterior ou incompleta | [Jogo completo de 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.26.pkg) |
 
-O patch inclui o executável, os metadados do XMB, os dois registros de Jiraiya da 01.23 e o novo registro de Zabuza. O pacote completo inclui também os 1.002 recursos base. Os dados da seleção Random e o carregamento clássico permanecem como na 01.24. Nenhum arquivo de configuração do jogador é instalado pelos pacotes.
+O pacote inclui a correção da onda e a opção de brilho da névoa da 01.25. A seleção aleatória, a apresentação clássica do confronto e os comandos de ataque foram mantidos.
 
-## Alterações verificadas
+## O que mudou no controle
 
-O estado 2770 em Supers.cns usa a ação 3250, escala 3 e rotação de −25 graus. Antes desta atualização a conversão só conferia o ângulo. Agora o exportador gira cada imagem em torno do eixo de origem. Ele preserva os tempos e a geometria AIR dos 61 quadros e confere que a tabela de transições e as outras dez técnicas continuam iguais. A maior dimensão da textura exportada passou de 70 para até 82 pixels. Ainda há pixelização sob grande ampliação.
+- **Andar de volta.** Segure o direcional contrário ao rival. O jogo usa a ação AIR 21 da forma atual ou a 3461 nos doze perfis gigantes. A inversão horizontal vem do arquivo do personagem. A animação, a velocidade walk.back e as caixas Clsn2 acompanham o recuo.
+- **Backdash.** Dois toques separados para trás continuam acionando a esquiva dos perfis com essa técnica. Segurar para trás não dispara a esquiva. A caminhada comum tem uma pista de animação própria.
+- **Pular.** Use cima junto com a direção desejada. Ao soltar o direcional depois da saída do chão, o impulso horizontal do salto continua. Ele usa jump.fwd e jump.back do CNS ou os VelSet do estado 3440 dos gigantes. O sinal é fixado no espaço do cenário no início do salto. Golpes, impacto, aterrissagem e dash encerram o impulso.
+- **Mecha Naruto.** Os pés nas duas caminhadas foram alinhados ao repouso. Na carga do perfil, o novo cálculo usa o eixo do recuo desse personagem e evita ler o corpo que ocupava a memória antes dele.
 
-O auxiliar usa mistura aditiva integral até o tick 139. Entre os ticks 140 e 182 a contribuição de luz da onda passa a seguir o valor de 256 menos a idade do auxiliar. O brilho chega a 74/256 no último tick. Essa redução vem do CNS e independe do controle da névoa. O teste de combate confirmou 28 acertos de 10 e custo de 2.000 nos doze ensaios do especial, em seis distâncias e nos dois lados.
+## Importação por pasta
 
-Em **Opções → Brilho da névoa** há quatro níveis. O padrão 100% mantém o peso original. Os níveis de 25%, 50% e 75% são uma opção de visibilidade adicionada ao port. Escolha **Salvar** para manter a preferência. O leitor importa as configurações anteriores e os controles dos dois jogadores. O arquivo salvo no formato novo não abre na versão anterior. O ajuste só atua no desenho da névoa. Não interfere em dano, defesa, tempo, som ou cancelamento.
+Ao comparar o jogo instalado com as pastas originais, encontrei seis diferenças de imagem no recuo. Em cinco casos, o importador dava preferência ao estado 191 e podia ativar variáveis de outro traje antes do início da luta. Corrigi a escolha da entrada para Minato, Pain, Konan, Nagato e Danzō com uma regra comum de inicialização pelo 190. A escolha é compartilhada pela leitura de variáveis, animação e voz.
 
-A PPU reaproveita trechos horizontais da textura e evita somar áreas transparentes. A cobertura parcial continua individual. O teste local confrontou 180 combinações de recorte, ganho, espelhamento e escala com a fórmula por pixel. O caminho vetorial AltiVec foi executado no emulador. A compilação com PSL1GHT terminou sem avisos. O ELF tem 834.372 bytes de código, 17.416 de dados e 160.122.944 de BSS. O BSS não cresceu. O atlas de técnicas de Zabuza usa 9.353.952 dos 9.450.000 bytes reservados por lutador.
+O sexto caso envolvia Sakura da Guerra. O VarSet do estado −3 seleciona a família de imagens por uma expressão condicional aninhada. O leitor rejeitava a expressão e deixava o deslocamento em zero. Agora o avaliador resolve o seletor de movimento. Com as variáveis de início da pasta, a ação 21 passa para 2021. O código não troca a pasta de origem nem grava alterações no DEF, CNS, AIR ou SFF.
 
-## Testes locais
+## Memória e implementação
 
-- Os 1.742 testes de comandos, 132 casos de finalização e 26 registros de montaria e névoa coincidiram com os resultados da 01.24. Os testes de névoa verificam 1.250 ticks em oito cenários. As verificações de poses cobriram 326 quadros de corpo e 127 de movimento e carga.
-- As 134 posições base passaram na verificação de identidade. Todas as onze tentativas de colocar registros válidos de outro lutador foram recusadas, inclusive a substituição do novo banco da onda.
-- As imagens panorâmicas dos 29 mapas conferiram pixel a pixel com o decodificador de referência. O pico no espaço temporário compartilhado foi 9.397.249 bytes. A seleção aleatória foi exercitada 65.536 vezes em cada um dos dois tamanhos de catálogo.
-- A comparação entre o leitor nativo e o exportador confirmou dimensões, eixos e cores visíveis de 1.493 sprites de Jiraiya, 1.439 de Jiraiya Sennin e 770 de Zabuza. O teste inclui 27 imagens grandes.
+O arquivo steps3926.bin contém 139 registros, um para cada posição base ou perfil alternativo. São 48.367 bytes comprimidos incluindo a tabela. O leitor valida o CRC específico de cada perfil, os limites da memória, os índices e os tempos. Em 133 registros os pixels já estavam no banco de poses ou no corpo do próprio personagem. Os outros seis usam a folga existente no espaço reservado às poses. O maior acréscimo de textura é 116.668 bytes em um perfil. Os gigantes reutilizam a imagem do corpo sem uma segunda cópia integral.
 
-## Auditoria dos arquivos de personagem
+A compilação PSL1GHT gerou um ELF com 837.668 bytes de código, 17.480 de dados e 160.152.960 de BSS, aumento de 30.016 bytes de BSS sobre a 01.25. Isso mede a reserva estática. Não mede o pico real de XDR e VRAM na luta.
 
-O arquivo sff-tables.tsv do ZIP lista os caminhos declarados pelos DEF, resumos SHA-256 e contagens por pasta. Os 134 arquivos SFF base têm hashes distintos. O levantamento encontrou 133.428 chaves únicas dentro de suas respectivas pastas. Nos 128 SFF2 houve 7.754 vínculos numéricos. Os seis SFF1 entram apenas no inventário, sem o teste de duplicatas da versão 2.
+## Verificações locais
 
-Das 759 chaves repetidas em 80 arquivos SFF2, 159 apresentaram diferenças de imagem visível ou eixo em 55 pastas. O leitor nativo e o exportador selecionaram a mesma imagem e o mesmo eixo para as 759 chaves. Sakura e Sakura da Guerra têm quatro chaves divergentes cada. Jiraiya e Jiraiya Sennin também têm quatro cada. Zabuza e Obito Rikudou não têm duplicatas. Esse resultado elimina uma hipótese para estes dois últimos personagens. Ainda é preciso comparar no PC qual ação o personagem seleciona durante cada transformação e cada especial. A verificação não mede essa escolha.
+| Verificação | Evidência |
+|---|---|
+| Arquivos originais carregados diretamente | As 134 pastas abriram no teste de recuo com o carregador nativo compilado no computador. A comparação com o banco instalado percorreu 796 quadros. As 134 sequências tiveram o mesmo CRC dos pixels RGBA visíveis, a mesma quantidade de quadros, duração total e velocidades horizontais de salto |
+| Controle nos dois lados | 139 perfis, 834 quadros de caminhada de recuo e 278 combinações de perfil e lado. O teste percorreu dois ciclos por caminhada, conferiu as caixas de defesa presentes e testou os saltos para frente e para trás com soltura antecipada |
+| Toque duplo | 106 personagens base tinham um perfil de backdash. O teste verificou a entrada na esquiva após o segundo toque. Os outros 28 não ganharam uma esquiva artificial |
+| Segurança | 134 posições base aprovadas e doze substituições de dados de outro perfil rejeitadas, incluindo o novo banco de movimento |
+| Cenários | 29 panoramas coincidiram com a decodificação de referência. Pico temporário de 9.397.249 bytes. Arquivos ausentes e incompatíveis recusados |
+| Importação e estados | Entrada primária, seleção de traje com ifelse aninhado, falha segura de expressão inválida, paletas, animação LoopStart, paginação, comandos e testes de colisão aprovados |
 
-## Instalação e gravação
+Os ensaios comparam o leitor do port com os dados empacotados. A comparação de pixels não verifica o quadro final composto com a câmera e os efeitos, nem executa a versão Windows. O teste de abertura de uma pasta não garante que todos os seus ataques sejam interpretados.
 
-No RPCS3 0.0.44-20769 com firmware 4.93, instalei a 01.24 e apliquei o patch. Em outro perfil, instalei o pacote completo diretamente. O instalador sem interface registrou sucesso e depois abortou ao encerrar, com código 134. O verificador independente confirmou os cinco arquivos do patch mais o EBOOT e os 1.007 arquivos do pacote completo mais o EBOOT. Os avisos de 407 e 58.888 bytes conferem com a diferença de tamanho de metadados e alinhamento. A instalação atualizada também passou na verificação SHA-256 dos 1.005 recursos.
+Os 1.742 ensaios de comandos, os 132 casos de finalização e os 26 registros de montaria e névoa produziram as mesmas tabelas da 01.25. O teste de imagens corporais confirmou 326 quadros e mais 127 quadros de movimento e carga nos perfis auditados. Não acrescentei sequências de ataque nem alterei o custo ou o dano de especiais nesta atualização.
 
-O [vídeo da 01.25](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3925.mp4) mostra o EBOOT instalado pelo patch. São 86,9 segundos em H.264 a 1280 × 720 e 30 quadros por segundo com áudio AAC estéreo. A gravação contém o menu, a configuração a 25%, seleção, confronto, luta, lista de golpes e retorno ao menu. O roteiro usou teclas mapeadas no controle virtual do RPCS3 e o renderizador OpenGL llvmpipe. O vídeo traz o contador de FPS do emulador.
+## Instalações e execução
 
-| Medição nas duas capturas | 01.24 | 01.25 |
-|---|---:|---:|
-| Fator da névoa | 100% | 25% |
-| Área quase branca na névoa, mediana | 58,71% | 0,75% |
-| Área quase branca nos seis segundos após o comando da onda, máximo | 95,04% | 89,52% |
-| Amostras de FPS entre o comando da névoa e a pausa | 24 | 23 |
-| FPS mediano nesse intervalo | 50,92 | 50,13 |
-| FPS mínimo nesse intervalo | 23,86 | 21,69 |
+O patch foi instalado sobre a versão completa 01.25 no RPCS3 0.0.44-20769 com firmware 4.93. O verificador comparou seis arquivos e conferiu o EBOOT com 48 bytes de preenchimento zero. Os manifestos SHA-256 dos 1.002 recursos da base e quatro arquivos de atualização passaram. O instalador indicou sucesso e o título apareceu como NMBC00039, versão 01.26.
 
-O script check_mist_video.py amostra o vídeo cinco vezes por segundo em uma faixa de 1.280 × 480 pixels a partir da linha 140. Conta valores de cinza a partir de 245 em 255. A medição da névoa vai de 3,5 segundos após a ativação até o comando de água. A comparação ilustra o efeito do ajuste opcional em duas execuções. Não isola o desempenho do código nem reproduz o mesmo quadro do Windows. Ainda existe um clarão durante a onda. A mediana da gravação inteira foi de 46,87 FPS e o mínimo foi 8,10 FPS.
+### Integridade dos downloads
 
-No perfil com o pacote completo, um ELF de diagnóstico separado reutilizou os objetos da mesma compilação. As 68 duplas chegaram ao primeiro quadro, cobrindo os 134 lutadores base, dois extras e 29 cenários. O tempo mediano de preparação e primeiro desenho foi 417 ms, com máximo de 637 ms no ambiente de teste em memória, sem a apresentação VS. O ensaio não mede o disco do console nem comprova uma partida inteira para cada dupla.
+| Arquivo | Bytes | SHA-256 |
+|---|---:|---|
+| Patch-0.39.26.pkg | 8.109.904 | `998a6d1b62c5646dbdecd1ec9891b578b6d5a73f71b097fdb8eff67a01b88709` |
+| BattleClimax-0.39.26.pkg | 589.676.896 | `f1eb5bed2296458cb560da8212ba2a285c9c976d2c200c37263907d2bb018005` |
 
-## Limites e reprodução
+## Teste do pacote completo e do patch
 
-Ainda faltam testes no Super Slim e no DualShock 3 físico, comparação quadro a quadro com o PC e cobertura de todos os controladores CNS, especiais e transformações. Os testes não demonstram 60 FPS constantes nem o fim de todas as piscadas. A ação 9023 e o som S5,15 ausentes nos dados examinados de Jiraiya continuam sem substituições inventadas.
+Também instalei o pacote completo em um diretório limpo. O verificador confirmou 1.008 arquivos idênticos e o EBOOT com 48 bytes de preenchimento zero. Os avisos de tamanho do RPCS3 correspondem aos metadados e ao preenchimento dos pacotes, 472 bytes no patch e 58.953 no completo. Nos dois casos, o instalador sem interface registrou sucesso e depois abortou ao encerrar o processo, com código 134. Conferi os arquivos instalados e executei o jogo em um novo processo. Os logs de instalação e verificação estão no ZIP.
 
-O [ZIP de fontes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.25.zip) traz o código integrado, os três registros de atualização, instruções em ps3/README.md, logs, tabelas dos ensaios e a lista de arquivos modificados em alterados3925.txt. Os hashes abaixo permitem conferir os downloads.
+Na instalação completa, uma compilação de diagnóstico para PPU carregou 68 duplas em 29 mapas até o primeiro quadro. Foram 134 posições base e duas entradas adicionais, sem falhas. O tempo medido por dupla variou de 119,79 a 497,02 ms, com mediana de 332,03 ms. Esse ensaio não mede toda a transição da seleção à luta nem simula partidas completas.
 
-- Patch SHA-256 `8c0f2fdf916a50b34eead5997ebe00c515f8cd58531320f9fff9fc96d1e9a335`
-- Completo SHA-256 `3bbd6453025ff36ff6dc971b2fa090d8973aad2d33e2b93564062306cf523878`
+## Vídeo e desempenho
+
+O [vídeo de 1 min 35 s](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3926.mp4) mostra o EBOOT do patch no RPCS3, com controle emulado, renderização OpenGL por software em llvmpipe, áudio estéreo e medição de FPS. O arquivo foi gravado em 1280 × 720 a 30 quadros por segundo. A partir de 00:49, observe a caminhada de Zabuza, os saltos com soltura do direcional e o toque duplo para trás contra Jiraiya. A partir de 00:58, aparecem os ataques. Depois da pausa, a gravação mostra a lista de golpes e a saída para o menu.
+
+| Trecho | Amostras | FPS mínimo | Mediana | Máximo |
+|---|---:|---:|---:|---:|
+| Movimento | 9 | 41,61 | 53,59 | 59,63 |
+| Ataques e efeitos | 24 | 29,35 | 55,60 | 60,08 |
+| Do início do movimento à pausa | 33 | 29,35 | 53,82 | 60,08 |
+
+Não houve 60 FPS constantes. Os números do emulador não permitem prever o desempenho do RSX no console. A versão 01.26 ainda não foi testada em um Super Slim com DualShock 3 físico. A interpretação dos controladores CNS, entradas e ataques complexos continua parcial. Falta comparar as partidas quadro a quadro com o executável de PC para afirmar equivalência de comportamento.
+
+## Reprodução
+
+O [código e os testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.26.zip) incluem a revisão em `COMMIT`, a lista de mudanças em `alterados3926.txt`, os bancos em `banks3926`, a base de compilação em `upstream` e as instruções em `ps3/README.md`. A tabela `load-test.tsv` registra os pares e tempos do ensaio PPU. Os arquivos `measurement.log`, `moves.jpg` e `duelo.jpg` resumem a captura.
