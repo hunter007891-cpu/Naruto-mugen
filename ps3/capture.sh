@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in gamaken|mist|ondas) tag=${3}3921 ;; esac
 case ${3:-} in canto|esfera) tag=${3}3920 ;; esac
 case ${3:-} in nevoa|eremita) tag=${3}3919 ;; esac
 case ${3:-} in guerra|rikudou) tag=${3}3918 ;; esac
@@ -72,8 +73,9 @@ case $tag in
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
     tenten398) keys Down Down Down Left Left; pause ;;
-    canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
-    nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    gamaken3921) keys Down Down Down Down Down Right Right; pause ;;
+    ondas3921|canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
+    mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
     indra398|indrakid398) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
@@ -114,7 +116,22 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == canto3920 ]];then
+if [[ $tag == gamaken3921 ]];then
+    sleep 2
+    xdotool keydown Down; sleep .13; keys x; xdotool keyup Down
+    sleep 1.45
+    xdotool key --delay 100 Up g
+    sleep .5; keys v; sleep 1.4;keys z;sleep 1.4;keys x;sleep 1.5
+    hold Right .55; keys z;sleep 1.5
+    xdotool keydown Down;keys g;xdotool keyup Down;sleep 1
+    keys x z v; sleep 5
+elif [[ $tag == mist3921 ]];then
+    sleep 2;xdotool keydown Down; sleep .13;keys z;xdotool keyup Down;sleep 6
+    xdotool key --delay 105 Right Right; sleep 1;keys x z v;sleep 1.5
+    xdotool key --delay 105 Left Left; sleep 2
+    xdotool keydown Down;sleep .13;keys x;xdotool keyup Down;sleep 7
+    keys z z z; sleep 3
+elif [[ $tag == canto3920 || $tag == ondas3921 ]];then
     sleep 2
     xdotool keydown Down; sleep .13; xdotool keydown z; sleep 14; xdotool keyup z Down
     sleep 3; hold Right .5; keys x z v; sleep 2

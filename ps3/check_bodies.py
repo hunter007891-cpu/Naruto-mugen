@@ -1,5 +1,8 @@
 """Re-export each base motion and compare all installed frames, including transparent pixels."""
 import gzip
+import zlib
+from movement import build
+from bank_ids import record
 import sys
 from pathlib import Path
 from struct import unpack_from
@@ -9,7 +12,7 @@ from combat_assets import fighter
 
 
 def check(root, game, slots):
-    total = 0
+    total = poses = 0
     for name in ('G6_Jiraiya', 'G6_Jiraiya_Sennin', 'G6_Zabuza', 'G6_Obito_Rikudou'):
         folder = root / 'chars' / name
         index = slots.index(name)
@@ -23,6 +26,11 @@ def check(root, game, slots):
         frames = sum(unpack_from('>19I', source, 4))
         print(index, name, frames, 'frames, axes, boxes, times and RGBA match')
         total += frames
+        with (game / 'poses.bin').open('rb') as f:
+            actual = zlib.decompress(record(f, index))
+        assert actual == zlib.decompress(build(folder, index, False, costume)), name
+        poses += sum(actual[:32:2])
+    print(poses, 'movement and charge frames verified')
     print(total, 'body frames verified')
 
 

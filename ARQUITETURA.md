@@ -1,3 +1,17 @@
+# 0.39.21 | Invocação, montaria e névoa
+
+O exportador mist_tracks.py lê a instalação 01.20 e os arquivos do PC. A nova camada contém os perfis 47 e 82. Cada registro inclui as técnicas anteriores daquele perfil. O verificador compara hashes após a reorganização do atlas. Os demais índices continuam buscando a camada anterior. O movimento 3000 do Zabuza recebe a rotação constante durante a exportação. Os retângulos de colisão mantêm as coordenadas do AIR.
+
+## Ciclos independentes
+
+- A invocação de Jiraiya ocupa uma posição do conjunto de auxiliares da partida. A entrada marcada pelo exportador mantém sua própria vida, direção, estado e relógio. O projétil da montaria recebe o identificador do invocador mesmo se o jogador já estiver em outro estado.
+- R3 corresponde ao comando s. A montagem depende de posição horizontal, salto, estado do auxiliar e contato com o chão. O usuário controla a montaria pelos estados 3001, 3005, 3006 e 3007. O fim de round limpa auxiliares e montaria.
+- A névoa guarda a posição da invocação, expande durante a vida de 991 e passa ao efeito fixo da tela. A vida de 1550 é independente da animação do lutador. A esquiva passa pelo teste de contato antes de substituir a reação ao golpe.
+- O importador de pastas mantém as chaves de técnicas diretas de 34 a 57. Os estados internos de névoa e montaria usam 64 a 70 e não aparecem como golpes independentes na lista.
+- A soma de cores com cobertura parcial satura antes da interpolação. O teste de cor compara a operação otimizada com a referência em 16.777.216 combinações. O escurecimento do cenário usa subtração saturada AltiVec no PPU.
+
+As implementações traduzem os estados específicos verificados nos arquivos fornecidos. O conjunto de controladores MUGEN suportados ainda é limitado.
+
 # 0.39.20 | Auxiliares e finalizações
 
 O exportador finish_tracks.py lê os arquivos dos perfis 47, 48, 82 e 93. A tabela tech3920.bin contém somente esses registros, incorporando suas técnicas anteriores. Antes da escrita, o exportador compara os dados de cada técnica já presente. A seleção usa a tabela mais nova disponível para aquele índice. bank_ids.h protege os vínculos de comandos, sprites, estados e áudio. A atualização não reescreve os arquivos do PC.

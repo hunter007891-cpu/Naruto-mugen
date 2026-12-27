@@ -13,7 +13,7 @@ import struct, subprocess, sys, zlib
 from pathlib import Path
 
 game,tmp=map(Path,sys.argv[1:])
-files=['poses','retreat','tech393','cues393','tech3910','cues3910','tech3913','cues3913','tech3916','cues3916','tech3917','cues3917','tech3918','cues3918','tech3919','cues3919','tech3920','cues3920','impact3911','windows3912','guide','cancel']
+files=['poses','retreat','tech393','cues393','tech3910','cues3910','tech3913','cues3913','tech3916','cues3916','tech3917','cues3917','tech3918','cues3918','tech3919','cues3919','tech3920','cues3920','tech3921','cues3921','impact3911','windows3912','guide','cancel']
 sandbox=tmp/'substitutions'
 sandbox.mkdir()
 for name in files+['tech','cues']:

@@ -51,7 +51,7 @@ static void guide_line(const Menu *m,int side,int index,int y) {
     for(int i=0;i<a->book.count;i++) {
         const Technique *t=a->book.list+i;
         int k=t->key;
-        if((k>11 && k<=24) || index--) continue;
+        if(k>=MIST_FORWARD || (k>11 && k<=24) || index--) continue;
         int repeat=k>24;
         if(repeat) k-=24;
         int debit=t->cost;
@@ -70,8 +70,16 @@ static void guide_line(const Menu *m,int side,int index,int y) {
             } else {
                 label(338,y+27,0x8b2923,"%s %s",k<4?"D, DF, F +":k<7?"D, DB, B +":"D +",pad_name(m,side,(k-1)%3));
                 int follow=0;
+                if(template_index_for_guide(t)) {
+                    label(338,y+54,INK,"R3 no ar / D + R3 para descer");
+                    follow=1;
+                }
                 for(int j=0;j<t->count;j++) {
                     const Part *e=t->part+j;
+                    if(e->kind==EVENT_TRACK && e->near==MIST_OP) {
+                        label(338,y+54,INK,"Nevoa / F,F ou B,B / %d quadros",e->far);
+                        follow=1;
+                    }
                     if(e->kind==EVENT_TRACK && e->near==HELD_FINISH_OP) {
                         label(338,y+54,INK,"Manter no acerto / %d-%d / +%d",e->start,e->far-1,e->x);
                         follow=1;

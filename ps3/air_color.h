@@ -22,3 +22,14 @@ static inline unsigned air_add_rgb(unsigned dst,unsigned src) {
     unsigned green=(dst&0xff00u)+(src&0xff00u);
     return ((rb|(carry-(carry>>8)))&0xff00ffu) | (green>0xff00u?0xff00u:green);
 }
+
+// For additive AIR, only the available headroom in each lane is covered.
+// 0x80 and a second shift implement exact nearest-integer division by 255.
+static inline unsigned air_add_coverage(unsigned dst,unsigned src,unsigned alpha) {
+    unsigned delta=air_add_rgb(dst,src)-dst;
+    unsigned rb=(delta&0xff00ffu)*alpha+0x800080u;
+    unsigned g=((delta>>8)&255u)*alpha+128;
+    rb+=((rb>>8)&0xff00ffu);
+    g+=g>>8;
+    return dst+((rb>>8)&0xff00ffu)+(g&0xff00u);
+}

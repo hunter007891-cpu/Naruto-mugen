@@ -865,12 +865,37 @@ static void additive_rows(const unsigned char *pixels,int pitch,int height,int t
 #endif
             unsigned src=rgb[x];
             if(src>>24) {
-                unsigned char c[]={src>>16,src>>8,src,255-(src>>24)};
-                dst[x]=air_color(dst[x],c,2);
+                dst[x]=air_add_coverage(dst[x],src&0xffffff,255-(src>>24));
             } else if(src) dst[x]=air_add_rgb(dst[x],src);
             x++;
         }
     }
+}
+// Helper 991 grows from its original world position. Its Explod then
+// switches to the 320x180 screen coordinate system, above both actors.
+static void draw_mist(const Book *b) {
+    const Mist *v=&b->mist;
+    if(!v->owner || (unsigned)(v->owner-1)>=(unsigned)b->count) return;
+    const Technique *m=&b->list[v->owner-1];
+    if((unsigned)v->part>=(unsigned)m->count) return;
+    const Part *fog=m->part+v->part;
+    int steady=v->age>=v->expand;
+    ArtFrame f;
+    if(!tech_frame(b,fog,(v->age-(steady?v->expand:0))%fog->duration,&f,NULL)) return;
+    int scale=steady?10000:(int)((int64_t)zoom*4*175*(1000+675*(v->age>1?v->age-1:0))/10000000);
+    int dir=steady?1:v->dir;
+    int w=(int)((int64_t)f.w*f.ratio*scale/1000000);
+    int h=(int)((int64_t)f.h*f.ratio*scale/1000000);
+    if(w<=0 || h<=0 || w>16384 || h>16384) return;
+    int left=(steady?240:project(v->x))+dir*f.x*scale/1000-(dir<0?w:0);
+    int top=(steady?372:ground+v->y*zoom/1000)+f.y*scale/1000;
+    int lo=clamp(left,0,W),hi=clamp(left+w,0,W),map[W];
+    if(lo>=hi || top>=H || top+h<=0) return;
+    for(int x=lo;x<hi;x++) {
+        int u=(x-left)*f.w/w;
+        map[x]=dir<0?f.w-1-u:u;
+    }
+    additive_rows(b->bytes+f.off,f.w,f.h,top,h,lo,hi,map);
 }
 // pass 1 draws the scene behind P2, pass 2 draws its authored overlays.
 static void technique_pass(Actor *p,int detached,int pass) {
@@ -1171,6 +1196,7 @@ static void battle(const Menu *m) {
     camera(changed || !game.ticks,m->stage,shake);
     ground+=shake;
     for(int i=0;i<2;i++) {
+        if(game.p[0].book.mist.owner || game.p[1].book.mist.owner) break;
         int x=project(game.p[i].x);
         for(int j=-7;j<=7;j++) for(int k=-60;k<=60;k++)
             if(k*k+70*j*j<3600 && (unsigned)(ground+j)<H && (unsigned)(x+k)<W) {
@@ -1198,12 +1224,24 @@ static void battle(const Menu *m) {
         screen[y][x]=blend(screen[y][x],0,shade);
     if(dim) {
         // BGPalFX add is a per-channel offset, not opacity.
+#ifdef __ALTIVEC__
+        typedef unsigned char Bytes __attribute__((vector_size(16),may_alias));
+        Bytes sub;
+        memset(&sub,dim,16);
+        for(int y=0;y<H;y++) for(int x=0;x<W;x+=4) {
+            Bytes rgb;
+            memcpy(&rgb,&screen[y][x],16);
+            rgb=__builtin_altivec_vsububs(rgb,sub);
+            memcpy(&screen[y][x],&rgb,16);
+        }
+#else
         unsigned table[256];
         for(int i=0;i<256;i++) table[i]=i<dim?0:i-dim;
         for(int y=0;y<H;y++) for(int x=0;x<W;x++) {
             Pixel c=screen[y][x];
             screen[y][x]=(table[(c>>16)&255]<<16)|(table[(c>>8)&255]<<8)|table[c&255];
         }
+#endif
     }
     int priority[2]={0};
     for(int i=0;i<2;i++) {
@@ -1217,6 +1255,7 @@ static void battle(const Menu *m) {
     draw_helper(game.p);draw_helper(game.p+1);
     cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
+    draw_mist(&game.p[0].book);draw_mist(&game.p[1].book);
     draw_front(game.ticks,zoom,center,ground,game.floor);
     ground-=shake;
     hud();

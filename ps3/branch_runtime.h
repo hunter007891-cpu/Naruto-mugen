@@ -1,8 +1,9 @@
 #pragma once
+#include "camera.h"
 // Hidden branch records occupy normal, bounded part slots. No script text
 // is interpreted on the rendering thread, and no heap is needed per tick.
 static int valid_event(const Part *e) {
-    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>LEFT_EDGE_OP) return 0;
+    if(!e->hidden || e->attack || e->near<HEAL_OP || e->near>MIST_OP) return 0;
     switch(e->near) {
         case PULSE_OP:return (unsigned)e->far<=120 && e->duration==1 &&
             e->x>=-100 && e->x<=100 && e->y>=-100 && e->y<=100;
@@ -15,6 +16,8 @@ static int valid_event(const Part *e) {
         case EXIT_BACK_OP:return e->duration==1;
         case TRAP_OP:return (unsigned)e->far<(unsigned)e->y && e->y>0 && e->y<=480 &&
             e->x>0 && e->x<=999 && e->limit>=-100 && e->limit<=0;
+        case MIST_OP:return e->duration==1 && (unsigned)e->limit<TECH_PARTS &&
+            e->x>0 && e->x<e->y && e->y<=480 && e->far>e->y && e->far<=3600;
         case LEFT_EDGE_OP:return e->duration==1 && (unsigned)e->x<=1000;
         case ORB_BIND_OP:return e->limit>0 && e->limit<=480 && e->far>0;
         case RANGE_POS_OP:return e->duration<=2 && e->far>=-4096 && e->far<=e->limit && e->limit<=4096;
@@ -54,12 +57,22 @@ static int branch_tick(Actor *p,Technique *m) {
         if((e->near==REVERSE_OP || e->near==OVERRIDE_OP) && b->tick==m->part[0].duration && !b->reversed) return 0;
         if(b->tick<e->start || b->tick>=e->start+e->duration) continue;
         switch(e->near) {
+        case MIST_OP: {
+            Part *fog=m->part+e->limit;
+            b->mist=(Mist){.owner=b->current,.part=e->limit,.active=e->x,.expand=e->y,
+                .end=e->x+e->far,.x=p->x+4*p->dir*fog->x,.y=p->y+4*fog->y,.dir=p->dir};
+            fire_cues(b,e->id,0,0,0,0,NULL);
+            break;
+        }
         case LEFT_EDGE_OP:
             for(int k=0;k<m->count;k++) {
                 Part *h=m->part+k;
                 if(h->kind!=1 || h->id!=e->id || h->start!=e->start) continue;
-                // postype=left is in the 320-wide local space, independent of facing.
-                b->ready[k]=2;b->spawn[k][0]=(p->x+q->x)/2+4*(e->x-160);
+                // Snapshot the clamped viewport, independently of render cadence.
+                int z=1000,cx=(p->x+q->x)/2,y=0;
+                if(game.stage.width>0 && game.stage.height>0)
+                    follow_fighters(&game,1,&z,&cx,&y);
+                b->ready[k]=2;b->spawn[k][0]=cx-640000/z+4*e->x;
                 b->spawn[k][1]=0;
             }
             break;
@@ -253,6 +266,12 @@ static int reverse_strike(Actor *p,Actor *q,Rect incoming) {
 static int override_contact(Actor *attacker,Actor *defender,int projectile) {
     Book *b=&defender->book;
     Technique *m=tech_current(b);
+    if(b->mist.evade && mist_active(b) && (!m || m->key!=MIST_DODGE)) {
+        if(start_tech(defender,MIST_DODGE,defender->dir)>0) {
+            b->mist.evade=0;
+            return 1;
+        }
+    }
     if(!m || !m->events || b->reversed || b->tick>=m->part[0].duration) return 0;
     for(int j=0;j<m->count;j++) {
         Part *e=m->part+j;

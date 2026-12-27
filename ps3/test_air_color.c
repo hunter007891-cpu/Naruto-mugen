@@ -15,6 +15,11 @@ int main(void) {
     assert(air_add_rgb(0x00ffff,1)==0x00ffff);
     assert(air_add_rgb(0x55ffff,0x550001)==0xaaffff);
     assert(air_add_rgb(0xffffff,0xffffff)==0xffffff);
+    for(unsigned a=0;a<256;a++) for(unsigned b=0;b<256;b++) for(unsigned k=0;k<256;k++) {
+        unsigned dst=(a<<16)|((255-a)<<8)|a;
+        unsigned char src[]={b,b,255-b,k};
+        assert(air_add_coverage(dst,(b<<16)|(b<<8)|(255-b),k)==air_color(dst,src,2));
+    }
     px[3]=0;
     assert(air_color(0xd01020,px,2)==0xd01020);
 }

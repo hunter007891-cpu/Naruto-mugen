@@ -7,7 +7,12 @@ enum {TECH_CLSN=64, TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
 enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP,PULSE_OP,MISS_OP,BODY_MIN_OP,WINDOW_OP,
       RANGE_VX_OP,DIVE_OP,NO_PUSH_OP,ENTRY_POWER_OP,SHRINK_OP,AIR_CANCEL_OP,RANGE_POS_OP,TRACK_VEL_OP,
-      HELD_FINISH_OP,ON_HIT_COST_OP,EXIT_BACK_OP,ORB_BIND_OP,TRAP_OP,LEFT_EDGE_OP};
+      HELD_FINISH_OP,ON_HIT_COST_OP,EXIT_BACK_OP,ORB_BIND_OP,TRAP_OP,LEFT_EDGE_OP,MIST_OP};
+enum {MIST_FORWARD=64,MIST_BACK,MIST_DODGE,RIDE,RIDE_A,RIDE_B,RIDE_C};
+typedef struct {
+    int owner,part,age,active,expand,end,x,y,dir;
+    int evade,tap,remaining,air;
+} Mist;
 enum {CAPTURE_HELPER=33, GROUND_TRAP=37, RING_SLOT=49, EFFECT_SLOT=58};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
@@ -24,7 +29,7 @@ typedef struct {
 typedef struct {
     Technique list[24];
     struct FreeShot {
-        int move,part,age,x,y,dir,hit,count,vy,vx,stop,hp,hurt;
+        int move,part,age,x,y,dir,hit,count,vy,vx,stop,hp,hurt,mount,life;
     } freeShot[LIVE_PARTS];
     unsigned char routes[96][9];
     int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
@@ -36,6 +41,8 @@ typedef struct {
     int skip[TECH_PARTS];
     int victimDamage,helperTick,capture,held,branchEnd,reversed,targetDelay;
     int pending,contactState,contactType,pauseLeft,velocity;
+    Mist mist;
+    int mountButton;
     unsigned seed;
     int jitter[TECH_PARTS][3];
     CueBank cues;
@@ -45,6 +52,10 @@ typedef struct {
     uint32_t impactPixels[IMPACT_BYTES/4];
 } Book;
 typedef struct {int off,w,h,x,y,ratio,flip,time,n,nh,element;} ArtFrame;
+static inline int mist_active(const Book *b) {
+    const Mist *v=&b->mist;
+    return v->owner && v->age>=v->active && v->age<v->end;
+}
 static inline Technique *tech_current(Book *b) {
     return b->current?b->list+b->current-1:0;
 }

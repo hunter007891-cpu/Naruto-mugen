@@ -34,6 +34,11 @@ static inline int guide_chain(const Book *b,const unsigned char *r) {
     }
     return 0;
 }
+static inline int template_index_for_guide(const Technique *t) {
+    for(int j=0;j<t->count;j++) if(t->part[j].kind==ENTRY && t->part[j].id==3400 &&
+            t->part[j].near==-3400) return 1;
+    return 0;
+}
 static inline int guide_count(const Actor *a) {
     int count=0;
     if(a->cmd.used) {
@@ -43,7 +48,7 @@ static inline int guide_count(const Actor *a) {
     for(int j=0;j<6;j++) if(guide_slot(a,j%3,j/3)>=0) count++;
     for(int i=0;i<a->book.count;i++) {
         int k=a->book.list[i].key;
-        if(k<=11 || k>24) count++;
+        if(k<=11 || (k>24 && k<MIST_FORWARD)) count++;
     }
     for(int b=0;b<3;b++) {
         int k=guide_slot(a,b,0);

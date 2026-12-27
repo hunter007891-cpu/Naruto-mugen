@@ -367,7 +367,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.20 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.21 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -535,7 +535,17 @@ static void advance(Actor *p,int key,int held,int dir) {
     int airborne=!!(p->vy || p->y);
     int axis=!!(held&RIGHT)-!!(held&LEFT),pressed=axis && !p->axis;
     p->axis=axis;
-    if(retreat_step(p,key,held,dir,pressed,axis)) return;
+    if(mist_active(&p->book) && !p->back.tick) {
+        Mist *v=&p->book.mist;
+        if(p->state>JUMP || p->shot.casting || (held&(DOWN|UP|BACK)) || (key&(OK|RANDOM|HELP)))
+            v->remaining=0;
+        else if(pressed) {
+            if(v->remaining && v->tap==axis*dir) {
+                v->remaining=0;
+                if(start_tech(p,axis==dir?MIST_FORWARD:MIST_BACK,dir)>0) return;
+            } else {v->tap=axis*dir;v->remaining=11;}
+        }
+    } else if(retreat_step(p,key,held,dir,pressed,axis)) return;
     if(p->poseTime<1000000) p->poseTime++;
     int wasCharging=p->charging;
     p->charging=0;
@@ -647,7 +657,7 @@ static void advance(Actor *p,int key,int held,int dir) {
     if(state==JUMP && !airborne && !p->dash) p->dash=p->airDash=p->tap=p->tapTime=0;
     if(state!=JUMP && state!=WALK) p->dash=0;
     if(low || (dx && dx!=dir) || (airborne && state!=JUMP)) p->tap=p->tapTime=0;
-    if(!p->dash && pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
+    if(!mist_active(&p->book) && !p->dash && pressed && dx==dir && (state==WALK || (state==JUMP && airborne && !p->airDash))
        && (p->poses.count[RUN] || p->artCount[8])) {
         if(p->tap==dx && p->tapTime) {
             p->dash=15;p->airDash=state==JUMP;p->tapTime=p->tap=0;
@@ -1032,6 +1042,17 @@ static int update(Menu *m,int *key,int *held) {
             if(*age && ++*age>p[i].poses.length[BACK_FX+k]) *age=0;
         }
         if(p[i].dashFX && ++p[i].dashFX>p[i].poses.length[DASH_FX]) p[i].dashFX=0;
+        // The mist belongs to its summoner, independent of later attacks.
+        Book *owner=&p[i].book;
+        Mist *fog=&owner->mist;
+        if(fog->owner) {
+            if(++fog->age>=fog->end) *fog=(Mist){0};
+            else if(mist_active(owner)) {
+                if(fog->remaining) fog->remaining--;
+                if(fog->evade) fog->evade--;
+                if(tech_roll(owner,1000)<(p[i].cmd.vars[2]==1?80:50)) fog->evade=10;
+            }
+        }
         advance_shots(&p[i].book);
         fly(p+i);
         if(p[i].freeze) {
@@ -1041,6 +1062,7 @@ static int update(Menu *m,int *key,int *held) {
         }
         if(p[1-i].book.capture && p[i].state==HURT) continue;
         Book *book=&p[i].book;
+        if(ride_input(p+i,key[i],held[i])) continue;
         if(back_locked(p+i)) {
             advance(p+i,0,held[i],i?-dir:dir);
             continue;
@@ -1128,7 +1150,11 @@ static int update(Menu *m,int *key,int *held) {
         if(!p[i].book.current && p[i].state<=GUARD && p[i].state!=WALK) p[i].dir=p[i].x<p[1-i].x?1:-1;
     int damage[2],recoil[2]={0};
     for(int i=0;i<2;i++) {
-        int enabled=!super || paused[1-i];
+        Book *def=&p[i].book;
+        Technique *move=tech_current(def);
+        int protected=move && ((def->mist.owner==def->current) ||
+            (move->key==MIST_DODGE && def->tick<10));
+        int enabled=(!super || paused[1-i]) && !protected;
         damage[i]=enabled?contact(p+1-i,p+i,recoil+i):0;
         if(enabled) damage[i]+=contact_parts(p+1-i,p+i,recoil+i,1);
         if(enabled) damage[i]+=projectile_contact(p+1-i,p+i,recoil+i);
@@ -1177,6 +1203,7 @@ static void round_end(void) {
         game.hitstop=game.shake=game.delay=0;
         for(int i=0;i<2;i++) {
             Actor *a=p+i;
+            a->book.mist=(Mist){0};
             a->book.pauseLeft=a->book.current=0;
             memset(a->book.freeShot,0,sizeof a->book.freeShot);
             memset(a->book.impacts.live,0,sizeof a->book.impacts.live);

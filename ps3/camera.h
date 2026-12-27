@@ -85,7 +85,7 @@ static void follow_fighters(const Fight *g,int reset,int *scale,int *cx,int *flo
 // Keep the floor anchored while zooming out. Incomplete layers at the edge
 // of a few source panoramas must never enter the visible rectangle.
 typedef struct { int zoom,x,lo,hi; } Backdrop;
-static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
+static inline Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
     int lo=48,hi=1068;
     switch(stage) {
         case 0: lo=234; break;
@@ -113,7 +113,7 @@ static Backdrop backdrop(const Fight *g,int stage,int z,int x,int y) {
     int start=640+g->stage.left;
     return (Backdrop){z,camera_limit(x,start+half,start+g->stage.width-half),lo,hi};
 }
-static int backdrop_row(const Fight *g,Backdrop b,int groundY,int y) {
+static inline int backdrop_row(const Fight *g,Backdrop b,int groundY,int y) {
     int64_t v=(int64_t)(y-groundY)*1000000/b.zoom-(int64_t)g->stage.top*1000;
     return camera_limit((int)(v*1080/((int64_t)g->stage.height*1000)),b.lo,b.hi-1);
 }

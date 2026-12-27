@@ -84,6 +84,7 @@ static HurtPose *target_frame(Actor *p,HurtPose *temp) {
     }
     return temp;
 }
+static int start_tech(Actor *,int,int);
 #include "branch_runtime.h"
 static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     int count;
@@ -98,7 +99,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
-           m->sounds>12 || m->key<1 || m->key>33 || m->cost<(m->key<=10) || m->cost>9000) return 0;
+           m->sounds>12 || m->key<1 || (m->key>33 && m->key<MIST_FORWARD) || m->key>RIDE_C || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->direct=m->events=m->duration=0;
         int deferred=0;
         for(int j=0;j<m->count;j++) {
@@ -118,7 +119,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
                 if(period<a->duration || period>960 || a->far<=a->start || a->far>960) return 0;
             }
             if(a->kind==EVENT_TRACK) {
-                if(!valid_event(a)) return 0;
+                if(!valid_event(a) || (a->near==MIST_OP && a->limit>=m->count)) return 0;
                 if(a->near==DEFER_COST_OP || a->near==ENTRY_POWER_OP) {
                     if(deferred++ || (a->near==DEFER_COST_OP && a->x>=m->cost)) return 0;
                 }
@@ -155,7 +156,8 @@ static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     uLongf patch;
-    if((overlay(ROOT "tech3920.bin",id,&patch,expected[id].tech) ||
+    if((overlay(ROOT "tech3921.bin",id,&patch,expected[id].tech) ||
+        overlay(ROOT "tech3920.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3919.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3918.bin",id,&patch,expected[id].tech) ||
         overlay(ROOT "tech3917.bin",id,&patch,expected[id].tech) ||
@@ -377,7 +379,10 @@ static int start_tech(Actor *p,int key,int dir) {
     for(int i=0;i<b->count;i++) {
         Technique *m=b->list+i;
         if(m->key!=key) continue;
-        if(key>24 && key<34) return -1;
+        if(key>=RIDE) {
+            if(!live_mount(b)) return -1;
+        } else if((key>24 && key<34) || (key>=MIST_FORWARD && !mist_active(b))) return -1;
+        if(b->mist.owner==i+1) return -1;
         if(helpers_live(b,i+1)) {
             int variant=-1;
             for(int j=0;j<b->count;j++) if(b->list[j].key==key+24) variant=j;
@@ -386,6 +391,10 @@ static int start_tech(Actor *p,int key,int dir) {
         }
         if(m->cost>p->power || p->shot.casting ||
            (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
+        if(key>=MIST_FORWARD && key<RIDE) {
+            b->mist.air=!!(p->vy || p->y);
+            p->tap=p->tapTime=p->back.remaining=0;
+        }
         action(p,IDLE);p->vx=p->subX=0;p->dir=dir;p->charging=p->dash=p->inputTime=0;
         p->power-=m->cost;
         if(m->events) for(int k=0;k<m->count;k++) {
@@ -472,7 +481,13 @@ static void advance_tech(Actor *p) {
         b->pauseLeft=b->current=0;action(p,IDLE);return;
     }
     if(!b->current) return;
-    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,IDLE);return;}
+    if((m->key==MIST_FORWARD || m->key==MIST_BACK) && b->mist.air) {
+        if(b->tick==2) p->vy=-8000;
+        if(b->tick>=13) {
+            b->current=0;action(p,p->y?JUMP:IDLE);return;
+        }
+    }
+    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,m->key>=MIST_FORWARD && p->y?JUMP:IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!s->kind && s->limit<0 && b->tick<=s->start) {
@@ -519,12 +534,12 @@ static void advance_tech(Actor *p) {
             if(v[0]==t && v[2]==2) {p->vy=v[1];continue;}
             if(v[0]==t && (!v[2] || (b->contactType==2 && b->contactState==a->id))) b->velocity=v[1];
         }
-        if((a->limit<0 || m->events) && (p->vy || p->y)) {
+        if((a->limit<0 || m->events || m->key>=MIST_FORWARD) && (p->vy || p->y)) {
             p->subY+=p->vy;p->vy+=p->motion.gravity;p->y=p->subY/1000;
             if(p->subY>=0) p->y=p->subY=p->vy=0;
         }
         p->subX+=p->dir*b->velocity;p->x+=p->subX/1000;p->subX%=1000;
-        if(m->id==3100 && a->id==3103) b->velocity=(int64_t)b->velocity*p->motion.friction/1000;
+        if((m->id==3100 && a->id==3103) || (m->key>=MIST_FORWARD && !p->y)) b->velocity=(int64_t)b->velocity*p->motion.friction/1000;
     }
 }
 // A literal HitDef is armed until it connects or the next activation.

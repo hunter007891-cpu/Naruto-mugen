@@ -19,7 +19,7 @@ def previous(folder, name, slot):
     raise ValueError((name, slot))
 
 
-def merge_book(before, extra):
+def merge_book(before, extra, *, compact=False):
     links, original = decode(before)
     _, moves = decode(extra)
     if len(moves) != 1 or original.keys() & moves.keys():
@@ -29,7 +29,7 @@ def merge_book(before, extra):
     tail = zlib.decompress(extra)
     count, length, routes, leaps = unpack_from('>4i', tail)
     assert (count, routes, leaps) == (1, 0, 0) and n < 24
-    if size + length > 9000000:
+    if not compact and size + length > 9000000:
         return None
     path = bytearray(tail[16:-length])
     data = bytearray(tail[-length:])
@@ -51,6 +51,10 @@ def merge_book(before, extra):
         at = 48 + parts*164 + 12*j + 4
         pack_into('>i', path, at, unpack_from('>i', path, at)[0]+size)
     out = zlib.compress(pack('>ii', n+1, size+length) + raw[8:-size] + path + raw[-size:] + data, 6)
+    if compact:
+        from linked_routes import compact_book
+        out = compact_book(out)
+        assert len(zlib.decompress(out)) <= 9000000, len(zlib.decompress(out))
     if len(out) > 5*1024*1024:
         return None
     new_links, combined = decode(out)
@@ -99,7 +103,7 @@ def merge_cues(before, extra, allowed, share=False):
                 pack_into('>7i', payload, start+28*k, at, w, h, dx, dy, age, mode)
             off = start
         rows.append((state,tick,kind,off,length,x,y,flags))
-    assert len(rows)<=2048 and len(payload)<=3000000 and payload.startswith(raw), (len(rows),len(payload))
+    assert len(rows)<=2048 and len(payload)<=3360000 and payload.startswith(raw), (len(rows),len(payload))
     return zlib.compress(pack('>i',len(rows))+b''.join(pack('>8i',*r) for r in sorted(rows,key=lambda r:(r[0],r[1],r[2],r[5] if r[2]==0 else 0,r[6] if r[2]==0 else 0)))+payload, 6)
 
 

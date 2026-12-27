@@ -12,24 +12,31 @@ static void helper_action(Book *b,struct FreeShot *f,int k) {
     f->part=k;f->hit=f->count=f->age=f->stop=0;
     f->vx=s->vx;f->vy=s->vy;
     if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,0,0,0,0,NULL);
-    if(s->kind==ENTRY) f->hp=s->period;
+    if(s->kind==ENTRY) {
+        f->hp=s->period;
+        f->mount=s->near==-3400 && s->id==3400;
+    }
     if(s->kind==SMOKE) {f->x+=f->dir*s->x*4;f->y+=s->y*4;}
 }
-static void spawn_one(Book *b,int k,int x,int y,int dir) {
+static void spawn_from(Book *b,int owner,int k,int x,int y,int dir) {
     if(k<0) return;
     for(int i=0;i<LIVE_PARTS;i++) {
         struct FreeShot *f=b->freeShot+i;
         if(f->move) continue;
-        *f=(struct FreeShot){.move=b->current,.x=x,.y=y,.dir=dir};
+        *f=(struct FreeShot){.move=owner,.x=x,.y=y,.dir=dir};
         helper_action(b,f,k);
         return;
     }
 }
+static void spawn_one(Book *b,int k,int x,int y,int dir) {
+    spawn_from(b,b->current,k,x,y,dir);
+}
+#include "mount_runtime.h"
 static void spawn_group(Actor *p) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
     // Parent,Time is evaluated on the live clone, not at the caster's feet.
-    if(m->key>24) {
+    if(m->key>24 && m->key<MIST_FORWARD) {
         int k=template_index(m,1255);
         if(k<0 || b->tick!=m->part[k].start) return;
         for(int i=0;i<LIVE_PARTS;i++) {
@@ -125,6 +132,9 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
     if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,age,0,0,0,NULL);
+    if(f->mount || (id==3437 && s->kind==TEMPLATE && template_index(m,3400)>=0)) {
+        advance_mount(b,m,f,s,p,q);return;
+    }
     if(s->kind==SHURIKEN || s->kind==RICOCHET) {
         if(s->kind==SHURIKEN) {
             if(f->count>=s->limit || age>=s->duration ||
@@ -192,7 +202,7 @@ static void helper_override(Actor *q,Rect attack,int damage,int stun) {
         if(!f->move) continue;
         Technique *m=b->list+f->move-1;
         Part *s=m->part+f->part;
-        if(f->hurt) continue;
+        if(f->hurt || (f->mount && s->id==3402)) continue;
         if(s->kind!=TEMPLATE && s->kind!=ASSIST && s->kind!=SHURIKEN) continue;
         int rects[256];ArtFrame frame;
         if(!tech_geometry(b,s,s->kind==SHURIKEN?f->age%4:helper_age(s,f->age),&frame,NULL,rects)) continue;
@@ -205,7 +215,7 @@ static void helper_override(Actor *q,Rect attack,int damage,int stun) {
             else if(f->hp>0) {
                 // ParentVarAdd uses GetHitVar(damage) on entry. Repeated
                 // Clsn1 rectangles do not subtract it twice during HitOver.
-                int reaction=template_index(m,f->y<0?15221:15220);
+                int reaction=template_index(m,f->mount?3480:f->y<0?15221:15220);
                 f->hp=damage>=f->hp?0:f->hp-damage;
                 f->hurt=stun>0?stun:1;
                 helper_action(b,f,reaction);

@@ -30,14 +30,14 @@ def samples(blob):
         if not len(a):return b''
         return np.interp(np.arange(0,len(a),rate/16000),np.arange(len(a)),a).astype('>i2').tobytes()
 
-def compile_actor(task, texture_scale=.65, random_states=()):
+def compile_actor(task, texture_scale=.65, random_states=(), extra_states=""):
     i,folder,ids,common=task
     files,d=definition(folder)
     def resource(k):return files[field(d,k).strip('"')]
     snd=bank(resource('sound'))
     air=actions(resource('anim'),True,first=True)
     sff=SFF(resource('sprite'))
-    text=base_expressions(sources(folder)[1],folder.name)
+    text=base_expressions(sources(folder)[1]+"\n"+extra_states,folder.name)
     chunks=re.split(r'(?m)^\s*\[statedef\s+(\d+)\s*(?:,[^\]\n]*)?\]',text)
     states={}
     for k,v in zip(chunks[1::2],chunks[2::2]):states.setdefault(int(k),v)
