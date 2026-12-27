@@ -242,84 +242,99 @@ static int read_titles(Actor *p,int id) {
     return ok;
 }
 static const char *loadPart;
-static int enter(Menu *m,int i,int slot) {
+// No file, decoder or pointer to the shared workspace survives a step.
+// The sole persisted value is the resolved roster index, private to this load.
+static int enter_step(Menu *m,int i,int slot,int step,int *resolved) {
     loadPart="selecao";
-    if(!m || (unsigned)i>=2 || (unsigned)slot>=sizeof m->picks[0]/sizeof(int)) return 0;
+    if(!m || (unsigned)i>=2 || (unsigned)slot>=sizeof m->picks[0]/sizeof(int) ||
+       (unsigned)step>=ACTOR_STEPS) return 0;
     Actor *p=game.p+i;
-    memset(&p->back,0,offsetof(struct Retreat,pcm));
-    memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
-    p->shot=(Flight){0};
-    int selected=m->picks[i][slot],base=selected==134?90:selected;
-    const char *src=source_def(0,selected);
-    memset(&p->cmd,0,sizeof p->cmd);
-    if(src) {
-        int cached=cached_profile(src);
-        if(cached>=0) {base=selected=cached;src=NULL;}
+    if(!step) {
+        int selected=m->picks[i][slot];
+        if(selected<0 || selected>=FIRST_MOD+catalog.fighters) return 0;
+        const char *src=source_def(0,selected);
+        int cached=src?cached_profile(src):-1;
+        *resolved=cached>=0?cached:selected;
+        memset(&p->back,0,offsetof(struct Retreat,pcm));
+        memset((char*)p+offsetof(Actor,fxAge),0,offsetof(Actor,first)-offsetof(Actor,fxAge));
+        p->shot=(Flight){0};
+        memset(&p->cmd,0,sizeof p->cmd);
+        p->form=p->axis=p->takeoff=p->airDash=0;
+        memset(&p->poses,0,offsetof(PoseSet,frames));
+        p->introSamples=p->recipe[0]=p->recipe[1]=0;
+        memset(&p->book,0,offsetof(Book,bytes));
+        p->book.seed=m->seed^(0x9e3779b9u*(1+*resolved+i));
+        return 1;
     }
-    p->form=p->axis=p->takeoff=p->airDash=0;
-    memset(&p->poses,0,offsetof(PoseSet,frames));
-    p->introSamples=p->recipe[0]=p->recipe[1]=0;
-    memset(&p->book,0,offsetof(Book,bytes));
-    if(selected>=0 && selected<134) {
-        p->book.seed=m->seed^(0x9e3779b9u*(1+selected+i));
-        FILE *bank=fopen(ROOT "tech.bin","rb");
-        int valid=load_book(&p->book,bank,selected);
-        if(bank) fclose(bank);
-        loadPart="tech";
-        if(!valid) return 0;
-        loadPart="comandos";
-        if(!bind_pc_inputs(p,selected)) return 0;
-        loadPart="poses/retreat";
-        if(!load_poses(p,selected)) return 0;
-        loadPart="cues/impact/windows";
-        if(!load_cues(&p->book,selected)) return 0;
+    int selected=*resolved,base=selected==134?90:selected;
+    const char *src=source_def(0,selected);
+    if(step<=4) {
+        if(selected>=134) return 1;
+        if(step==1) {
+            loadPart="tech.bin";
+            FILE *bank=fopen(ROOT "tech.bin","rb");
+            int valid=load_book(&p->book,bank,selected);
+            if(bank) fclose(bank);
+            return valid;
+        }
+        if(step==2) {
+            loadPart="comandos";
+            if(!bind_pc_inputs(p,selected)) return 0;
+            loadPart="poses/retreat";
+            return load_poses(p,selected);
+        }
+        if(step==3) {
+            loadPart="cues/impact/windows";
+            return load_cues(&p->book,selected);
+        }
         loadPart="guide";
         if(!read_titles(p,selected)) return 0;
         loadPart="cancel";
         FILE *links=fopen(ROOT "cancel.bin","rb");
-        valid=get_at(links,selected*640,p->book.gates,640) &&
+        int valid=get_at(links,selected*640,p->book.gates,640) &&
               crc32(0,(Bytef *)p->book.gates,640)==expected[selected].gates;
         if(links) fclose(links);
-        if(!valid) return 0;
+        return valid;
     }
-    if(src) {
-        loadPart="pasta DEF";
-        if(!raw_load(p,src,i)) return 0;
-    } else {
-    loadPart="sprites/entradas";
-    if(!load(p,selected)) return 0;
-    loadPart="casts";
-    if(!load_cast(p,base)) return 0;
-    loadPart="retrato/eventos";
-    if(selected==134) {
-        memset(&p->cast,0,sizeof p->cast);
-        p->artCount[8]=p->artCount[9]=0;
+    if(step==5) {
+        loadPart=src?"pasta DEF":"sprites/entradas";
+        return src?raw_load(p,src,i):load(p,selected);
     }
-    char path[128];
-    if(base>=FIRST_MOD) mod_path(path,0,base,"h.gz");
-    else snprintf(path,sizeof path,ROOT "h%d.gz",base);
-    gzFile f=gzopen(path,"rb");
-    if(!f) return 0;
-    int ok=1;
-    for(int y=0;y<138;y++) {
-        uint32_t row[480];
-        if(gzread(f,row,sizeof row)!=sizeof row) {ok=0; break;}
-        memcpy(p->portrait+240*y,row+(i?0:240),240*4);
+    if(step==6) {
+        loadPart="casts";
+        return src || load_cast(p,base);
     }
-    gzclose(f);
-    if(!ok) return 0;
-    FILE *events=fopen(base>=FIRST_MOD?mod_path(path,0,base,"events.bin"):ROOT "events.bin","rb");
-    if(!events) return 0;
-    unsigned entry[15];
-    ok=!fseek(events,(base>=FIRST_MOD?0:base)*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
-    for(int j=0;ok && j<7;j++) {
-        unsigned n=p->eventLength[j]=entry[j*2+1];
-        ok=n<=sizeof p->samples[j] && !fseek(events,(base>=FIRST_MOD?1:134)*sizeof entry+entry[j*2],SEEK_SET)
-            && fread(p->samples[j],1,n,events)==n;
-    }
-    fclose(events);
-    if(!ok) return 0;
-    p->introShake=entry[14];
+    if(!src) {
+        loadPart="retrato/eventos";
+        if(selected==134) {
+            memset(&p->cast,0,sizeof p->cast);
+            p->artCount[8]=p->artCount[9]=0;
+        }
+        char path[128];
+        if(base>=FIRST_MOD) mod_path(path,0,base,"h.gz");
+        else snprintf(path,sizeof path,ROOT "h%d.gz",base);
+        gzFile f=gzopen(path,"rb");
+        if(!f) return 0;
+        int ok=1;
+        for(int y=0;y<138;y++) {
+            uint32_t row[480];
+            if(gzread(f,row,sizeof row)!=sizeof row) {ok=0; break;}
+            memcpy(p->portrait+240*y,row+(i?0:240),240*4);
+        }
+        gzclose(f);
+        if(!ok) return 0;
+        FILE *events=fopen(base>=FIRST_MOD?mod_path(path,0,base,"events.bin"):ROOT "events.bin","rb");
+        if(!events) return 0;
+        unsigned entry[15];
+        ok=!fseek(events,(base>=FIRST_MOD?0:base)*sizeof entry,SEEK_SET) && fread(entry,sizeof entry,1,events)==1;
+        for(int j=0;ok && j<7;j++) {
+            unsigned n=p->eventLength[j]=entry[j*2+1];
+            ok=n<=sizeof p->samples[j] && !fseek(events,(base>=FIRST_MOD?1:134)*sizeof entry+entry[j*2],SEEK_SET)
+                && fread(p->samples[j],1,n,events)==n;
+        }
+        fclose(events);
+        if(!ok) return 0;
+        p->introShake=entry[14];
     }
     p->dashFX=p->dash=p->charging=p->tap=p->tapTime=0;
     p->guards=p->guardTime=p->event=0;
@@ -330,6 +345,12 @@ static int enter(Menu *m,int i,int slot) {
     adjust_size(p);
     if(m->mode==TRAINING) p->power=9000;
     action(p,IDLE);
+    return 1;
+}
+static int enter(Menu *m,int i,int slot) {
+    int resolved=-1;
+    for(int step=0;step<ACTOR_STEPS;step++)
+        if(!enter_step(m,i,slot,step,&resolved)) return 0;
     return 1;
 }
 // Keep the selection intact so the next round starts in the selected form.
@@ -367,7 +388,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.21 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.22 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {
@@ -379,6 +400,7 @@ static int load_camera(Menu *m,int second) {
     memset(&game,0,sizeof game);
     if(!m || m->stage<0 || m->stage>=map_count()) return 0;
     m->status=-2;
+    m->loadNext=0;m->loadSlot=-1;
     m->loadDetail=NULL;
     const char *stageSource=source_def(1,m->stage);
     int ok=1;
@@ -413,14 +435,20 @@ static int load_camera(Menu *m,int second) {
 }
 // Only publish FIGHT after both actors and the actual panorama are ready.
 // A round restart reuses its resident panorama and the same actor loader.
-int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
-    if(phase==LOAD_CAMERA) return load_camera(m,second);
-    if(!m || m->status!=-(phase+1)) return 0;
+int load_fight_step(Menu *m,int phase,int step,int second,int (*map)(const Menu *)) {
+    if(!m || (unsigned)phase>=LOAD_COUNT || (unsigned)step>=ACTOR_STEPS) return 0;
+    if(phase==LOAD_CAMERA) return !step && load_camera(m,second);
+    if(m->status!=-(phase+1) || m->loadNext!=step) return 0;
     if(phase==LOAD_P1 || phase==LOAD_P2) {
-        m->status=-2-phase;
-        if(!enter(m,phase-LOAD_P1,0)) {
+        if(!enter_step(m,phase-LOAD_P1,0,step,&m->loadSlot)) {
+            m->status=-2-phase;
             m->loadDetail=loadPart;
+            m->loadNext=-1;
             return 0;
+        }
+        if(++m->loadNext==ACTOR_STEPS) {
+            m->status=-2-phase;
+            m->loadNext=0;m->loadSlot=-1;
         }
     } else if(phase==LOAD_STAGE) {
         m->status=-5;
@@ -430,6 +458,11 @@ int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
         start_intro();
         m->screen=FIGHT;
     } else return 0;
+    return 1;
+}
+int load_fight_phase(Menu *m,int phase,int second,int (*map)(const Menu *)) {
+    int count=phase==LOAD_P1 || phase==LOAD_P2?ACTOR_STEPS:1;
+    for(int i=0;i<count;i++) if(!load_fight_step(m,phase,i,second,map)) return 0;
     return 1;
 }
 int begin_fight(Menu *m,int second) {

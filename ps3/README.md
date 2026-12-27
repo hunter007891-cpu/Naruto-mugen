@@ -1,40 +1,45 @@
-# PS3 | 0.39.21
+# PS3 | 0.39.22
 
-O jogador instala o PKG sobre NMBC00039 versão 01.20. Os passos abaixo são para recompilar.
+O jogador só precisa do PKG completo. As instruções abaixo servem para desenvolvimento em Debian 13 com PSL1GHT, GCC, Make, zlib e Python 3.11 ou superior.
 
-## Compilar o patch
+## Recompilar o jogo
 
-Extraia [Fonte-0.39.21.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.21.zip) em /workspace/Naruto-mugen no Debian 13 x86-64. Coloque [Recursos-0.39.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-0.39.zip) e [Recursos-Patch-0.39.21.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.21.zip) na raiz do projeto. Use diretórios de saída novos. São necessários PSL1GHT, Python 3, Pillow, NumPy, zlib, GCC e unzip.
+Extraia [Fonte-0.39.22.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.22.zip) em /workspace/Naruto-mugen. Instale o PKG completo da 01.22 no RPCS3. Defina GAME como o caminho da instalação NMBC00039. A árvore upstream no ZIP inclui as fontes auxiliares, Makefile e cabeçalhos. Use uma pasta nova para os dados de saída.
 
     bash tools/setup.sh
     S=/workspace/scratch
-    mkdir -p "$S/v39"
-    unzip -o Recursos-0.39.zip -d "$S/v39"
-    ELF_ONLY=1 bash ps3/build.sh --reuse
-    bash ps3/check.sh
-    unzip -o Recursos-Patch-0.39.21.zip -d "$S/pc21/banks"
-    BANKS="$S/pc21/banks" bash ps3/patch.sh
-
-O resultado é /workspace/scratch/Patch-0.39.21.pkg. O arquivo patchpath3921 indica o diretório de compilação. O ZIP inclui a árvore integrada do executável em upstream, as licenças e os resultados dos testes.
-
-## Conferir o pacote instalado
-
-Defina GAME como a pasta de NMBC00039 no dev_hdd0/game do RPCS3 com a atualização aplicada e ROOT como a raiz do DirectX extraído com chars e stages.
-
     USRDIR="$GAME/USRDIR"
-    python3 ps3/check_install.py "$S/Patch-0.39.21.pkg" "$(cat "$S/patchpath3921")/build/pkg" "$GAME"
+    python3 -B ps3/consolidate.py "$USRDIR" "$S/assets3922" > "$S/records.tsv"
+    ENGINE="$PWD/upstream" BANKS="$S/assets3922" bash ps3/patch.sh
+
+A saída padrão é /workspace/scratch/BattleClimax-0.39.22.pkg. Para escolher outro diretório, defina OUT com um caminho absoluto existente. O arquivo patchpath3922 nesse diretório contém o caminho da compilação. A consolidação também aceita uma instalação 01.21 completa. O manifesto rejeita dados divergentes.
+
+## Validar a instalação
+
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.22.pkg" "$(cat "$S/patchpath3922")/build/pkg" "$GAME"
+    bash ps3/check.sh
     bash ps3/check_identity.sh "$USRDIR"
-    bash ps3/check_direct.sh "$USRDIR" "$ROOT"
-    python3 -B ps3/check_linked.py "$ROOT" "$USRDIR" < slots
-    python3 -B ps3/check_costumes.py "$ROOT" "$USRDIR" < slots
+    bash ps3/check_stage_load.sh "$USRDIR" "$PWD/upstream/include"
     bash ps3/check_routes.sh "$USRDIR" profiles > "$S/replay.tsv"
     python3 -B ps3/verify_profiles.py "$S/replay.tsv"
-    python3 -B ps3/check_bodies.py "$ROOT" "$USRDIR" < slots
+    cmp installed.tsv "$S/replay.tsv"
     bash ps3/check_routes.sh "$USRDIR" finish > "$S/final.tsv"
     cmp finished.tsv "$S/final.tsv"
     bash ps3/check_routes.sh "$USRDIR" modes > "$S/modos.tsv"
     cmp modes.tsv "$S/modos.tsv"
-    cmp installed.tsv "$S/replay.tsv"
+
+Para testar a abertura de lutas em lote, use uma instalação limpa do RPCS3, sem pastas extras. O script a seguir monta um executável de teste separado com os objetos da mesma compilação. Abra o ELF indicado na última linha pelo RPCS3. Ele grava load-test.tsv na USRDIR e sai após a última dupla. A coluna de tempo inclui leitura, preparação e desenho do primeiro quadro. Esse ELF não substitui o EBOOT distribuído.
+
+    bash ps3/test_load_ppu.sh "$(cat "$S/patchpath3922")"
+
+Com o dispositivo virtual de captura do projeto ativo e o jogo normal aberto no RPCS3, execute os roteiros abaixo. O sorteio depende do relógio.
+
+    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 sorteio22
+    bash ps3/video.sh sorteio22
+
+## Referência histórica da 01.21 e anteriores
+
+Os procedimentos antigos a seguir usam os dados e commits correspondentes a cada versão. Para a 01.22 use apenas o procedimento acima.
 
 ## Gerar os registros novamente a partir do PC
 

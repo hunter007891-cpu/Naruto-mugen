@@ -1341,7 +1341,10 @@ void versus(Pixel *dst,const Menu *m,int t) {
     const char *map=m->stage<BASE_MAPS?stages[m->stage]:catalog.stages[m->stage-BASE_MAPS].name;
     box(310,598,660,84,INK);
     label(-1,606,WHITE,"P1 %d  P2 %d  M%d  %.18s",m->picks[0][0],m->picks[1][0],m->stage,map);
-    label(-1,640,GOLD,"%d/%d  %s   |   %s volta",phase+1,LOAD_COUNT,steps[phase],buttons[m->cfg.map[0][1]]);
+    static const char *parts[ACTOR_STEPS]={"Perfil","Golpes","Poses","Sons e efeitos","Comandos","Sprites","Jutsus","Retrato"};
+    if(phase==LOAD_P1 || phase==LOAD_P2)
+        label(-1,640,GOLD,"P%d  %s  |  %s volta",phase,parts[t%LOAD_TICKS/STEP_TICKS],buttons[m->cfg.map[0][1]]);
+    else label(-1,640,GOLD,"%d/%d  %s   |   %s volta",phase+1,LOAD_COUNT,steps[phase],buttons[m->cfg.map[0][1]]);
     for(int i=0;i<LOAD_COUNT;i++) box(310+133*i,678,128,4,i<=phase?GOLD:PANEL);
     fade(dst,t,15);
 }

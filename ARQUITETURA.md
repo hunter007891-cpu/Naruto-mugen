@@ -1,3 +1,13 @@
+# 0.39.22 | Entrada na luta
+
+A etapa offline em ps3/consolidate.py lê uma árvore instalada da 01.21 ou 01.22. Ela escolhe o fluxo zlib cujo CRC coincide com a posição em bank_ids.h, confere a descompressão e copia os bytes comprimidos sem alterar a técnica. Os 139 registros de cada banco incluem 134 lutadores e cinco entradas de formas. O manifesto SHA-256 limita a distribuição aos 1.002 arquivos de dados da versão. A instalação do jogador recebe tudo preparado.
+
+A PPU consulta diretamente tech.bin e cues.bin. Arquivos tech39*.bin e cues39*.bin residuais de instalações anteriores não participam dessa busca. As tabelas de impacto, janelas, recuo, poses, nomes e comandos continuam com verificação independente. Os diretórios de personagens e mapas externos continuam separados.
+
+A sequência READY dura 120 atualizações do menu, além da espera por I/O e descompressão. As cinco fases são câmera, jogador 1, jogador 2, cenário e introdução. Cada fase de lutador divide 24 atualizações em oito operações. A seleção resolvida e o próximo índice ficam no Menu. A rotina não conserva arquivos abertos nem endereços do espaço temporário entre operações. Um salto de etapa é recusado. O botão de voltar, o áudio e a tela são atualizados entre leituras. Transformações e substituições de equipe chamam a mesma sequência em modo síncrono.
+
+O jogo só muda para FIGHT após a preparação dos dois atores e do mapa. Voltar ou receber erro libera a cena e limpa a luta parcial. A tela informa o recurso ou a etapa de erro. As leituras individuais e a decodificação do mapa ainda são síncronas. Não há cancelamento de uma chamada de disco bloqueada no sistema operacional.
+
 # 0.39.21 | Invocação, montaria e névoa
 
 O exportador mist_tracks.py lê a instalação 01.20 e os arquivos do PC. A nova camada contém os perfis 47 e 82. Cada registro inclui as técnicas anteriores daquele perfil. O verificador compara hashes após a reorganização do atlas. Os demais índices continuam buscando a camada anterior. O movimento 3000 do Zabuza recebe a rotação constante durante a exportação. Os retângulos de colisão mantêm as coordenadas do AIR.

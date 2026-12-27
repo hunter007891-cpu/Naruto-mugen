@@ -44,7 +44,7 @@ static int poll_pad(int player,const Menu *m,int *raw) {
 static void startup(const char *step,unsigned w,unsigned h) {
     FILE *log=fopen(ROOT "startup.txt","w");
     if(log) {
-        fprintf(log,"Battle Climax 0.39.21 | %s | %ux%u\n",step,w,h);
+        fprintf(log,"Battle Climax 0.39.22 | %s | %ux%u\n",step,w,h);
         fclose(log);
     }
 }
@@ -131,19 +131,25 @@ int main(void) {
             if(k&BACK) {
                 move_menu(&m,BACK);
                 effect=2;
-            } else if(++loading%LOAD_TICKS==0) {
-                const int phase=loading/LOAD_TICKS-1;
-                padInfo info={0};
-                int second=phase==LOAD_CAMERA && !ioPadGetInfo(&info) && info.connected>=2;
-                intro=0;
-                lastTime=0;
-                if(!load_fight_phase(&m,phase,second,prepare_stage)) {
-                    static const char *errors[]={"camera","P1","P2","imagem do mapa","inicio"};
-                    char message[96];
-                    snprintf(message,sizeof message,"erro %s %s",errors[phase],m.loadDetail?m.loadDetail:"");
-                    fight_checkpoint(&m,message);
-                    m.screen=STAGE;
-                    effect=2;
+            } else {
+                int phase=loading/LOAD_TICKS;
+                int actor=phase==LOAD_P1 || phase==LOAD_P2;
+                int interval=actor?STEP_TICKS:LOAD_TICKS;
+                int step=(loading%LOAD_TICKS)/interval;
+                ++loading;
+                if(loading%interval==0) {
+                    padInfo info={0};
+                    int second=phase==LOAD_CAMERA && !ioPadGetInfo(&info) && info.connected>=2;
+                    intro=0;
+                    lastTime=0;
+                    if(!load_fight_step(&m,phase,step,second,prepare_stage)) {
+                        static const char *errors[]={"camera","P1","P2","imagem do mapa","inicio"};
+                        char message[96];
+                        snprintf(message,sizeof message,"erro %s %s",errors[phase],m.loadDetail?m.loadDetail:"");
+                        fight_checkpoint(&m,message);
+                        m.screen=STAGE;
+                        effect=2;
+                    }
                 }
             }
             if(m.screen!=READY && m.screen!=FIGHT) {

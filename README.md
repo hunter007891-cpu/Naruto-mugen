@@ -1,17 +1,25 @@
-# Mugen Battle Clímax 0.39.21 para PS3 HEN
+# Mugen Battle Clímax para PS3 HEN | 0.39.22
 
-**[Baixar Patch-0.39.21.pkg](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.21.pkg)** · 8.635.680 bytes · NMBC00039
+**[Baixar o jogo completo para PS3 · 582.057.632 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.22.pkg)**
 
-Se o XMB mostra **01.20**, feche o jogo, ative o HEN e instale o PKG pelo Package Manager. Confira **01.21** antes de abrir. Mantenha a instalação anterior. Não precisa de multiMAN.
+1. Feche o jogo e ative o HEN.
+2. Instale o PKG pelo Package Manager do XMB. A versão 01.22 usa o mesmo ID NMBC00039. Pode instalar direto ou por cima da versão anterior, sem apagar o jogo, usar multiMAN ou instalar a sequência de patches.
+3. Confira a versão **01.22** nas informações do jogo. No Treino, experimente sortear os dois lutadores e o cenário.
+
+Se a tela de confronto parar, anote a linha de P1, P2 e mapa e a última etapa visível. Uma foto da TV basta. O botão de voltar é consultado entre as leituras.
+
+[Partida com Random no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3922.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3922.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.22.zip)
+
+## Incluído da 01.21
 
 - **Jiraiya normal** — use **↓ + X** com 2.000 de chakra. Espere o Gamaken aparecer e ficar pronto. Pule sobre ele e pressione **R3** no ar. Use **X**, **Quadrado** ou **Triângulo**. Para descer, use **↓ + R3**.
 - **Zabuza** — use **↓ + Quadrado** com 2.500 de chakra. Depois da ativação da névoa, toque duas vezes para frente ou para trás. **↓ + X** ativa o jutsu de água.
 
 [Gamaken](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Gamaken3921.mp4) · [Névoa](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Mist3921.mp4) · [Gamarinshou](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Ondas3921.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3921.md) · [Fonte](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.21.zip)
 
-Para instalar do zero, siga a ordem [base 0.39](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.pkg) → [0.39.8](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.8.pkg) → [0.39.9](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.9.pkg) → [0.39.10](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.10.pkg) → [0.39.11](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.11.pkg) → [0.39.12](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.12.pkg) → [0.39.14](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.14.pkg) → [0.39.16](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.16.pkg) → [0.39.17](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.17.pkg) → [0.39.18](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.18.pkg) → [0.39.19](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.19.pkg) → [0.39.20](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.20.pkg) → [0.39.21](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.21.pkg).
-
 ## Histórico
+
+As instruções incrementais abaixo são para versões antigas. A 01.22 já contém os recursos necessários.
 
 ## 0.39.20
 

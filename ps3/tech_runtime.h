@@ -155,18 +155,8 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
-    uLongf patch;
-    if((overlay(ROOT "tech3921.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3920.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3919.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3918.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3917.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3916.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3913.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech3910.bin",id,&patch,expected[id].tech) ||
-        overlay(ROOT "tech393.bin",id,&patch,expected[id].tech)) && unpack_book(b,plane,plane+patch)) return 1;
     unsigned n=network32(entry+4);
-    if(n>sizeof packed || !get_at(f,network32(entry),packed,n)) return 0;
+    if(!n || n>sizeof packed || network32(entry)<139*8 || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
     return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
 }

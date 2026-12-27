@@ -35,21 +35,11 @@ static int load_cues(Book *b,int id) {
     FILE *f=fopen(ROOT "cues.bin","rb");
     U8 rec[8];
     if(!f) return 0;
-    uLongf patch;
-    int ok=(overlay(ROOT "cues3921.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3920.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3919.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3918.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3917.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3916.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3913.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues3910.bin",id,&patch,expected[id].cues) ||
-        overlay(ROOT "cues393.bin",id,&patch,expected[id].cues)) && read_cues(&b->cues,plane,plane+patch);
-    if(!ok
-       && (unsigned)id<139 && get_at(f,id*8,rec,8)) {
+    int ok=0;
+    if(get_at(f,id*8,rec,8)) {
         unsigned size=network32(rec+4);
         uLongf len=sizeof plane;
-        if(size && size<=sizeof packed && get_at(f,network32(rec),packed,size) &&
+        if(size && network32(rec)>=139*8 && size<=sizeof packed && get_at(f,network32(rec),packed,size) &&
            crc32(0,packed,size)==expected[id].cues && uncompress(plane,&len,packed,size)==Z_OK) ok=read_cues(&b->cues,plane,plane+len);
     }
     fclose(f);

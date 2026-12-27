@@ -66,6 +66,16 @@ int main(void) {
     a->dash=a->tap=a->charging=a->inputTime=a->vx=a->bufferTime=5;
     action(a,HURT);
     assert(!a->vx && !a->dash && !a->charging && !a->tap && !a->inputTime && !a->bufferTime);
+    // The main loop must not skip to the other fighter after an error.
+    m=(Menu){.screen=READY,.status=-2};
+    assert(!load_fight_step(&m,LOAD_P2,0,0,NULL));
+    assert(!load_fight_step(&m,LOAD_P1,2,0,NULL));
+    assert(load_fight_step(&m,LOAD_P1,0,0,NULL));
+    assert(m.loadNext==1 && !load_fight_step(&m,LOAD_P1,0,0,NULL));
+    m.loadNext=0;m.picks[0][0]=-1;
+    assert(!load_fight_step(&m,LOAD_P1,0,0,NULL));
+    assert(m.loadNext==-1 && m.status==-3 && m.screen==READY);
+    assert(!load_fight_step(&m,LOAD_P2,0,0,NULL));
     assert(!begin_fight(NULL,0) && !game.stage.width && !game.endTick);
     puts("5 blocks, 90 stun ticks, no implicit special or jump cancel OK");
 }
