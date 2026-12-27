@@ -20,6 +20,14 @@ int main(void) {
         unsigned char src[]={b,b,255-b,k};
         assert(air_add_coverage(dst,(b<<16)|(b<<8)|(255-b),k)==air_color(dst,src,2));
     }
+    for(int t=0;t<183;t++) assert(wave_gain(t)==(unsigned)(t<140?256:256-t));
+    for(unsigned k=0;k<=256;k++) for(unsigned b=0;b<=255;b++) {
+        unsigned char rgba[]={b,255-b,b^73,120};
+        unsigned packed=air_source(rgba,k);
+        for(int i=0;i<3;i++) assert(((packed>>(16-i*8))&255)==rgba[i]*k/256);
+        assert((packed>>24)==135);
+    }
     px[3]=0;
+    assert(!air_source(px,256));
     assert(air_color(0xd01020,px,2)==0xd01020);
 }

@@ -1,3 +1,15 @@
+# 0.39.25 | Efeitos de Zabuza
+
+O exportador wave_tracks.py lê a ação 3250, o estado 2770 e os sprites do diretório G6_Zabuza. Usa a mesma rotação em torno do eixo que ride_tracks.py aplica à montaria de Jiraiya. A nova imagem substitui apenas a referência gráfica da onda na técnica 3000. O processo compara as caixas e os tempos dos 61 elementos, compacta o atlas e confere o resumo de cada técnica. A tabela de rotas e as outras dez técnicas permanecem equivalentes. A nova textura usa até 82 pixels no maior eixo, antes eram 70. A rotação é calculada durante a exportação.
+
+Ao carregar o lutador 82, tech_runtime.h confere o registro de tech3925.bin e o CRC antes de abrir o atlas. O registro ocupa o mesmo buffer fixo usado pelos demais lutadores. Uma troca de dados entre pastas ou um fluxo corrompido impede o carregamento. O teste check_identity.sh substitui esse registro por outro fluxo válido e exige a recusa do perfil.
+
+No desenho, view.c usa a idade local do auxiliar. Antes do tick 140, a fonte entra com peso 256. A partir desse quadro o peso vale 256 menos a idade. O fundo permanece com peso 256. O código de air_color.h multiplica as cores antes da soma saturada. A cobertura da borda só se aplica depois. A névoa 6577 usa seu próprio fator, controlado separadamente pelo jogador. O efeito defensivo, o tempo de vida e as colisões não leem essa configuração.
+
+additive_rows.h expande cada linha de textura uma vez e agrupa trechos de quatro pixels alinhados. A PPU pula intervalos vazios e usa adição vetorial saturada em intervalos opacos. Nas bordas semitransparentes cada canal recebe a cobertura específica do pixel. O mapa de intervalos tem 640 bytes na pilha para 1280 colunas. Não há alocação dinâmica por quadro para esse processamento.
+
+O leitor de menu.cfg aceita MBC4 de 36 bytes ou MBC5 de 37, valida tamanho, soma XOR, faixa das opções e as duas permutações de botões. Na leitura de MBC4 ele conserva as 15 opções e os dois controles e inicia a névoa no brilho integral. Salvar gera MBC5. Uma versão mais antiga do executável não lê esse formato.
+
 # 0.39.24 | Apresentação do confronto e animações AIR
 
 Enquanto READY está ativo, a rotina versus desenha a apresentação da 01.13 e o controle permite voltar. No fim das 120 atualizações, start_match prepara os jogadores e a imagem do mapa em uma chamada e só publica FIGHT após a validação. O reinício da luta reutiliza o cenário residente. Um arquivo inválido devolve o jogador à seleção e libera os dados parciais. O jogo não grava loading.txt nem altera o sorteio. Os bancos consolidados da 01.22 e os dois registros da 01.23 continuam sendo validados pelos mesmos CRCs.

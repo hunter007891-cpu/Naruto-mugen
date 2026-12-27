@@ -396,6 +396,7 @@ static void options(const Menu *m,int sound_ok) {
     snprintf(values[SPEED],20,"%+d",v[SPEED]-9);
     snprintf(values[VS_LIFE],20,"%d%%",v[VS_LIFE]*10+50);
     for(int i=MASTER;i<=EFFECT;i++) snprintf(values[i],20,"%d%%",5*v[i]);
+    snprintf(values[MIST_LIGHT],20,"%d%%",25*(1+v[MIST_LIGHT]));
     strcpy(values[REPEAT],repeat[v[REPEAT]]);
     // Keep the authored OptionBG header and bottom caption visible.
     int first=m->row<14?0:m->row-13;
@@ -833,52 +834,10 @@ static void draw_helper(Actor *p) {
     SparkFrame r={f->offset/4,f->w,f->h,0,0,f->time,-1};
     paint_effect(&r,p->artPixels,-p->dir,x,y,scale);
 }
-// AIR A. Expand each source scanline once. For fully covered groups of
-// four pixels use the Cell PPU's saturating vector addition. Edge pixels
-// retain the original alpha calculation, including after texture resizing.
-static void additive_rows(const unsigned char *pixels,int pitch,int height,int top,int h,
-                          int x0,int x1,const int *map) {
-    unsigned rgb[W] __attribute__((aligned(16)));
-    int prev=-1,lo=x0,hi=x1;
-    for(int y=top<0?0:top;y<H && y<top+h;y++) {
-        int v=(y-top)*height/h;
-        if(v!=prev) {
-            const unsigned char *row=pixels+v*pitch*4;
-            for(int x=x0;x<x1;x++) {
-                const unsigned char *c=row+4*map[x];
-                rgb[x]=!c[3]?0:((255u-c[3])<<24)|(c[0]<<16)|(c[1]<<8)|c[2];
-            }
-            // An additive zero cannot change the destination. Compute the
-            // visible bounds once per texture row, including scaled repeats.
-            lo=x0;hi=x1;
-            while(lo<hi && !(rgb[lo]&0xffffffu)) lo++;
-            while(hi>lo && !(rgb[hi-1]&0xffffffu)) hi--;
-            prev=v;
-        }
-        Pixel *dst=screen[y];
-        for(int x=lo;x<hi;) {
-#ifdef __ALTIVEC__
-            if(!(x&3) && x+4<=hi && !((rgb[x]|rgb[x+1]|rgb[x+2]|rgb[x+3])>>24)) {
-                typedef unsigned char Bytes __attribute__((vector_size(16),may_alias));
-                Bytes a,b;
-                memcpy(&a,dst+x,16);memcpy(&b,rgb+x,16);
-                a=__builtin_altivec_vaddubs(a,b);
-                memcpy(dst+x,&a,16);
-                x+=4;
-                continue;
-            }
-#endif
-            unsigned src=rgb[x];
-            if(src>>24) {
-                dst[x]=air_add_coverage(dst[x],src&0xffffff,255-(src>>24));
-            } else if(src) dst[x]=air_add_rgb(dst[x],src);
-            x++;
-        }
-    }
-}
+#include "additive_rows.h"
 // Helper 991 grows from its original world position. Its Explod then
 // switches to the 320x180 screen coordinate system, above both actors.
-static void draw_mist(const Book *b) {
+static void draw_mist(const Book *b,unsigned gain) {
     const Mist *v=&b->mist;
     if(!v->owner || (unsigned)(v->owner-1)>=(unsigned)b->count) return;
     const Technique *m=&b->list[v->owner-1];
@@ -900,7 +859,7 @@ static void draw_mist(const Book *b) {
         int u=(x-left)*f.w/w;
         map[x]=dir<0?f.w-1-u:u;
     }
-    additive_rows(b->bytes+f.off,f.w,f.h,top,h,lo,hi,map);
+    additive_rows(screen,b->bytes+f.off,f.w,f.h,top,h,lo,hi,map,gain);
 }
 // pass 1 draws the scene behind P2, pass 2 draws its authored overlays.
 static void technique_pass(Actor *p,int detached,int pass) {
@@ -982,7 +941,9 @@ static void technique_pass(Actor *p,int detached,int pass) {
             map[x]=((dir<0)^(f.flip&1))?f.w-1-i:i;
         }
         if((f.flip&6)==2 && opacity==255) {
-            additive_rows(b->bytes+f.off,f.w,f.h,top,h,x0,x1,map);
+            unsigned gain=(!free && p->fighter==82 && m->id==3000 && a->kind==1 && a->id==2770)
+                          ?wave_gain(t):256;
+            additive_rows(screen,b->bytes+f.off,f.w,f.h,top,h,x0,x1,map,gain);
             continue;
         }
         for(int y=top<0?0:top;y<H && y<top+h;y++) {
@@ -1268,7 +1229,8 @@ static void battle(const Menu *m) {
     draw_helper(game.p);draw_helper(game.p+1);
     cast_layer(game.p);cast_layer(game.p+1);
     draw_spark(game.p);draw_spark(game.p+1);
-    draw_mist(&game.p[0].book);draw_mist(&game.p[1].book);
+    unsigned gain=64*(1+m->cfg.value[MIST_LIGHT]);
+    draw_mist(&game.p[0].book,gain);draw_mist(&game.p[1].book,gain);
     draw_front(game.ticks,zoom,center,ground,game.floor);
     ground-=shake;
     hud();

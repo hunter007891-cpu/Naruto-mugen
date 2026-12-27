@@ -100,11 +100,11 @@ const char *modes[]={"ARCADE","VERSUS","TEAM ARCADE","TEAM VERSUS","TEAM CO-OP",
 const char *buttons[]={"X","CIRCULO","QUADRADO","TRIANGULO","L1","R1","L2","R2"};
 const char *setting_names[]={"Dificuldade","Vida","Tempo","Velocidade","Vida 1 vs 2",
     "Derrota ao perder aliado","Som","Volume geral","Musica","Efeitos","Animacoes",
-    "Repeticao do direcional","Analogico esquerdo","Rounds","Cauda Naruto infantil","Controle 1","Controle 2",
+    "Repeticao do direcional","Analogico esquerdo","Rounds","Cauda Naruto infantil","Brilho da nevoa","Controle 1","Controle 2",
     "Testar controles","Restaurar padroes","Carregar","Salvar","Voltar"};
-const int limit[]={8,27,12,19,21,2,2,21,21,21,2,3,2,5,2};
+const int limit[]={8,27,12,19,21,2,2,21,21,21,2,3,2,5,2,4};
 void defaults(Settings *cfg) {
-    *cfg=(Settings){{0,7,11,9,10,0,1,20,15,16,1,1,1,1,1},{{0,1,2,3,4,5,6,7},{0,1,2,3,4,5,6,7}}};
+    *cfg=(Settings){{0,7,11,9,10,0,1,20,15,16,1,1,1,1,1,3},{{0,1,2,3,4,5,6,7},{0,1,2,3,4,5,6,7}}};
 }
 int valid(const Settings *cfg) {
     for(int i=0;i<MAP1;i++) if(cfg->value[i]>=limit[i]) return 0;
@@ -119,7 +119,7 @@ int valid(const Settings *cfg) {
     return 1;
 }
 int settings_file(Settings *cfg,const char *path,int save) {
-    unsigned char bytes[sizeof(Settings)+5]={'M','B','C',4};
+    unsigned char bytes[sizeof(Settings)+5]={'M','B','C',5};
     if(save) {
         if(!valid(cfg)) return 0;
         memcpy(bytes+4,cfg,sizeof *cfg);
@@ -127,14 +127,23 @@ int settings_file(Settings *cfg,const char *path,int save) {
     }
     FILE *fp=fopen(path,save?"wb":"rb");
     if(!fp) return 0;
-    int ok=save?fwrite(bytes,sizeof bytes,1,fp):fread(bytes,sizeof bytes,1,fp);
+    size_t n=save?fwrite(bytes,1,sizeof bytes,fp):fread(bytes,1,sizeof bytes,fp);
+    int ok=save || (fgetc(fp)==EOF && !ferror(fp));
     if(fclose(fp) || !ok) return 0;
-    if(save) return 1;
+    if(save) return n==sizeof bytes;
     unsigned char check=0;
-    for(unsigned i=0;i<sizeof bytes;i++) check^=bytes[i];
+    for(size_t i=0;i<n;i++) check^=bytes[i];
+    if(check) return 0;
     Settings tmp;
-    memcpy(&tmp,bytes+4,sizeof tmp);
-    if(check || memcmp(bytes,"MBC\4",4) || !valid(&tmp)) return 0;
+    if(n==sizeof bytes && !memcmp(bytes,"MBC\5",4)) {
+        memcpy(&tmp,bytes+4,sizeof tmp);
+    } else if(n==36 && !memcmp(bytes,"MBC\4",4)) {
+        // MBC4 kept both pad layouts immediately after the 15 options.
+        defaults(&tmp);
+        memcpy(tmp.value,bytes+4,15);
+        memcpy(tmp.map,bytes+19,16);
+    } else return 0;
+    if(!valid(&tmp)) return 0;
     *cfg=tmp;
     return 1;
 }

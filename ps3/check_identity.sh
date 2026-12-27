@@ -13,7 +13,7 @@ import struct, subprocess, sys, zlib
 from pathlib import Path
 
 game,tmp=map(Path,sys.argv[1:])
-files=['poses','retreat','tech','cues','tech3923','cues3923','impact3911','windows3912','guide','cancel']
+files=['poses','retreat','tech','cues','tech3923','cues3923','tech3925','impact3911','windows3912','guide','cancel']
 sandbox=tmp/'substitutions'
 sandbox.mkdir()
 for name in files:
@@ -33,8 +33,8 @@ for name in files:
     with path.open('rb') as f:
         records=((i,read(f,i)) for i in range(134))
         dst,old=next((i,r) for i,r in records if r)
-        if name.endswith("3923"):
-            assert dst==47
+        if name.endswith(("3923","3925")):
+            assert dst==(82 if name.endswith("3925") else 47)
             with (game/(name[:4]+'.bin')).open('rb') as backup:
                 other=read(backup,0)
         else:

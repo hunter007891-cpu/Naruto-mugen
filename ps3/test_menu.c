@@ -68,6 +68,24 @@ int main(int argc,char **argv) {
     move_menu(&m,SELECT);assert(m.screen==SETTINGS);
     assert(m.cfg.value[KID_AURA]);
     m.cfg.value[KID_AURA]=0;
+    assert(m.cfg.value[MIST_LIGHT]==3 && limit[MIST_LIGHT]==4);
+    unsigned char old[36]={'M','B','C',4};
+    memcpy(old+4,m.cfg.value,15);
+    memcpy(old+19,m.cfg.map,16);
+    for(int i=0;i<35;i++) old[35]^=old[i];
+    Settings migrated;
+    FILE *legacy=fopen(argv[1],"wb");
+    assert(legacy && fwrite(old,1,sizeof old,legacy)==36 && !fclose(legacy));
+    assert(settings_file(&migrated,argv[1],0) && !memcmp(&migrated,&m.cfg,sizeof migrated));
+    for(int i=0;i<3;i++) {
+        legacy=fopen(argv[1],"wb");
+        old[35]^=1;
+        assert(fwrite(old,1,i==1?35:36,legacy)==(i==1?35:36));
+        if(i==2)fputc(1,legacy);
+        fclose(legacy);
+        assert(!settings_file(&migrated,argv[1],0) && !memcmp(&migrated,&m.cfg,sizeof migrated));
+    }
+    m.cfg.value[MIST_LIGHT]=0;
     assert(settings_file(&m.cfg,argv[1],1));
     Settings loaded;
     assert(settings_file(&loaded,argv[1],0) && !memcmp(&loaded,&m.cfg,sizeof loaded));

@@ -19,6 +19,9 @@ class Mounted(Export):
         # AngleDraw rotates the art around its axis, never the AIR rectangles.
         angle = int(self.get(3350 if anim==3008 else 3510,'angledraw')[0]['value'].split('+')[0])
         assert angle in (-30,-20)
+        return self.rotated_frame(angle,anim,j,scale,cap,blend)
+
+    def rotated_frame(self,angle,anim,j,scale,cap,blend):
         original = self.sff.sprite
         def rotate(key):
             image,x,y=original(key)

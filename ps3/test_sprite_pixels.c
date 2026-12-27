@@ -2,10 +2,16 @@
 // exporter. Compare visible RGBA (transparent RGB is not displayed).
 #include "sff.h"
 int main(int argc,char **argv) {
-    if(argc!=2 || !sff_open(argv[1]) || sprites.version!=2) return 2;
+    int duplicates=argc==3 && !strcmp(argv[2],"--duplicates");
+    if((argc!=2 && !duplicates) || !sff_open(argv[1]) || sprites.version!=2) return 2;
     for(unsigned i=0;i<sprites.count;i++) {
         const SpriteRec *s=sprites.rec+i;
         if(sprite_id(s->g,s->i)!=(int)i) continue;
+        if(duplicates) {
+            unsigned j=0;
+            while(j<i && (sprites.rec[j].g!=s->g || sprites.rec[j].i!=s->i)) j++;
+            if(j==i) continue;
+        }
         int w,h;
         if(!decode_sprite(i,&w,&h)) {
             fprintf(stderr,"failed sprite %u,%u\n",s->g,s->i);

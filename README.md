@@ -1,19 +1,19 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.24
+# Mugen Battle Clímax para PS3 HEN | 0.39.25
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 ou 01.23 completa | [Patch 01.24 · 5,6 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.24.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.24 · 587 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.24.pkg) |
+| 01.22, 01.23 ou 01.24 completa | [Patch 01.25 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.25.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.25 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.25.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.24** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.25** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
 
-## O que mudou na 01.24
+## O que mudou na 01.25
 
-A tela de confronto voltou ao formato da 01.13, com os retratos, a transição e “Carregando...”. A seleção aleatória continua disponível. As validações de personagem e mapa ocorrem antes da luta. Também ajustei o ciclo da névoa de Zabuza e a leitura de animações e sprites de personagens adicionados por pasta.
+O especial de água do Zabuza agora usa a inclinação do arquivo do PC e reduz a luz no final da onda. Para enxergar melhor durante a luta, abra **Opções → Brilho da névoa** e escolha **25%, 50%, 75% ou 100%**. O padrão é 100%. Se quiser manter o ajuste entre partidas futuras, escolha **Salvar**. O vídeo usa 25%. O sorteio e a tela VS clássica continuam como na 01.24.
 
-[Vídeo de Zabuza contra Jiraiya](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3924.mp4) · [Relatório da 01.24](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3924.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.24.zip)
+[Vídeo de Zabuza contra Jiraiya](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Duelo3925.mp4) · [Relatório da 01.25](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3925.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.25.zip)
 
 ## Jiraiya normal em cima do Gamaken
 

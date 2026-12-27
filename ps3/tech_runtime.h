@@ -154,6 +154,10 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
 }
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
+    if(id==82) {
+        uLongf len;
+        return overlay(ROOT "tech3925.bin",id,&len,0x71fc86dcu) && unpack_book(b,plane,plane+len);
+    }
     if(id==47) {
         uLongf len;
         return overlay(ROOT "tech3923.bin",id,&len,0xa107a7b0u) && unpack_book(b,plane,plane+len);

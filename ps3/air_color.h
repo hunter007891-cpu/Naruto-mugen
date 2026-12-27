@@ -1,4 +1,20 @@
 #pragma once
+
+// State 2770 switches Trans from Add to AddAlpha (256-time,256).
+// Apply the source factor before saturation, independently of edge coverage.
+static inline unsigned wave_gain(int tick) {
+    return tick<140?256u:tick>=256?0u:256u-tick;
+}
+static inline unsigned air_source(const unsigned char *c,unsigned gain) {
+    if(!c[3]) return 0;
+    unsigned rb=((unsigned)c[0]<<16)|c[2];
+    unsigned g=c[1];
+    if(gain!=256) {
+        rb=((rb*gain)>>8)&0xff00ffu;
+        g=g*gain>>8;
+    }
+    return ((255u-c[3])<<24)|rb|(g<<8);
+}
 // AIR A = src + dst, A1 = src + dst/2, S = dst - src.
 // Apply texture coverage after saturation, including partially transparent edges.
 static inline unsigned air_color(unsigned dst,const unsigned char *c,int mode) {

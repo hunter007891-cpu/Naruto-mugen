@@ -1,24 +1,25 @@
-# PS3 | 0.39.24
+# PS3 | 0.39.25
 
 ## Compilar a atualização e o pacote completo
 
-Extraia [Fonte-0.39.24.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.24.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
+Extraia [Fonte-0.39.25.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.25.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
 
     bash tools/setup.sh
     S=/workspace/scratch
     USRDIR="$GAME/USRDIR"
-    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3923"
-    ENGINE="$PWD/upstream" BANKS="$S/banks3923" BASE22="$USRDIR" bash ps3/patch.sh
+    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3925"
+    python3 -B ps3/wave_tracks.py "$ROOT" "$USRDIR" "$S/banks3925"
+    ENGINE="$PWD/upstream" BANKS="$S/banks3925" BASE22="$USRDIR" bash ps3/patch.sh
 
-Para compilar usando os registros distribuídos, extraia [Recursos-Patch-0.39.23.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.23.zip) em $S/banks3923 no lugar da geração por ride_tracks.py. O exportador usa Pillow. O manifesto assets3923.sha256 verifica os arquivos resultantes. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3924 em $S ou no diretório absoluto OUT informado.
+O ZIP de fontes da 01.25 inclui os três registros em banks3925/. Para usar esses arquivos, copie o diretório para $S/banks3925 e pule apenas as duas chamadas Python. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3925.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3925 em $S ou no diretório absoluto OUT informado.
 
 ## Reproduzir os testes
 
-Instale o patch sobre uma cópia da 01.23 ou da 01.22 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
+Instale o patch sobre uma instalação completa entre 01.22 e 01.24 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
 
-    BASE=$(cat "$S/patchpath3924")
-    python3 ps3/check_install.py "$S/Patch-0.39.24.pkg" "$BASE/build/delta" "$GAME"
-    python3 ps3/check_install.py "$S/BattleClimax-0.39.24.pkg" "$BASE/build/pkg" "$CLEAN"
+    BASE=$(cat "$S/patchpath3925")
+    python3 ps3/check_install.py "$S/Patch-0.39.25.pkg" "$BASE/build/delta" "$GAME"
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.25.pkg" "$BASE/build/pkg" "$CLEAN"
     bash ps3/check.sh
     bash ps3/check_identity.sh "$GAME/USRDIR"
     bash ps3/check_stage_load.sh "$GAME/USRDIR" "$PWD/upstream/include"
@@ -31,6 +32,8 @@ Instale o patch sobre uma cópia da 01.23 ou da 01.22 e defina GAME com a pasta 
     cmp actual-modes.tsv "$S/modos.tsv"
     gcc -std=c11 -O2 -Wall -Wno-unused-function -fsanitize=undefined ps3/test_sprite_pixels.c -lz -o "$S/checkpix"
     python3 -B ps3/check_sprite_pixels.py "$S/checkpix" "$ROOT"/chars/{G6_Jiraiya,G6_Zabuza,G6_Jiraiya_Sennin}/*.sff
+    python3 -B ps3/check_sff_tables.py "$ROOT" slots "$S/checkpix" > "$S/tables.tsv"
+    cmp sff-tables.tsv "$S/tables.tsv"
     python3 -B ps3/check_bodies.py "$ROOT" "$GAME/USRDIR" < slots
     bash ps3/test_load_ppu.sh "$BASE"
 
@@ -38,11 +41,12 @@ Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira 
 
     WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 duelo
     bash ps3/video.sh duelo
+    python3 ps3/check_mist_video.py "$S" 3925
 
 ## Referência histórica da 01.21 e anteriores
 
 
-Os procedimentos antigos a seguir usam os dados e commits correspondentes a cada versão. Para a 01.24 use apenas o procedimento acima.
+Os procedimentos antigos a seguir usam os dados e commits correspondentes a cada versão. Para a 01.25 use apenas o procedimento acima.
 
 ## Gerar os registros novamente a partir do PC
 
