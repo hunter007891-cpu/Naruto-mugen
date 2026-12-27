@@ -1,3 +1,13 @@
+# 0.39.24 | Apresentação do confronto e animações AIR
+
+Enquanto READY está ativo, a rotina versus desenha a apresentação da 01.13 e o controle permite voltar. No fim das 120 atualizações, start_match prepara os jogadores e a imagem do mapa em uma chamada e só publica FIGHT após a validação. O reinício da luta reutiliza o cenário residente. Um arquivo inválido devolve o jogador à seleção e libera os dados parciais. O jogo não grava loading.txt nem altera o sorteio. Os bancos consolidados da 01.22 e os dois registros da 01.23 continuam sendo validados pelos mesmos CRCs.
+
+O importador conserva o índice de LoopStart em cada pose de movimento e em cada animação básica do jogador. Quadros finais de duração negativa permanecem no último elemento de poses repetitivas. Os ataques conservam o encerramento de estado. A névoa da ação 6577 usa os oito elementos iniciais uma vez por instância. O auxiliar 991 e o Explod possuem idades distintas. Cada repetição continua do elemento 9 até o 30.
+
+No SFF2, o último registro de cada par grupo e imagem tem prioridade na consulta por nome, seguindo o exportador deste projeto. Vínculos numéricos continuam apontando para o registro exato. A leitura de PNG indexado desfaz os filtros em bytes antes de expandir índices de 1, 2 ou 4 bits de trás para a frente. As imagens indexadas maiores que o buffer RGBA passam direto do plano de índices para o recorte visível no atlas do jogador, dentro do limite de cinco milhões de pixels. A renderização aditiva ignora margens sem contribuição de cor antes de processar as repetições verticais.
+
+## Histórico técnico
+
 # 0.39.23 | Estados da montaria de Jiraiya
 
 O exportador ride_tracks.py consulta a pasta G6_Jiraiya e confere os três comandos do estado 3001 em Jiraiya.cmd. Os estados 504, 3008, 3009 e 3010 entram no registro 47. A geração verifica que as técnicas antigas permanecem no registro. O loader usa tech3923.bin e cues3923.bin apenas para esse índice, com CRC próprio para cada registro. As demais posições usam os bancos da 01.22. Os dois arquivos novos fazem parte tanto do patch quanto do pacote completo.
