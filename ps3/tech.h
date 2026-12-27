@@ -3,12 +3,12 @@
 #include "cues.h"
 #include "impact.h"
 #include "hit_windows.h"
-enum {TECH_CLSN=64, TECH_BYTES=9000000, TECH_PARTS=128, LIVE_PARTS=40};
+enum {TECH_CLSN=64, TECH_BYTES=9450000, TECH_PARTS=128, LIVE_PARTS=40};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
 enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP,PULSE_OP,MISS_OP,BODY_MIN_OP,WINDOW_OP,
       RANGE_VX_OP,DIVE_OP,NO_PUSH_OP,ENTRY_POWER_OP,SHRINK_OP,AIR_CANCEL_OP,RANGE_POS_OP,TRACK_VEL_OP,
       HELD_FINISH_OP,ON_HIT_COST_OP,EXIT_BACK_OP,ORB_BIND_OP,TRAP_OP,LEFT_EDGE_OP,MIST_OP};
-enum {MIST_FORWARD=64,MIST_BACK,MIST_DODGE,RIDE,RIDE_A,RIDE_B,RIDE_C};
+enum {MIST_FORWARD=64,MIST_BACK,MIST_DODGE,RIDE,RIDE_A,RIDE_B,RIDE_C,RIDE_CHARGE,RIDE_FLAME,RIDE_RAIN,RIDE_ORB};
 typedef struct {
     int owner,part,age,active,expand,end,x,y,dir;
     int evade,tap,remaining,air;
@@ -42,7 +42,7 @@ typedef struct {
     int victimDamage,helperTick,capture,held,branchEnd,reversed,targetDelay;
     int pending,contactState,contactType,pauseLeft,velocity;
     Mist mist;
-    int mountButton;
+    int mountButton,rideTime;
     unsigned seed;
     int jitter[TECH_PARTS][3];
     CueBank cues;
@@ -83,6 +83,7 @@ static inline int capture_scene(const Book *b) {
 }
 static inline int art_tick(const Part *a,int age) {
     if(a->kind>=SHURIKEN) return age%4;
+    if(a->kind==TEMPLATE && a->id==3160 && a->near>0) return age%a->near;
     if((a->kind&3)==2 && !a->attack && a->near>0 && a->near<=480) return age%a->near;
     return age;
 }

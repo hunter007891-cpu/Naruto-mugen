@@ -905,7 +905,13 @@ static void technique_pass(Actor *p,int detached,int pass) {
     for(int j=0;j<(detached?LIVE_PARTS:m->count);j++) {
         const struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
+        if(free && free->mount && b->current) {
+            int k=b->list[b->current-1].key;
+            if(k==RIDE_FLAME || k==RIDE_RAIN) continue;
+        }
         const Part *a=free?&b->list[free->move-1].part[free->part]:m->part+j;
+        if(free && b->list[free->move-1].key==RIDE_RAIN &&
+           (a->id==431 || a->id==432) && free->age>=80) continue;
         int layer=a->kind&~8;
         if(pass==1 && layer!=SCENE_BACKDROP) continue;
         if(pass==2 && layer!=SCENE_SCREEN && layer!=SCENE_TARGET && a->kind!=5) continue;
@@ -962,6 +968,8 @@ static void technique_pass(Actor *p,int detached,int pass) {
         }
         if(left>=W || left+w<=0 || top+h<=0 || top>=H) continue;
         int opacity=a->kind==RICOCHET && t>=10?256-20*t:255;
+        if(free && a->id==3160 && b->list[free->move-1].key==RIDE_FLAME && free->age>=200)
+            opacity=255-(free->age-200)*25;
         if(opacity<=0) continue;
         int map[W],x0=left<0?0:left,x1=left+w>W?W:left+w;
         for(int x=x0;x<x1;x++) {

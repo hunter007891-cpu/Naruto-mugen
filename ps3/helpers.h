@@ -132,6 +132,9 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
     if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,age,0,0,0,NULL);
+    if(m->key==RIDE_RAIN || m->key==RIDE_FLAME) {
+        rider_child(b,f,s,p);return;
+    }
     if(f->mount || (id==3437 && s->kind==TEMPLATE && template_index(m,3400)>=0)) {
         advance_mount(b,m,f,s,p,q);return;
     }
@@ -202,7 +205,8 @@ static void helper_override(Actor *q,Rect attack,int damage,int stun) {
         if(!f->move) continue;
         Technique *m=b->list+f->move-1;
         Part *s=m->part+f->part;
-        if(f->hurt || (f->mount && s->id==3402)) continue;
+        if(f->hurt || (f->mount && (s->id==3402 || guarded_mount(b))) ||
+           m->key==RIDE_RAIN || m->key==RIDE_FLAME) continue;
         if(s->kind!=TEMPLATE && s->kind!=ASSIST && s->kind!=SHURIKEN) continue;
         int rects[256];ArtFrame frame;
         if(!tech_geometry(b,s,s->kind==SHURIKEN?f->age%4:helper_age(s,f->age),&frame,NULL,rects)) continue;

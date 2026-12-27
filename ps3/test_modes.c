@@ -104,6 +104,58 @@ static void mount(int side,int button) {
     printf("ride\t%d\t%d\t%d\t%d\n",side,button,water,dealt);
     round_end();assert(!helper());
 }
+static void mounted_special(int side,int which,int low) {
+    setup(side,which==0?880:560,2000,OK);
+    Book *b=&a->book;
+    b->seed=120;
+    for(int t=0;t<95;t++) step(0,0);
+    step(UP,UP);step(0,0);step(0,R3);
+    assert(root()==3001);
+    for(int t=0;t<12;t++) step(0,0);
+    if(which<0) {
+        int held=low?R3:FAST_LEFT;
+        a->power=low?500:2935;
+        step(0,held);
+        assert(root()==504);
+        for(int t=0;t<10;t++)step(0,held);
+        if(low) {
+            assert(a->power==600);
+            step(0,0);
+        }
+        assert(root()==3001 && a->power==(low?610:3000));
+        printf("charge\t%d\t%d\n",side,a->power);
+        return;
+    }
+    int f=side>0?RIGHT:LEFT,key=(int[]){OK,RANDOM,HELP}[which];
+    int cost=which==2?3000:2000;
+    a->power=cost-low;
+    step(DOWN,DOWN);step(f,DOWN|f);step(0,f);step(key,f|key);
+    assert(root()==(low?3005:3008)+which && a->power==(low?cost-1:0));
+    if(low) return;
+    int drops=0,fall=0,smoke=0,orb=0,landed=0;
+    for(int t=0;t<350;t++) {
+        step(0,0);
+        if(root()==3010 && b->tick>=105) orb++;
+        for(int k=0;k<LIVE_PARTS;k++) {
+            struct FreeShot *g=b->freeShot+k;
+            if(!g->move) continue;
+            Part *s=&b->list[g->move-1].part[g->part];
+            if((s->id==431 || s->id==432)) {
+                if(!g->age)drops++;
+                if(g->y<0) fall++;
+                else landed++;
+            }
+            if(s->id==3160 && !g->age)smoke++;
+        }
+    }
+    printf("special\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",side,which,root(),a->y,10000-q->hp,drops,fall,landed,smoke,orb);
+    assert(q->hp==10000-((int[]){280,128,130})[which]);
+    assert(root()==(which==2?0:3001) && a->y==(which==2?0:-528));
+    if(which==0)assert(smoke==14);
+    if(which==1)assert(drops==12 && fall && landed);
+    if(which==2)assert(orb);
+    round_end();assert(!helper());
+}
 int main(void) {
     game.life=10000;
     decode(q,stdin);q->fighter=100;assert(switch_bank(q,0));
@@ -113,6 +165,11 @@ int main(void) {
         if(id!=47 && id!=82)continue;
         a->fighter=id;assert(switch_bank(a,0));
         assert(!fseek(f,id*sizeof a->rules,SEEK_SET) && fread(a->rules,1,sizeof a->rules,f)==sizeof a->rules);
+        unsigned seed=a->book.seed;
+        if(id==47)for(int d=-1;d<=1;d+=2)
+            for(int special=-1;special<=2;special++)for(int low=0;low<=1;low++)
+                mounted_special(d,special,low);
+        a->book.seed=seed;
         for(int d=-1;d<=1;d+=2) for(int j=0;j<4;j++)
             if(id==47)mount(d,j-1);else fog(d,j&1,j/2);
     }

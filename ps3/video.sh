@@ -4,7 +4,8 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 cd /workspace/scratch
 tag=398
 name=Combate398
-case ${1:-} in sorteio22) tag=sorteio3922; name=Sorteio3922 ;; esac
+case ${1:-} in montaria) tag=montaria3923; name=Montaria3923 ;; esac
+case ${1:-} in sorteio23) tag=sorteio3923; name=Sorteio3923 ;; esac
 case ${1:-} in gamaken|mist|ondas) tag=${1}3921; name=${1^}3921 ;; esac
 case ${1:-} in canto|esfera) tag=${1}3920; name=${1^}3920 ;; esac
 case ${1:-} in nevoa|eremita) tag=${1}3919; name=${1^}3919 ;; esac

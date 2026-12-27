@@ -388,7 +388,7 @@ static void start_intro(void) {
 void fight_checkpoint(const Menu *m,const char *step) {
     FILE *out=fopen(ROOT "loading.txt","w");
     if(!out) return;
-    fprintf(out,"01.22 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
+    fprintf(out,"01.23 | mapa=%d | P1=%d | P2=%d | %s\n",m->stage,m->picks[0][0],m->picks[1][0],step);
     fclose(out);
 }
 unsigned char *stage_workspace(size_t *capacity) {

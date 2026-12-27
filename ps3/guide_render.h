@@ -51,7 +51,19 @@ static void guide_line(const Menu *m,int side,int index,int y) {
     for(int i=0;i<a->book.count;i++) {
         const Technique *t=a->book.list+i;
         int k=t->key;
-        if(k>=MIST_FORWARD || (k>11 && k<=24) || index--) continue;
+        if((k>=MIST_FORWARD && k<RIDE_CHARGE) || (k>11 && k<=24) || index--) continue;
+        if(k>=RIDE_CHARGE) {
+            label(338,y,INK,"Gamaken  /  #%d   energia %d",t->id,t->cost);
+            if(k==RIDE_CHARGE) {
+                label(338,y+27,0x8b2923,"Segure R3 ou %s",buttons[m->cfg.map[side][7]]);
+                label(338,y+54,INK,"Carga montado  /  ate 3000");
+            } else {
+                int button=k-RIDE_FLAME;
+                label(338,y+27,0x8b2923,"D, DF, F + %s",pad_name(m,side,button));
+                label(338,y+54,INK,"Montado  /  CMD %d quadros",a->cmd.commands[button].time);
+            }
+            return;
+        }
         int repeat=k>24;
         if(repeat) k-=24;
         int debit=t->cost;

@@ -1,45 +1,44 @@
-# PS3 | 0.39.22
+# PS3 | 0.39.23
 
-O jogador só precisa do PKG completo. As instruções abaixo servem para desenvolvimento em Debian 13 com PSL1GHT, GCC, Make, zlib e Python 3.11 ou superior.
+## Compilar a atualização e o pacote completo
 
-## Recompilar o jogo
-
-Extraia [Fonte-0.39.22.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.22.zip) em /workspace/Naruto-mugen. Instale o PKG completo da 01.22 no RPCS3. Defina GAME como o caminho da instalação NMBC00039. A árvore upstream no ZIP inclui as fontes auxiliares, Makefile e cabeçalhos. Use uma pasta nova para os dados de saída.
+Extraia [Fonte-0.39.23.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.23.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
 
     bash tools/setup.sh
     S=/workspace/scratch
     USRDIR="$GAME/USRDIR"
-    python3 -B ps3/consolidate.py "$USRDIR" "$S/assets3922" > "$S/records.tsv"
-    ENGINE="$PWD/upstream" BANKS="$S/assets3922" bash ps3/patch.sh
+    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3923"
+    ENGINE="$PWD/upstream" BANKS="$S/banks3923" BASE22="$USRDIR" bash ps3/patch.sh
 
-A saída padrão é /workspace/scratch/BattleClimax-0.39.22.pkg. Para escolher outro diretório, defina OUT com um caminho absoluto existente. O arquivo patchpath3922 nesse diretório contém o caminho da compilação. A consolidação também aceita uma instalação 01.21 completa. O manifesto rejeita dados divergentes.
+Para compilar usando os registros distribuídos, extraia [Recursos-Patch-0.39.23.zip](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Recursos-Patch-0.39.23.zip) em $S/banks3923 no lugar da geração por ride_tracks.py. O exportador usa Pillow. O manifesto assets3923.sha256 verifica os arquivos resultantes. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3923 em $S ou no diretório absoluto OUT informado.
 
-## Validar a instalação
+## Reproduzir os testes
 
-    python3 ps3/check_install.py "$S/BattleClimax-0.39.22.pkg" "$(cat "$S/patchpath3922")/build/pkg" "$GAME"
+Instale o patch sobre 01.22 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
+
+    BASE=$(cat "$S/patchpath3923")
+    python3 ps3/check_install.py "$S/Patch-0.39.23.pkg" "$BASE/build/delta" "$GAME"
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.23.pkg" "$BASE/build/pkg" "$CLEAN"
     bash ps3/check.sh
-    bash ps3/check_identity.sh "$USRDIR"
-    bash ps3/check_stage_load.sh "$USRDIR" "$PWD/upstream/include"
-    bash ps3/check_routes.sh "$USRDIR" profiles > "$S/replay.tsv"
+    bash ps3/check_identity.sh "$GAME/USRDIR"
+    bash ps3/check_routes.sh "$GAME/USRDIR" profiles > "$S/replay.tsv"
     python3 -B ps3/verify_profiles.py "$S/replay.tsv"
-    cmp installed.tsv "$S/replay.tsv"
-    bash ps3/check_routes.sh "$USRDIR" finish > "$S/final.tsv"
-    cmp finished.tsv "$S/final.tsv"
-    bash ps3/check_routes.sh "$USRDIR" modes > "$S/modos.tsv"
-    cmp modes.tsv "$S/modos.tsv"
+    cmp actual-installed.tsv "$S/replay.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" finish > "$S/final.tsv"
+    cmp actual-finished.tsv "$S/final.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" modes > "$S/modos.tsv"
+    cmp actual-modes.tsv "$S/modos.tsv"
+    bash ps3/test_load_ppu.sh "$BASE"
 
-Para testar a abertura de lutas em lote, use uma instalação limpa do RPCS3, sem pastas extras. O script a seguir monta um executável de teste separado com os objetos da mesma compilação. Abra o ELF indicado na última linha pelo RPCS3. Ele grava load-test.tsv na USRDIR e sai após a última dupla. A coluna de tempo inclui leitura, preparação e desenho do primeiro quadro. Esse ELF não substitui o EBOOT distribuído.
+Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira USRDIR/load-test.tsv. O binário de diagnóstico reutiliza os objetos do jogo e substitui a entrada para carregar e desenhar uma sequência de confrontos. Não o inclua no PKG. Para capturar o jogo normal em um display virtual com o dispositivo Game.monitor configurado, use o roteiro montaria ou sorteio23 em uma sessão nova do RPCS3.
 
-    bash ps3/test_load_ppu.sh "$(cat "$S/patchpath3922")"
-
-Com o dispositivo virtual de captura do projeto ativo e o jogo normal aberto no RPCS3, execute os roteiros abaixo. O sorteio depende do relógio.
-
-    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 sorteio22
-    bash ps3/video.sh sorteio22
+    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 montaria
+    bash ps3/video.sh montaria
 
 ## Referência histórica da 01.21 e anteriores
 
-Os procedimentos antigos a seguir usam os dados e commits correspondentes a cada versão. Para a 01.22 use apenas o procedimento acima.
+
+Os procedimentos antigos a seguir usam os dados e commits correspondentes a cada versão. Para a 01.23 use apenas o procedimento acima.
 
 ## Gerar os registros novamente a partir do PC
 

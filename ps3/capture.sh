@@ -7,7 +7,8 @@ export HOME=$PWD PULSE_SERVER=unix:$PWD/pa/socket
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
-case ${3:-} in sorteio22) tag=sorteio3922 ;; esac
+case ${3:-} in montaria) tag=montaria3923 ;; esac
+case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
 case ${3:-} in gamaken|mist|ondas) tag=${3}3921 ;; esac
 case ${3:-} in canto|esfera) tag=${3}3920 ;; esac
 case ${3:-} in nevoa|eremita) tag=${3}3919 ;; esac
@@ -57,7 +58,7 @@ case $tag in
     sakura3916) keys Down Down Right Right Right Right; pause ;;
     tsunade3916) keys Down Down Down Down Down Right; pause ;;
     carga3915) pause ;;
-    sorteio3922|sorteado3917|aleatorio3916|random3915|sorteio3914) keys Up Left; pause ;;
+    sorteio3923|sorteado3917|aleatorio3916|random3915|sorteio3914) keys Up Left; pause ;;
     mapa3914) keys Down Down Left Left Left; pause ;;
     cauda3914|retorno3914) keys e Right Right; sleep 2 ;;
     marca3914) keys e Right Right Right; sleep 2 ;;
@@ -74,7 +75,7 @@ case $tag in
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
     tenten398) keys Down Down Down Left Left; pause ;;
-    gamaken3921) keys Down Down Down Down Down Right Right; pause ;;
+    gamaken3921|montaria3923) keys Down Down Down Down Down Right Right; pause ;;
     ondas3921|canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
     mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
@@ -82,12 +83,12 @@ case $tag in
     *) keys Left; pause ;;
 esac
 keys x; pause
-if [[ $tag == sorteio3922 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3923 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
 # Catalog of the clean update, default training stage 3, bonus maps 29/30.
-if [[ $tag == sorteio3922 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == sorteio3923 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
 if [[ $tag == carga3915 ]]; then
     # Cancel a healthy load, try a truncated SFF, then retry without restarting.
     keys x; sleep .38; keys c; sleep 1.2
@@ -117,7 +118,15 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == gamaken3921 ]];then
+if [[ $tag == montaria3923 ]];then
+    sleep 2
+    xdotool keydown Down; sleep .13; keys x; xdotool keyup Down
+    sleep 1.45; xdotool key --delay 100 Up g; sleep 1
+    motion z; sleep 5
+    motion x; sleep 5
+    motion v; sleep 6
+    keys x z v; sleep 2
+elif [[ $tag == gamaken3921 ]];then
     sleep 2
     xdotool keydown Down; sleep .13; keys x; xdotool keyup Down
     sleep 1.45
@@ -188,7 +197,7 @@ elif [[ $tag == carga3915 ]]; then
     sleep 2; hold Right .30; sleep .3
     motion x; sleep 4; reverse x; sleep 5
     hold Right .42; keys x x x; sleep 2
-elif [[ $tag == sorteio3922 || $tag == *3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then
+elif [[ $tag == sorteio3923 || $tag == *3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then
     sleep 3; hold Right .5; sleep .35; keys x x x x; sleep 2
     hold Right .35; keys z z z; sleep 1.3
     hold Right .25; keys v v v; sleep 1.5
@@ -295,7 +304,7 @@ else
     motion x; sleep 4
 fi
 keys Return Down x; sleep 2; keys Down; sleep 2
-if [[ $tag == sorteio3922 || $tag == *3915 || $tag == sorteado3917 || $tag == aleatorio3916 ]]; then keys Down; sleep 2; fi
+if [[ $tag == sorteio3923 || $tag == *3915 || $tag == sorteado3917 || $tag == aleatorio3916 ]]; then keys Down; sleep 2; fi
 keys Right; sleep 2; keys c Down x; sleep 3
 kill -INT "$record"
 wait "$record" || [[ $? == 255 ]]

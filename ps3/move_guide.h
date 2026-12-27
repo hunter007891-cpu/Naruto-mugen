@@ -48,7 +48,7 @@ static inline int guide_count(const Actor *a) {
     for(int j=0;j<6;j++) if(guide_slot(a,j%3,j/3)>=0) count++;
     for(int i=0;i<a->book.count;i++) {
         int k=a->book.list[i].key;
-        if(k<=11 || (k>24 && k<MIST_FORWARD)) count++;
+        if(k<=11 || (k>24 && k<MIST_FORWARD) || k>=RIDE_CHARGE) count++;
     }
     for(int b=0;b<3;b++) {
         int k=guide_slot(a,b,0);

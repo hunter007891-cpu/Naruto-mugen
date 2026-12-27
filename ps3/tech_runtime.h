@@ -99,7 +99,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     for(int i=0;i<count;i++) {
         Technique *m=b->list+i;
         if(!read_words(&p,end,m,12) || m->dim<0 || m->dim>255 || m->fadeStep<0 || m->fadeStep>255 || m->fadeStart<0 || m->fadeStart>480 || m->count<1 || m->count>TECH_PARTS || m->superTime<0 || m->superTime>480 || m->moveTime<0 || m->moveTime>m->superTime || m->sounds<0 ||
-           m->sounds>12 || m->key<1 || (m->key>33 && m->key<MIST_FORWARD) || m->key>RIDE_C || m->cost<(m->key<=10) || m->cost>9000) return 0;
+           m->sounds>12 || m->key<1 || (m->key>33 && m->key<MIST_FORWARD) || m->key>RIDE_ORB || m->cost<(m->key<=10) || m->cost>9000) return 0;
         m->direct=m->events=m->duration=0;
         int deferred=0;
         for(int j=0;j<m->count;j++) {
@@ -154,6 +154,10 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
 }
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
+    if(id==47) {
+        uLongf len;
+        return overlay(ROOT "tech3923.bin",id,&len,0xa107a7b0u) && unpack_book(b,plane,plane+len);
+    }
     if(id<0 || id>=139 || !get_at(f,id*8,entry,8)) return 0;
     unsigned n=network32(entry+4);
     if(!n || n>sizeof packed || network32(entry)<139*8 || !get_at(f,network32(entry),packed,n)) return 0;
@@ -295,6 +299,7 @@ static int tech_roll(Book *b,int range) {
     return range<0?-v:v;
 }
 #include "contact_runtime.h"
+static void advance_tech(Actor *p);
 #include "helpers.h"
 // Snapshot postype=P2 when the helper is born. Walking away must be possible.
 static int flying(const Part *a) {
@@ -306,6 +311,7 @@ static int release_shot(Actor *p,Book *b,const Part *a,int j,int age) {
     for(int slot=0;slot<LIVE_PARTS;slot++) {
         struct FreeShot *f=&b->freeShot[slot];
         if(f->move) continue;
+        *f=(struct FreeShot){0};
         f->x=(b->ready[j]==2?b->spawn[j][0]:p->x)+p->dir*tech_x(b,a,j,0);
         f->y=(b->ready[j]==2?b->spawn[j][1]:p->y)+tech_y(b,a,j,0);
         f->dir=p->dir;f->part=j;f->age=age;
@@ -373,7 +379,7 @@ static int start_tech(Actor *p,int key,int dir) {
             if(!live_mount(b)) return -1;
         } else if((key>24 && key<34) || (key>=MIST_FORWARD && !mist_active(b))) return -1;
         if(b->mist.owner==i+1) return -1;
-        if(helpers_live(b,i+1)) {
+        if(key<RIDE && helpers_live(b,i+1)) {
             int variant=-1;
             for(int j=0;j<b->count;j++) if(b->list[j].key==key+24) variant=j;
             if(variant<0) return -1;
@@ -397,7 +403,7 @@ static int start_tech(Actor *p,int key,int dir) {
         }
         if(p->power<0) p->power=0;
         if(p->power>9000) p->power=9000;
-        b->current=i+1;b->tick=b->helperTick=0;
+        b->current=i+1;b->tick=b->helperTick=b->rideTime=0;
         b->held=b->branchEnd=b->reversed=b->targetDelay=0;
         memset(b->skip,0,sizeof b->skip);
         memset(b->origin,0,sizeof b->origin);

@@ -1,4 +1,31 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.22
+# Mugen Battle Clímax para PS3 HEN | 0.39.23
+
+**Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
+
+| Versão instalada | Download |
+|---|---|
+| 01.22 completa | [Patch 01.23 · 5,6 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.23.pkg) |
+| Versão anterior, instalação incompleta, travamento no carregamento ou primeira instalação | [Jogo completo 01.23 · 587 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.23.pkg) |
+
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.23** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Jiraiya normal em cima do Gamaken
+
+No treino, use **↓ + X** com 2.000 de chakra. Espere o sapo aparecer e ficar pronto. Pule sobre ele e aperte **R3** no ar. Após montar, segure **R2** no padrão ou **R3** para recuperar até 3.000 de chakra. **↓ + R3** desmonta.
+
+| Comando olhando para a direita | Chakra | Efeito |
+|---|---:|---|
+| ↓ ↘ → + X | 2.000 | Fogo em sequência |
+| ↓ ↘ → + Quadrado | 2.000 | Chuva de 12 sapos |
+| ↓ ↘ → + Triângulo | 3.000 | Rasengan com saída da montaria |
+
+Inverta o direcional olhando para a esquerda. Complete o movimento em até 15 quadros de jogo. Sem chakra suficiente sai o ataque normal do botão. As entradas aparecem em **Pausa → Lista de Golpes**. A versão Sennin tem outro conjunto de estados.
+
+[Vídeo dos especiais](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Montaria3923.mp4) · [Partida com Random](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sorteio3923.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3923.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.23.zip)
+
+Validação no RPCS3. Ainda falta confirmar a entrada na luta no Super Slim físico. Se parar na tela de confronto, uma foto da última etapa com os números de P1, P2 e mapa ajuda a localizar a falha.
+
+## Histórico da 01.22
 
 **[Baixar o jogo completo para PS3 · 582.057.632 bytes](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.22.pkg)**
 

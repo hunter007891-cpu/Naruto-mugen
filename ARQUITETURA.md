@@ -1,3 +1,11 @@
+# 0.39.23 | Estados da montaria de Jiraiya
+
+O exportador ride_tracks.py consulta a pasta G6_Jiraiya e confere os três comandos do estado 3001 em Jiraiya.cmd. Os estados 504, 3008, 3009 e 3010 entram no registro 47. A geração verifica que as técnicas antigas permanecem no registro. O loader usa tech3923.bin e cues3923.bin apenas para esse índice, com CRC próprio para cada registro. As demais posições usam os bancos da 01.22. Os dois arquivos novos fazem parte tanto do patch quanto do pacote completo.
+
+A cada atualização da montaria, ride_input consulta player_motion na orientação do Gamaken antes dos ataques simples. O custo é verificado antes do débito. Em 504, o ganho é de dez unidades por atualização até 3.000. O ataque de fogo usa o auxiliar 3350 e a proteção 3510. Em 3009, as entidades 431 e 432 têm relógios e coordenadas próprios. A gravidade continua depois que o estado principal termina. Em 3010, a execução passa à sequência de captura e volta ao chão. A reutilização de uma entidade limpa os dados de vida da montaria anterior.
+
+Os estados e efeitos são compilados para o formato do port. A rotação de AngleDraw é aplicada à arte durante a exportação, mantendo as caixas AIR no seu sistema de coordenadas. Essa adaptação é específica do conteúdo fornecido. A compilação de CNS arbitrário diretamente no console ainda tem cobertura limitada.
+
 # 0.39.22 | Entrada na luta
 
 A etapa offline em ps3/consolidate.py lê uma árvore instalada da 01.21 ou 01.22. Ela escolhe o fluxo zlib cujo CRC coincide com a posição em bank_ids.h, confere a descompressão e copia os bytes comprimidos sem alterar a técnica. Os 139 registros de cada banco incluem 134 lutadores e cinco entradas de formas. O manifesto SHA-256 limita a distribuição aos 1.002 arquivos de dados da versão. A instalação do jogador recebe tudo preparado.
