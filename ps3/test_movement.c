@@ -48,5 +48,23 @@ int main(void) {
         for(int i=0;i<40;i++) advance(p,0,0,d);
         assert(!p->dash && !p->y);
     }
+    p->motion.back=8000;
+    p->poses.jumpBack=-10200;p->poses.jumpFwd=17000;
+    for(int d=-1;d<=1;d+=2) {
+        int key=d<0?RIGHT:LEFT;
+        action(p,IDLE);p->x=0;p->subX=0;
+        for(int i=0;i<20;i++) advance(p,!i?key:0,key,d);
+        assert(p->pose==WALK_BACK+1 && p->dir==d && p->x==-160*d && !p->dash);
+        advance(p,UP,UP|key,d);
+        for(int i=1;i<5;i++) advance(p,0,0,d);
+        assert(p->pose==LEAP_B+1 && p->x==-211*d && p->jumpTravel==-10200*d);
+        action(p,HURT);
+        assert(!p->jumpTravel);
+        p->subY=p->y=p->vy=0;action(p,IDLE);
+        advance(p,UP,UP|(d>0?RIGHT:LEFT),d);
+        assert(p->jumpTravel==17000*d);
+        for(int i=0;i<60;i++) advance(p,0,0,d);
+        assert(p->state==IDLE && !p->jumpTravel);
+    }
     puts("Hold, double tap, air dash, directional jumps, crouch collision, charge and release OK");
 }

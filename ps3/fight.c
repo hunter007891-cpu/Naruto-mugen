@@ -190,6 +190,7 @@ static void action(Actor *p,int state) {
     p->book.capture=p->scriptedHit=0;
     p->vx=0;
     if(state!=HURT) p->fallLock=p->fallDamage=0;
+    p->jumpTravel=0;
     p->back.tick=0;
     if(state!=WALK && state!=IDLE) p->back.remaining=0;
     if(state==HURT || state==KO) p->back.fxAge[0]=p->back.fxAge[1]=0;
@@ -684,7 +685,9 @@ static void advance(Actor *p,int key,int held,int dir) {
         if(state==JUMP && p->dash && !p->airDash) {pose_set(p,RUN);p->poseTime=age;}
     }
     p->crouch=low;
-    if(state==WALK) p->dir=dx;
+    // The authored back-walk already contains its own flips and Clsn2.
+    // Fall back to turning the forward action only if AIR 21 is missing.
+    if(state==WALK && !p->poses.count[WALK_BACK]) p->dir=dx;
     if(state==JUMP && !airborne && !p->dash) p->dash=p->airDash=p->tap=p->tapTime=0;
     if(state!=JUMP && state!=WALK) p->dash=0;
     if(low || (dx && dx!=dir) || (airborne && state!=JUMP)) p->tap=p->tapTime=0;
@@ -696,8 +699,18 @@ static void advance(Actor *p,int key,int held,int dir) {
     }
     if(!dx || dx!=dir) p->dash=0;
     locomotion(p,state,dx,dir,held,airborne,wasCharging);
-    if((state==WALK || state==JUMP) && dx) {
-        int speed=state==WALK || dx==dir?p->motion.forward:p->motion.back;
+    // Capture VelSet once for a normal directional jump. Releasing the
+    // pad or crossing P2 must not reverse the in-flight velocity. Dash,
+    // hurt, landing and attacks each take ownership of motion on entry.
+    if(state==JUMP && !airborne && !p->dash && dx)
+        p->jumpTravel=dir*(dx==dir?p->poses.jumpFwd:p->poses.jumpBack);
+    if(p->dash) p->jumpTravel=0;
+    if(state==JUMP && p->jumpTravel) {
+        p->subX+=p->jumpTravel;
+        p->x+=p->subX/1000;
+        p->subX%=1000;
+    } else if((state==WALK || state==JUMP) && dx) {
+        int speed=dx==dir || !p->motion.back?p->motion.forward:p->motion.back;
         if(p->dash) speed=p->dash>13?0:p->airDash?24000:20000;
         if(p->fighter==45 || p->fighter==65) speed=speed*3/4;
         p->subX+=dx*(!p->dash && speed>18000?18000:speed);

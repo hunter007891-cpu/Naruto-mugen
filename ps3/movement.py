@@ -23,7 +23,7 @@ def loop_points(text):
         loops[k]=count
     return loops
 
-def build(folder,idx,giant,costume=None):
+def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=1500000):
     files,d=definition(folder)
     air=files[field(d,'anim').strip('"')]
     sprites=SFF(files[field(d,'sprite').strip('"')])
@@ -36,9 +36,9 @@ def build(folder,idx,giant,costume=None):
     atlas=bytearray()
     cache={}
     rows=[];lengths=[]
-    for k in ACTIONS:
+    for k in tracks:
         number=base+k
-        if giant:number={20:3460,41:3465}.get(k,-1)
+        if giant:number={20:3460,21:3461,41:3465}.get(k,-1)
         if k==7015 or (k==110 and number not in clips and not giant and not costume):number=k
         if not k and idx<134:number=-1
         if idx>=134 and number not in clips:number=k
@@ -51,7 +51,7 @@ def build(folder,idx,giant,costume=None):
                 bounds=im.getbbox()
                 if not bounds:break
                 im=im.crop(bounds)
-                if len(atlas)+4*im.width*im.height>1500000:break
+                if len(atlas)+4*im.width*im.height>capacity:break
                 cache[key]=len(atlas),im.width,im.height,ax-bounds[0],ay-bounds[1]
                 atlas.extend(im.tobytes())
             off,w,h,ax,ay=cache[key]
@@ -65,7 +65,7 @@ def build(folder,idx,giant,costume=None):
         if length and frames[length-1][3]<0:loop=length-1
         lengths.extend((length,loop if loop<length else 0))
         rows.extend(track[:length])
-    print(idx,folder.name,*lengths[::2],sep='\t',flush=True)
+    if log:print(idx,folder.name,*lengths[::2],sep='\t',flush=True)
     return zlib.compress(bytes(lengths)+b''.join(rows)+atlas,5)
 
 if __name__=='__main__':

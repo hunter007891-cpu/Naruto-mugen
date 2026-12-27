@@ -1,25 +1,27 @@
-# PS3 | 0.39.25
+# PS3 | 0.39.26
 
 ## Compilar a atualização e o pacote completo
 
-Extraia [Fonte-0.39.25.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.25.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
+Extraia [Fonte-0.39.26.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.26.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
 
     bash tools/setup.sh
     S=/workspace/scratch
     USRDIR="$GAME/USRDIR"
-    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3925"
-    python3 -B ps3/wave_tracks.py "$ROOT" "$USRDIR" "$S/banks3925"
-    ENGINE="$PWD/upstream" BANKS="$S/banks3925" BASE22="$USRDIR" bash ps3/patch.sh
+    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3926"
+    python3 -B ps3/wave_tracks.py "$ROOT" "$USRDIR" "$S/banks3926"
+    python3 -B ps3/direction_tracks.py "$ROOT" "$USRDIR" "$S/banks3926" < slots > "$S/steps.tsv"
+    cmp "$S/direction_ids.h" ps3/direction_ids.h
+    ENGINE="$PWD/upstream" BANKS="$S/banks3926" BASE22="$USRDIR" bash ps3/patch.sh
 
-O ZIP de fontes da 01.25 inclui os três registros em banks3925/. Para usar esses arquivos, copie o diretório para $S/banks3925 e pule apenas as duas chamadas Python. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3925.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3925 em $S ou no diretório absoluto OUT informado.
+O ZIP de fontes da 01.26 inclui os quatro arquivos em banks3926/. Para usar esses arquivos, copie o diretório para $S/banks3926 e pule as três chamadas Python e o cmp do cabeçalho gerado. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3926.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3926 em $S ou no diretório absoluto OUT informado.
 
 ## Reproduzir os testes
 
-Instale o patch sobre uma instalação completa entre 01.22 e 01.24 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
+Instale o patch sobre uma instalação completa entre 01.22 e 01.25 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
 
-    BASE=$(cat "$S/patchpath3925")
-    python3 ps3/check_install.py "$S/Patch-0.39.25.pkg" "$BASE/build/delta" "$GAME"
-    python3 ps3/check_install.py "$S/BattleClimax-0.39.25.pkg" "$BASE/build/pkg" "$CLEAN"
+    BASE=$(cat "$S/patchpath3926")
+    python3 ps3/check_install.py "$S/Patch-0.39.26.pkg" "$BASE/build/delta" "$GAME"
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.26.pkg" "$BASE/build/pkg" "$CLEAN"
     bash ps3/check.sh
     bash ps3/check_identity.sh "$GAME/USRDIR"
     bash ps3/check_stage_load.sh "$GAME/USRDIR" "$PWD/upstream/include"
@@ -33,7 +35,10 @@ Instale o patch sobre uma instalação completa entre 01.22 e 01.24 e defina GAM
     gcc -std=c11 -O2 -Wall -Wno-unused-function -fsanitize=undefined ps3/test_sprite_pixels.c -lz -o "$S/checkpix"
     python3 -B ps3/check_sprite_pixels.py "$S/checkpix" "$ROOT"/chars/{G6_Jiraiya,G6_Zabuza,G6_Jiraiya_Sennin}/*.sff
     python3 -B ps3/check_sff_tables.py "$ROOT" slots "$S/checkpix" > "$S/tables.tsv"
-    cmp sff-tables.tsv "$S/tables.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" direction > "$S/direction.tsv"
+    cmp direction.tsv "$S/direction.tsv"
+    bash ps3/check_direct_walk.sh "$ROOT" slots > "$S/full-direct.tsv"
+    python3 ps3/check_direction.py "$GAME/USRDIR" "$S/full-direct.tsv"
     python3 -B ps3/check_bodies.py "$ROOT" "$GAME/USRDIR" < slots
     bash ps3/test_load_ppu.sh "$BASE"
 
@@ -41,7 +46,6 @@ Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira 
 
     WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 duelo
     bash ps3/video.sh duelo
-    python3 ps3/check_mist_video.py "$S" 3925
 
 ## Referência histórica da 01.21 e anteriores
 

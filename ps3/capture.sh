@@ -7,7 +7,7 @@ export HOME=$PWD PULSE_SERVER="${PULSE_SERVER:-unix:$PWD/pa/socket}"
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
-case ${3:-} in duelo) tag=duelo3925 ;; esac
+case ${3:-} in duelo) tag=duelo3926 ;; esac
 case ${3:-} in montaria) tag=montaria3923 ;; esac
 case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
 case ${3:-} in gamaken|mist|ondas) tag=${3}3921 ;; esac
@@ -49,7 +49,7 @@ keys() {
 pause() { sleep 1.05; }
 # Training, unlimited meter. Default Rikudou vs Sasuke Kid. Alternate Minato KCM, Indra and direct import.
 sleep "${WAIT_BOOT:-8}"
-if [[ $tag == duelo3925 ]]; then
+if [[ $tag == duelo3926 ]]; then
     # Show the optional 25% mist preset. Leave the saved settings untouched.
     keys Up Up; pause; keys x; pause
     keys Up Up Up Up Up Up Up Up; pause; keys Right; sleep 2
@@ -86,14 +86,14 @@ case $tag in
     tenten398) keys Down Down Down Left Left; pause ;;
     gamaken3921|montaria3923) keys Down Down Down Down Down Right Right; pause ;;
     ondas3921|canto3920|eremita3919) keys Down Down Down Down Down Right Right Right; pause ;;
-    duelo3925|mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
+    duelo3926|mist3921|nevoa3919|zabuza398) keys Down Down Down Down Down Down Down Down Down Right; pause ;;
     minato398) keys Down Down Down Down Down Down Right; pause ;;
     indra398|indrakid398) keys Down Down Right; pause ;;
     *) keys Left; pause ;;
 esac
 keys x; pause
 if [[ $tag == sorteio3923 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
-if [[ $tag == duelo3925 ]];then keys Down Down Down Down; pause;fi
+if [[ $tag == duelo3926 ]];then keys Down Down Down Down; pause;fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
 keys x; pause
@@ -145,8 +145,18 @@ elif [[ $tag == gamaken3921 ]];then
     hold Right .55; keys z;sleep 1.5
     xdotool keydown Down;keys g;xdotool keyup Down;sleep 1
     keys x z v; sleep 5
-elif [[ $tag == mist3921 || $tag == duelo3925 ]];then
-    sleep 2;xdotool keydown Down; sleep .13;keys z;xdotool keyup Down;sleep 6
+elif [[ $tag == mist3921 || $tag == duelo3926 ]];then
+    sleep 2
+    if [[ $tag == duelo3926 ]]; then
+        # Both walks, two directional launches with an early release, then B,B.
+        hold Left .48; sleep .50; hold Right .45; sleep .60
+        for d in Left Right; do
+            xdotool keydown "$d"; keys Up; xdotool keyup "$d"; sleep 1.4
+        done
+        xdotool key --delay 100 Left Left; sleep 1.7
+        hold Right .35; sleep .5
+    fi
+    xdotool keydown Down; sleep .13;keys z;xdotool keyup Down;sleep 6
     xdotool key --delay 105 Right Right; sleep 1;keys x z v;sleep 1.5
     xdotool key --delay 105 Left Left; sleep 2
     xdotool keydown Down;sleep .13;keys x;xdotool keyup Down;sleep 7

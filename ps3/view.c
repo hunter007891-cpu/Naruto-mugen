@@ -1020,7 +1020,8 @@ static void fighter_layer(Actor *p,int aura) {
     }
     Frame *pose=stance(p);
     if(pose && !(aura && p->fighter==1 && p->pose==STEP+1)) {
-        draw_frame(p,p->x,p->y,p->dir,pose,p->poses.pixels);
+        const Pixel *atlas=p->pose==WALK_BACK+1 && p->poses.walkBody?p->pixels:p->poses.pixels;
+        draw_frame(p,p->x,p->y,p->dir,pose,atlas);
         if(aura) draw_bound(p);
         return;
     }

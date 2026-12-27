@@ -171,6 +171,13 @@ static int vm_apply(Eval *e,int min,int depth) {
     return vm_tail(e,min,depth,a);
 }
 static int vm_expr(Eval *e,int level) {return vm_apply(e,1,level);}
+static int vm_initial_value(Actor *p,int state,const char *expr,int *out) {
+    Eval e={expr,p,state,1,0,0,0};
+    int value=vm_expr(&e,0);
+    if(!e.ok || *e.s || value<0 || value>1000000) return 0;
+    *out=value;
+    return 1;
+}
 static int vm_test(Actor *p,int state,const char *expr) {
     Eval e={expr,p,state,1,0,0,0};
     int result=vm_expr(&e,0);

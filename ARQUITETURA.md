@@ -1,3 +1,15 @@
+# 0.39.26 | Caminhada de recuo e salto direcional
+
+O arquivo steps3926.bin complementa poses.bin e retreat.bin. O exportador direction_tracks.py usa os mesmos perfis e trajes de movement.py. Para cada perfil, lê a ação 21 com o deslocamento da forma ou a 3461 do estado 3421 dos gigantes. A tabela guarda a direção original de cada imagem, o ponto de repetição, eixo, duração e Clsn2. O índice tem 139 entradas com posição e tamanho em big endian. O CRC de cada registro comprimido é verificado antes de interpretar os campos.
+
+Ao exportar, os pixels coincidentes são referenciados no próprio atlas do lutador. Gigantes usam o banco de corpo completo, que já contém as imagens de 3460. Os outros perfis usam o banco de poses, com índices absolutos válidos apenas para a combinação dos bancos verificados. O jogo carrega primeiro a geometria e depois o corpo. A correção dos pés do Mecha Naruto toma o eixo da caminhada de recuo já validada, sem consultar o corpo da luta anterior. Nenhuma leitura do disco é feita durante a troca de direção.
+
+Em pastas novas, raw_actor.h procura a ação no AIR do próprio DEF e reutiliza a textura decodificada no banco privado de corpo. Para as formas com seletor de ação explícito vale a variável inicial do personagem. Na falta do recuo, a animação disponível de caminhada continua orientada na direção do deslocamento.
+
+Em raw_forms.h o estado 190 tem precedência sobre o 191 no início da importação. A mesma escolha alimenta a inicialização, a arte e o som. A existência de 191 não autoriza seus VarSet na entrada padrão. Para o seletor de movimento var(11), o avaliador de MugenStateVM.h admite valores inteiros calculados com ifelse, inclusive aninhados. A expressão deve ser válida por inteiro e produzir um deslocamento entre zero e um milhão. A mudança não executa todos os desvios de entrada dependentes do rival, de aleatoriedade ou de paleta.
+
+O movimento comum usa walk.back e a pose WALK_BACK. Um segundo toque para trás ainda passa pelo controlador de retreat.h se o perfil o possui. A pose do recuo comum não é a pose da esquiva. No salto direcional, jumpTravel conserva a velocidade horizontal inicial e o sentido no mundo. Um ataque, aterrissagem, dano ou dash encerra esse impulso. A leitura de comandos continua relativa ao adversário. O código não implementa todas as condições de todos os controladores VelSet.
+
 # 0.39.25 | Efeitos de Zabuza
 
 O exportador wave_tracks.py lê a ação 3250, o estado 2770 e os sprites do diretório G6_Zabuza. Usa a mesma rotação em torno do eixo que ride_tracks.py aplica à montaria de Jiraiya. A nova imagem substitui apenas a referência gráfica da onda na técnica 3000. O processo compara as caixas e os tempos dos 61 elementos, compacta o atlas e confere o resumo de cada técnica. A tabela de rotas e as outras dez técnicas permanecem equivalentes. A nova textura usa até 82 pixels no maior eixo, antes eram 70. A rotação é calculada durante a exportação.

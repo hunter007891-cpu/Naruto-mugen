@@ -31,6 +31,7 @@ int main(void) {
     assert(air);
     fputs("[Begin Action 0]\n-1,0,0,0,1\nLoopStart\n-1,0,0,0,1\n-1,0,0,0,1\n"
           "[Begin Action 20]\n-1,0,0,0,1\n-1,0,0,0,-1\n",air);
+    fputs("[Begin Action 21]\nClsn2Default: 1\nClsn2[0] = -6,-7,8,9\n-1,0,0,0,4,H\nLoopStart\n-1,0,0,0,6,H\n",air);
     fputs("[Begin Action 200]\nClsn1: 1\nClsn1[0] = 1,2,3,4\n-1,0,0,0,4\n",air);
     raw.start[0][0]=200;raw.n=raw.used=1;
     raw.states[0]=(RawState){.id=200,.anim=200,.damage=1};
@@ -38,6 +39,13 @@ int main(void) {
     fclose(air);
     assert(p->loopStart[IDLE]==1 && p->loopStart[WALK]==1);
     assert(p->poses.loop[STEP]==1);
+    assert(p->poses.walkBody && p->poses.count[WALK_BACK]==2 && p->poses.loop[WALK_BACK]==1);
+    p->pose=WALK_BACK+1;p->poseTime=26;
+    assert(stance(p)->time==6 && stance(p)->flip && stance(p)->hurt[0].l==-6);
+    FILE *velocity=tmpfile();assert(velocity);
+    fputs("[Velocity]\nwalk.back=-2.5\njump.fwd=3.25\njump.back=-2.5\n",velocity);
+    rewind(velocity);script_file(velocity,p,0);fclose(velocity);
+    assert(p->motion.back==10000 && p->poses.jumpFwd==13000 && p->poses.jumpBack==-10000);
     p->pose=STEP+1;p->poseTime=27;
     assert(stance(p)==p->poses.frames+p->poses.first[STEP]+1);
     action(p,IDLE);
@@ -213,4 +221,19 @@ int main(void) {
     puts("Direct TimeMod, multiple AIR activations, literal conditions and shared pixels OK");
     puts("Direct timed LifeAdd and conditional rejection OK");
     puts("Timed PlaySnd, AIR element triggers and asymmetric HitDef pause OK");
+    memset(&raw,0,sizeof raw);memset(p,0,sizeof *p);
+    f=tmpfile();assert(f);
+    fputs("[Statedef 190]\nanim=190\n[Statedef 191]\nanim=15000\n"
+          "[State 191, alt]\ntype=VarSet\nv=13\nvalue=1\ntrigger1=time=0\n"
+          "[Statedef -3]\n[State -3, setup]\ntype=VarSet\ntrigger1=1\nv=14\nvalue=1\n"
+          "[State -3, outfit]\ntype=VarSet\ntrigger1=var(14)=1\nv=11\n"
+          "value=0+ifelse(var(2)=1&&var(14)=0,15000,ifelse(var(2)=0&&var(14)=1,2000,ifelse(var(2)=1&&var(14)=1,23000,0)))\n"
+          "[Statedef 20]\n[State 20,back]\ntype=ChangeAnim\nvalue=21+var(11)\n",f);
+    rewind(f);script_file(f,p,0);fclose(f);
+    initial_form(p);
+    assert(initial_intro()==190 && !p->cmd.vars[13] && initial_pose(p,21)==2021);
+    int offset=123;
+    assert(!vm_initial_value(p,0,"ifelse(1,4,unimplemented)",&offset) && offset==123);
+    assert(!vm_initial_value(p,0,"ifelse(1,-1,0)",&offset) && offset==123);
+    puts("Primary intro, nested costume offsets and rejected invalid expressions OK");
 }

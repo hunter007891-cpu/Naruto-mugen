@@ -16,7 +16,7 @@ typedef struct {
     int badPalette,blockPause[2],firstWindow,numWindows,badWindows;
 } RawState;
 enum { RAW_WINDOWS=512 };
-typedef struct {int source,index,value;char condition[384];} InitialSet;
+typedef struct {int source,index,value;char condition[384],expr[192];} InitialSet;
 typedef struct {char expr[384];int x,y,sx,sy,anim;} BoundRule;
 static struct {
     char names[9][64],unsupported[64][32];
@@ -30,6 +30,7 @@ static struct {
     HitWindow windows[RAW_WINDOWS];
     int events;
     struct {int state,tick,element;SoundId sound;} play[CUE_MAX];
+    int giantFwd,giantBack;
     int n,used,giant[3],start[2][3],special[9],cost[9],pose[10],frames;
     Frame decoded[SFF_MAX];
     int seen[SFF_MAX];
@@ -60,7 +61,7 @@ static void raw_sound(SoundId *s,const char *v) {
     if(*v=='s') sscanf(v+1,"%5d,%5d",&s->group,&s->number);
 }
 typedef struct {
-    char kind[32],value[96],trig[5][320],name[64],sequence[64];
+    char kind[32],value[192],trig[5][320],name[64],sequence[64];
     int vel,unknownTrigger,invalid,varIndex;
     int image,sx,sy,attached,persistent,onTop;
     int child,childId,origin,px,py,position,moveType;
@@ -182,6 +183,11 @@ static void parse_block(Block *b,RawState *st,int cmd) {
     if(!st && !cmd) return;
     if(st && !b->unknownTrigger && !*b->trig[2] && !*b->trig[3] && !*b->trig[4]) {
         int el,t=literal_tick(b->trig[1],&el);
+        // Local state 3440 overrides [Velocity] for the playable giants.
+        if(st->id==3440 && !strcmp(b->kind,"velset") && !el && !t) {
+            if(!strcmp(b->trig[0],"&(command=\"holdfwd\")") && b->vel>0) raw.giantFwd=b->vel;
+            if(!strcmp(b->trig[0],"&(command=\"holdback\")") && b->vel<0) raw.giantBack=b->vel;
+        }
         if(!*b->trig[0] && !el && t>=0) {
             if(!strcmp(b->kind,"helper") && !t && b->origin && b->child>0 &&
                b->childId==b->child && b->position && !b->px && !b->py)
@@ -312,6 +318,8 @@ static void script_file(FILE *f,Actor *p,int cmd) {
             if(!strcmp(k,"yscale") && n>0 && n<=12000) p->motion.sy=n;
             if(!strcmp(k,"walk.fwd") && n>0) p->motion.forward=n;
             if(!strcmp(k,"walk.back") && n<0) p->motion.back=-n;
+            if(!strcmp(k,"jump.fwd") && n>0) p->poses.jumpFwd=n;
+            if(!strcmp(k,"jump.back") && n<0) p->poses.jumpBack=n;
             if(!strcmp(k,"yaccel") && n>0) p->motion.gravity=n;
             if(!strcmp(k,"jump.neu") && strchr(v,',')) p->motion.jump=fixed_num(strchr(v,',')+1,4000,-36000);
             if(!strcmp(k,"ground.front") && n>0) p->motion.front=n/1000;
@@ -604,6 +612,8 @@ static int raw_animations(Actor *p,FILE *air) {
     if(raw.start[0][0]==3430) {
         int giant[8]={3450,3460,3465,3470,-1,-1,3450,3465};
         memcpy(poses,giant,sizeof poses);
+        if(raw.giantFwd) p->poses.jumpFwd=raw.giantFwd;
+        if(raw.giantBack) p->poses.jumpBack=raw.giantBack;
     }
     for(int i=0;i<8;i++) {
         if(poses[i]<0) continue;
@@ -660,7 +670,7 @@ static int raw_animations(Actor *p,FILE *air) {
             p->frames[j].nh=guard->nh;memcpy(p->frames[j].hurt,guard->hurt,sizeof guard->hurt);
         }
     }
-    int intro=raw_state(191)?191:190;
+    int intro=initial_intro();
     for(int j=0;j<3;j++) {
         int track=j?7+j:0,anim=j==1?100:j==2?500:intro;
         RawState *s=raw_state(anim);
@@ -680,14 +690,27 @@ static int raw_animations(Actor *p,FILE *air) {
         if(n) raw.pose[0]=pos;
     }
     // Same AIR action order as poses.bin. Keep decoded pixels local to this fighter.
-    if(raw.start[0][0]!=3430) {
-        static const int ids[POSES]={10,11,12,40,41,42,43,44,47,100,500,501,20,110,7015,0};
+    {
+        int giant=raw.start[0][0]==3430;
+        static const int ids[REST]={10,11,12,40,41,42,43,44,47,100,500,501,20,110,7015};
         PoseSet *bank=&p->poses;
         int used=0;
-        for(int j=0;j<REST;j++) {
+        for(int j=giant?WALK_BACK:0;j<=WALK_BACK;j++) {
+            if(j>=REST && j!=WALK_BACK) continue;
             int first=j*32;
             Frame *out=bank->frames+first;
-            int n=air_action(air,initial_pose(p,ids[j]),p,out,32);
+            int anim=j==WALK_BACK?(giant?3461:21):ids[j];
+            int n=air_action(air,initial_pose(p,anim),p,out,32);
+            if(j==WALK_BACK) {
+                // raw_pixels already copied this fighter's RGBA to its body
+                // atlas. Reuse it, even when a giant exceeds the pose buffer.
+                bank->walkBody=1;
+                bank->loop[j]=raw.loop<n?raw.loop:0;
+                bank->count[j]=n;
+                bank->first[j]=first;
+                for(int t=0;t<n;t++) bank->length[j]+=out[t].time;
+                continue;
+            }
             int bytes=0;
             for(int t=0;t<n;t++) bytes+=out[t].w*out[t].h;
             if(bytes>375000-used) continue;
@@ -765,8 +788,7 @@ static int raw_load(Actor *p,const char *path,int side) {
             if(!s || !s->id) continue;
             for(int j=0;j<3;j++) p->length[k*3+j]=pcm(snd,s->sound[j],p->clips[k*3+j],8000,16000);
         }
-        RawState *intro=raw_state(191);
-        if(!intro) intro=raw_state(190);
+        RawState *intro=raw_state(initial_intro());
         if(intro) p->introSamples=pcm(snd,intro->sound[0],p->introPCM,96000,12000);
         fclose(snd);
     }

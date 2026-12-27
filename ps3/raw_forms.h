@@ -2,13 +2,26 @@
 // Load-time initialization only. Do not carry mode variables or animation
 // offsets from the previous fighter. No names or roster IDs enter this path.
 static int vm_test(Actor *,int,const char *);
+static int vm_initial_value(Actor *,int,const char *,int *);
+// MUGEN enters state 190. A secondary intro is not an unconditional
+// instruction to enable a different palette or a damaged costume.
+static int initial_intro(void) {
+    return raw_state(190) || !raw_state(191)?190:191;
+}
 static void initial_controller(Actor *p,const Block *b,int source) {
     if(strcmp(b->kind,"varset") || (source!=-3 && source!=-2 && source!=190 && source!=191)) return;
     int index=b->varIndex-1,value=raw_int(b->value,-1000000,1000000,1000001);
-    if((unsigned)index>=60 || value>1000000 || strchr(b->value,',') || b->unknownTrigger || b->invalid) return;
+    if((unsigned)index>=60 || b->unknownTrigger || b->invalid || !*b->value) return;
+    if(value>1000000 || strchr(b->value,',')) {
+        // Only evaluate computed offsets for the explicit movement selector.
+        if(index!=11 || !strstr(b->value,"ifelse(")) return;
+        value=1000001;
+    }
     if(raw.initCount>=64) {p->cmd.skipped++;return;}
     InitialSet *v=raw.init+raw.initCount;
     v->source=source;v->index=index;v->value=value;
+    v->expr[0]=0;
+    if(value>1000000) strcpy(v->expr,b->value);
     int n=snprintf(v->condition,sizeof v->condition,"(%s)&&(",*b->trig[0]?b->trig[0]+1:"1");
     int groups=0;
     for(int i=1;i<=4;i++) if(*b->trig[i]) {
@@ -34,15 +47,20 @@ static int initial_pose(Actor *p,int id) {
     return v?id+p->cmd.vars[v-1]:id;
 }
 static void initial_form(Actor *p) {
-    int intro=raw_state(191)?191:190;
+    int intro=initial_intro();
     p->hp=game.life>0?game.life:1000;
     // The intro and first control tick are separate. Negative states run
     // before the intro controller and again on entry to the standing state.
     int phases[]={-3,-2,intro,-3,-2};
     for(int j=0;j<5;j++) for(int k=0;k<raw.initCount;k++) {
         InitialSet *v=raw.init+k;
-        if(v->source==phases[j] && vm_test(p,j<3?intro:0,v->condition))
-            p->cmd.vars[v->index]=v->value;
+        int state=j<3?intro:0,value=v->value;
+        if(v->source!=phases[j] || !vm_test(p,state,v->condition)) continue;
+        if(*v->expr && !vm_initial_value(p,state,v->expr,&value)) {
+            p->cmd.skipped++;
+            continue;
+        }
+        p->cmd.vars[v->index]=value;
     }
     for(int i=0;i<raw.n;i++) {
         RawState *s=raw.states+i;

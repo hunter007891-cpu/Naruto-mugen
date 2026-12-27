@@ -26,9 +26,10 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,WALK_BACK,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
+    int jumpFwd,jumpBack,walkBody;
     Frame frames[32*POSES];
     uint32_t pixels[375000];
 } PoseSet;
@@ -71,7 +72,7 @@ typedef struct {
         int16_t pcm[32000];
     } back;
     int dashFX,dashX,dashY,dashDir;
-    int pose,poseTime,axis,takeoff,airDash,crouch,form;
+    int pose,poseTime,axis,takeoff,airDash,crouch,form,jumpTravel;
     // Local AIR prefix lengths. Never part of the serialized body header.
     unsigned char loopStart[ACTIONS];
 
