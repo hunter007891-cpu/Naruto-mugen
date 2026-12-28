@@ -1,3 +1,11 @@
+# 0.39.27 | Cancelamentos após contato de ajudantes
+
+O gerador `ps3/helper_cancels.py` percorre os 134 DEF da base. Os controladores de criação do Helper 700 delimitam as condições de conexão. Cada alternativa completa produz um registro em `helper_gates.h` com o perfil, estado do lutador, ID do ajudante, tipo de contato, tempos mínimos e estado de colisão. A outra tabela lista os destinos com uma alternativa literal de NumHelper(700)>0 no CMD. A geração conserva apenas o subconjunto de condições reconhecido. Para o Obito Rikudou, por exemplo, o ID 2405 permanece válido quando ChangeState troca a animação do ajudante para o estado 2415 ao entrar em 2410.
+
+O jogo não aloca um novo objeto para o Helper 700. A tabela autoriza o cancelamento enquanto o registro de colisão da parte ativa ainda é válido. `contact_parts` guarda o índice da parte que atingiu o rival. `action` limpa esse índice, a identidade e o tipo do contato. A validação em `helper_cancel.h` distingue MoveHit de MoveContact, confere os relógios do ator e da parte, rejeita projéteis já destacados e restringe a transição ao destino compilado para aquele perfil. O filtro de custo e os bloqueios de `start_tech` permanecem ativos. O leitor de pastas soltas e os bancos das transformações não recebem regras de outros perfis.
+
+Esse caminho não emula toda a vida independente do Helper 700. Ele não estende a janela após o fim da parte nem executa expressões de redirecionamento arbitrárias. Os testes distinguem um comando aceito de uma sequência de dano contínua.
+
 # 0.39.26 | Caminhada de recuo e salto direcional
 
 O arquivo steps3926.bin complementa poses.bin e retreat.bin. O exportador direction_tracks.py usa os mesmos perfis e trajes de movement.py. Para cada perfil, lê a ação 21 com o deslocamento da forma ou a 3461 do estado 3421 dos gigantes. A tabela guarda a direção original de cada imagem, o ponto de repetição, eixo, duração e Clsn2. O índice tem 139 entradas com posição e tamanho em big endian. O CRC de cada registro comprimido é verificado antes de interpretar os campos.
