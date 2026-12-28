@@ -1,13 +1,21 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.29
+# Mugen Battle Clímax para PS3 HEN | 0.39.30
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.28 completa | [Patch 01.29 · 8,4 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.29.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.29 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.29.pkg) |
+| 01.22 a 01.29 completa | [Patch 01.30 · 8,5 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.30.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.30 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.30.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.29** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.30** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Como testar a 01.30
+
+Em Versus, escolha Naruto Kid e Sakura da Guerra. No controle padrão, chegue perto e aperte △ duas vezes, com o segundo toque no contato. Com o segundo controle, tente X + □ juntos quando a Sakura estiver descendo. Compare com outra tentativa sem apertar nada. O comando precisa de uma nova pressão após os 40 ciclos ativos da queda do clone. A recuperação usa os quadros da Sakura da Guerra.
+
+Também vale testar Sasuke com a marca, Obito Rikudou, Jiraiya Sennin e Minato Jonin. Em Boruto e na forma Jogan, use L1 + R1. Os 12 gigantes desviam da recuperação comum no código original.
+
+[Vídeo do pacote completo](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Clone3930.mp4) · [Luta pelo patch](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Luta3930.mp4) · [Relatório e limites dos testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3930.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.30.zip)
 
 ## Como testar a 01.29
 

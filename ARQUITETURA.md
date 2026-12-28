@@ -1,3 +1,13 @@
+# 0.39.30 | Recuperação por forma e precedência dos estados
+
+O gerador recovery_tracks.py consulta os estados 5050, 5201 e 5210 nos arquivos ST/CNS locais antes de consultar stcommon. Se o primeiro controlador do 5050 manda incondicionalmente ao 170, a máscara fica em zero. Esse caso cobre os 12 gigantes e evita que ações 5200 e 5210 residuais ativem uma defesa que o CNS desvia. A exportação registra a decisão em recovery.tsv. A interpretação completa dos efeitos do estado 170 está fora desta verificação.
+
+O deslocamento da reação vem de var(10) na forma inicial revisada. Boruto usa ChangeAnim com var(7) e resolve 15200 e 15210 em Jogan. O modo exact do gerador de movimentos não procura outra animação quando a declarada falta. O gerador para se um quadro necessário não puder ser lido. A compatibilidade descrita aqui é dos bancos do elenco fornecido.
+
+O banco atualizado mantém o caminho recovery3929.bin para substituir o arquivo anterior durante a instalação. O CRC de cada registro acompanha o EBOOT. Os seis bits inferiores do primeiro byte representam os pares de botões do CMD. O bit 6 indica o uso das constantes padrão de airrecover. O leitor valida os comprimentos e mantém quatro sequências dentro do mesmo atlas por jogador. As duas primeiras fornecem corpo e colisão. As duas últimas são opcionais, usadas pela camada aditiva da cauda com atraso de um ciclo e escala 1,2. A configuração de aura continua valendo.
+
+Para os oito perfis que usam Const na recuperação, a velocidade horizontal é multiplicada por 0,5 e a vertical por 0,2, com adição vertical de -4,5 antes das entradas direcionais e da gravidade. Valores padrão conferidos na implementação de referência [IKEMEN GO, char.go](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/src/char.go). O gerador sinaliza substituições de constantes sem suporte. O caminho legado conserva os controladores VelMul e VelAdd originais. Nenhuma biblioteca externa entra no executável para resolver essas regras.
+
 # 0.39.29 | Recuperação de quedas e perseguição aérea
 
 O extrator recovery_tracks.py separa o tempo de recuperação indicado pelo HitDef do atacante e a reação do defensor. Só registra tempo literal em estado com um HitDef inequívoco e queda recuperável. O comando vem das combinações de um ciclo chamadas recovery no CMD do defensor. A máscara usa a ordem a+b, a+c, b+c, x+y, x+z, y+z. A conversão para o controle respeita o remapeamento local.
