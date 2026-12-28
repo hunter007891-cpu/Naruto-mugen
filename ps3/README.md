@@ -51,6 +51,7 @@ Instale o patch sobre uma instalação completa entre 01.22 e 01.29 e defina GAM
     cmp escape.tsv "$S/escape.tsv"
     bash ps3/check_routes.sh "$GAME/USRDIR" recovery_profiles > "$S/recovery-profiles.tsv"
     cmp recovery-profiles.tsv "$S/recovery-profiles.tsv"
+    python3 -B ps3/verify_recovery.py "$S"
     bash ps3/check_routes.sh "$GAME/USRDIR" routes
     bash ps3/check_forms.sh "$ROOT" "$GAME/USRDIR"
     bash ps3/check_identity.sh "$GAME/USRDIR"
