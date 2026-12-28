@@ -31,6 +31,7 @@ static int overlay(const char *path,int id,uLongf *len,unsigned fingerprint) {
 #include "cue_runtime.h"
 static int tech_geometry(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes,int *hurt) {
     if(part->offset<0 || part->offset>=b->size || tick<0) return 0;
+    if(part->loopTime) tick%=part->loopTime;
     const U8 *p=b->bytes+part->offset,*end=b->bytes+b->size;
     for(int j=0;j<part->count;j++) {
         if(!read_words(&p,end,frame,10) || frame->time<1 || frame->time>600 ||
@@ -105,6 +106,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
         int deferred=0;
         for(int j=0;j<m->count;j++) {
             Part *a=m->part+j;
+            a->path=a->loopTime=0;
             if(!read_words(&p,end,a,41) || a->count<1 || a->count>256 || a->start<0 || a->start>960 ||
                a->attack<0 || a->attack>255749 || a->limit < -65535 || a->duration<1 || a->duration>(a->kind?480:700) || a->kind<0 || a->kind>RICOCHET || (a->kind>=SHURIKEN && (a->near<1 || a->near>4000)) || (a->kind<TEMPLATE && (a->kind&3)>2) ||
                a->x < -10000 || a->x>10000 || a->y < -10000 || a->y>10000 ||
@@ -153,6 +155,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     memcpy(b->bytes,p,b->size);
     b->count=count;return 1;
 }
+#include "timing_runtime.h"
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id==82) {
@@ -167,7 +170,8 @@ static int load_book(Book *b,FILE *f,int id) {
     unsigned n=network32(entry+4);
     if(!n || n>sizeof packed || network32(entry)<139*8 || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
-    return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK && unpack_book(b,plane,plane+len);
+    return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK &&
+           unpack_book(b,plane,plane+len) && restore_timing(b,id);
 }
 #include "pc_inputs.h"
 // The six direction/button keys refer to existing techniques in the active book.
@@ -336,6 +340,21 @@ static int release_shot(Actor *p,Book *b,const Part *a,int j,int age) {
         f->hit=b->hits[j];f->count=b->counts[j];
         f->vy=a->vy+b->jitter[j][2]*4000;
         f->vx=a->vx;f->stop=0;
+        // Sample each helper's own CNS velocity exactly once. Both the
+        // renderer and collision pass use the released slot's coordinates.
+        switch(a->path) {
+        case SCATTER:f->vy=40*(tech_roll(b,1301)-300);break;
+        case SPRAY:f->vx=20000;f->vy=400*tech_roll(b,35);break;
+        case SWARM: {
+            int angle=tech_roll(b,360),cosine=half_sine[(angle+180)%360];
+            if(angle>=180) cosine=-cosine;
+            int dx=400*tech_roll(b,15);
+            f->vx=8*cosine/10-(tech_roll(b,2)?dx:-dx);
+            f->vy=4*half_sine[angle]/10-400*tech_roll(b,15);
+            break;
+        }
+        case VOLLEY:f->vx=4000*(10+tech_roll(b,2));break;
+        }
         f->move=b->current;
         return 1;
     }
@@ -376,6 +395,12 @@ static void place_helpers(Actor *p) {
                 b->jitter[j][0]=tech_roll(b,2);
                 b->jitter[j][2]=tech_roll(b,501)-250;
             }
+        }
+        if(a->path>=SCATTER && b->tick==a->start && !b->released[j]) {
+            // A complete slot is required. Never leave a duplicate, fixed hitbox.
+            if(!release_shot(p,b,a,j,0)) b->counts[j]=1;
+            b->released[j]=1;
+            continue;
         }
         if((flying(a) || a->kind==CAPTURE_HELPER) && b->tick>=a->start && !b->ready[j]) {
             b->ready[j]=2;b->spawn[j][0]=p->x;b->spawn[j][1]=p->y;
@@ -462,7 +487,23 @@ static void advance_shots(Book *b) {
         if(!f->move) continue;
         Part *s=&b->list[f->move-1].part[f->part];
         if(s->kind>=TEMPLATE) {advance_helper(b,f,s);continue;}
-        if(++f->age>=s->duration || ((s->kind&16) && f->count)) f->move=0;
+        if(s->path==DELAYED && b->current!=f->move) {
+            // Parent left 1200. Preserve distance already travelled, then
+            // advance at the helper's alternate VelSet (10 source units).
+            int old=free_x(f,s);
+            f->age++;
+            f->x+=old+40*f->dir-free_x(f,s);
+            f->age--;
+        }
+        if(++f->age>=s->duration || ((s->kind&16) && f->count)) {f->move=0;continue;}
+        if(s->path>=SCATTER && s->path!=SWARM) {
+            int x=free_x(f,s),y=free_y(f,s);
+            int edge=(wall(f->dir)-x)*f->dir;
+            if((s->path==SCATTER && y>=-20) ||
+               ((s->path==SPRAY || s->path==DROPLET) && y>=0) ||
+               edge<(s->path==DROPLET?-200:s->path==VOLLEY?20:s->path==SPRAY?4:-20))
+                f->move=0;
+        }
     }
 }
 static int only_projectiles(const Technique *m,int tick) {
@@ -511,7 +552,7 @@ static void advance_tech(Actor *p) {
             b->current=0;action(p,p->y?JUMP:IDLE);return;
         }
     }
-    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,m->key>=MIST_FORWARD && p->y?JUMP:IDLE);return;}
+    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,(m->key>=MIST_FORWARD || m->part[0].path==AIR_HOLD) && p->y?JUMP:IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!s->kind && s->limit<0 && b->tick<=s->start) {
@@ -576,7 +617,9 @@ static void advance_tech(Actor *p) {
             if(v[0]==t && v[2]==2) {p->vy=v[1];continue;}
             if(v[0]==t && (!v[2] || (b->contactType==2 && b->contactState==a->id))) b->velocity=v[1];
         }
-        if((a->limit<0 || m->events || m->key>=MIST_FORWARD) && (p->vy || p->y)) {
+        if(a->path==AIR_HOLD && t==31) p->vy=-40000;
+        if(a->path==AIR_HOLD && t>=45) {p->vy=-2000;b->velocity=-800;}
+        if((a->path==AIR_HOLD || a->limit<0 || m->events || m->key>=MIST_FORWARD) && (p->vy || p->y)) {
             p->subY+=p->vy;p->vy+=p->motion.gravity;p->y=p->subY/1000;
             if(p->subY>=0) p->y=p->subY=p->vy=0;
         }
@@ -729,6 +772,17 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     q->vy=4000*wh->release.vy;
                 }
             }
+            if(s->path==WINDUP) {
+                if(age<39) {
+                    q->rebound=(Rebound){.state=425,.edge=5,.distance=300,.ticks=20,
+                                         .exitX=3,.exitY=-4,.loss=10};
+                    q->reboundAge=0;q->dir=-facing;
+                    *recoil=facing*4000*(13+(p->cmd.vars[2]==1?10:0));
+                    q->vy=-24000;
+                } else {
+                    *recoil=facing*24000;q->vy=-32000;
+                }
+            }
             if(s->attack&(STATUS_HIT|GRAB_OPEN)) {
                 q->scriptedHit=1;
                 if(s->kind==GROUND_TRAP) b->capture=1;
@@ -765,7 +819,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                     q->stun=e->y;q->vy=q->y=q->subY=0;
                 }
             }
-            q->fallLock=(launch || timedLaunch || q->rebound.state || (wh?wh->fall:(s->attack&4))) && (q->y<0 || q->vy<0);
+            q->fallLock=(s->path==WINDUP || launch || timedLaunch || q->rebound.state || (wh?wh->fall:(s->attack&4))) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
             arm_recovery(p,q,s->id);
             if(score && s->attack!=2) {

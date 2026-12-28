@@ -3,7 +3,7 @@
 #include "cues.h"
 #include "impact.h"
 #include "hit_windows.h"
-enum {TECH_CLSN=64, TECH_BYTES=9450000, TECH_PARTS=128, LIVE_PARTS=40};
+enum {TECH_CLSN=64, TECH_BYTES=9450000, TECH_PARTS=128, LIVE_PARTS=64};
 enum {EVENT_TRACK=54,REPEAT_HIT=64,CONTACT_FOLLOW=128};
 enum {HEAL_OP=1,TURN_MOVE_OP,REARM_OP,FINISH_OP,BOUNCE_OP,REVERSE_OP,REPEAT_OP,CHARGE_OP,SHIFT_OP,CHASE_OP,OVERRIDE_OP,VICTIM_LIFE_OP,BODY_SHIFT_OP,RELEASE_OP,VICTIM_POWER_OP,DEFER_COST_OP,LAND_OP,PULSE_OP,MISS_OP,BODY_MIN_OP,WINDOW_OP,
       RANGE_VX_OP,DIVE_OP,NO_PUSH_OP,ENTRY_POWER_OP,SHRINK_OP,AIR_CANCEL_OP,RANGE_POS_OP,TRACK_VEL_OP,
@@ -16,10 +16,13 @@ typedef struct {
 enum {CAPTURE_HELPER=33, GROUND_TRAP=37, RING_SLOT=49, EFFECT_SLOT=58};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
+enum { WINDUP=1,AIR_HOLD,SCATTER,DELAYED,SPRAY,DROPLET,SWARM,VOLLEY };
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
     int damage,chip,pause,stun,push,lift,active,period;
     int vy,rx,ry,rv,randomDamage,targetPause,hitmask,hidden,velocity[4][3],attack;
+    // Runtime metadata after the 41 on-disk words.
+    unsigned short path,loopTime;
 } Part;
 typedef struct {
     int id,key,cost,count,sounds,superTime,moveTime,invulnerable,darken,dim,fadeStart,fadeStep;
@@ -214,7 +217,8 @@ static inline int free_x(const struct FreeShot *f,const Part *a) {
 }
 static inline int free_y(const struct FreeShot *f,const Part *a) {
     if(a->kind>=TEMPLATE) return f->y;
-    return f->y+travel(a,f->age,f->vy,2);
+    int age=f->age-(a->path==SCATTER && f->age>0);
+    return f->y+travel(a,age,f->vy,2);
 }
 
 // The source holds the invisible action 9999 until ChangeAnim elem=2.

@@ -1,13 +1,22 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.30
+# Mugen Battle Clímax para PS3 HEN | 0.39.31
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.29 completa | [Patch 01.30 · 8,5 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.30.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.30 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.30.pkg) |
+| 01.22 a 01.30 completa | [Patch 01.31 · 8,5 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.31.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.31 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.31.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.30** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.31** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Como testar a 01.31
+
+- No Treino, com o adversário à direita, use **↓ ↘ → + △** com Sakura normal ou Sarada. O Shaanaro! custa 1.000 de chakra. Chegue perto e observe a preparação, o impacto e a reação do adversário. No vídeo, o primeiro acerto aparece por volta de **35 segundos**.
+- Com Minato ou Minato Jonin, use **↓ ↘ → + □** a média distância com 500 de chakra. Agora os projéteis continuam em cena até a janela de acerto. Inverta as direções quando o rival estiver à sua esquerda.
+
+A revisão recuperou dano em 11 especiais de nove personagens. Cinco das 786 rotas testadas seguem sem dano ou efeito confirmado. O relatório identifica cada uma.
+
+[Vídeo do patch no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Sakura3931.mp4) · [Relatório técnico](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3931.md) · [Fontes, bancos e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.31.zip) · [SHA-256](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/SHA256SUMS)
 
 ## Como testar a 01.30
 
