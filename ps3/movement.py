@@ -23,7 +23,7 @@ def loop_points(text):
         loops[k]=count
     return loops
 
-def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=1500000):
+def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=1500000,exact=False):
     files,d=definition(folder)
     air=files[field(d,'anim').strip('"')]
     sprites=SFF(files[field(d,'sprite').strip('"')])
@@ -43,10 +43,11 @@ def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=15000
         if k==7015 or (k==110 and number not in clips and not giant and not costume):number=k
         if not k and idx<134:number=-1
         if idx>=134 and number not in clips:number=k
+        if exact:number=k  # already resolved by the controlling state, no fallback
         frames=clips.get(number,[])
         track=[]
         for key,x,y,t,flip,hit,hurt in frames[:32]:
-            invert=k in (5200,5210) and (number,len(track)) in vertical
+            invert=(exact or k in (5200,5210)) and (number,len(track)) in vertical
             ident=key,invert
             if ident not in cache:
                 try:im,ax,ay=sprites.sprite(key)

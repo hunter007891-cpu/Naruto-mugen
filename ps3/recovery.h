@@ -50,11 +50,18 @@ static int recovery_tick(Actor *p,int keys,int held) {
     int t=++p->poseTime;
     if(p->recoverState==5210) {
         if(t==4) {
-            p->vx=p->vx*4/5;
-            p->vy=p->vy*4/5-18000;
-            if(p->vy>0) p->vy/=2;
-            if(p->vy>-12000) p->vy-=8000;
-            if(p->vy>-8000) p->vy-=4000;
+            // CNS 1.0 uses Const(velocity.air.gethit.airrecover.*).
+            // The legacy conditional VelAdds are Null in that family.
+            if(p->poses.recoverConst) {
+                p->vx/=2;
+                p->vy=p->vy/5-18000;
+            } else {
+                p->vx=p->vx*4/5;
+                p->vy=p->vy*4/5-18000;
+                if(p->vy>0) p->vy/=2;
+                if(p->vy>-12000) p->vy-=8000;
+                if(p->vy>-8000) p->vy-=4000;
+            }
             if(held&UP) p->vy-=8000;
             if(held&DOWN) p->vy+=6000;
             if(held&(p->dir>0?LEFT:RIGHT)) p->vx-=4000*p->dir;

@@ -1022,6 +1022,18 @@ static void fighter_layer(Actor *p,int aura) {
     if(pose && !(aura && p->fighter==1 && p->pose==STEP+1)) {
         const Pixel *atlas=p->pose==WALK_BACK+1 && p->poses.walkBody?p->pixels:p->poses.pixels;
         draw_frame(p,p->x,p->y,p->dir,pose,atlas);
+        if(aura && (p->pose==RECOVER_LOW+1 || p->pose==RECOVER_AIR+1)) {
+            int slot=p->pose==RECOVER_LOW+1?RECOVER_LOW_FX:RECOVER_AIR_FX;
+            Frame *f=pose_frame(&p->poses,slot,p->poseTime-1);
+            if(f) {
+                // Original Explod, time=1, scale=1.2 and AIR additive alpha.
+                SparkFrame fx={f->offset/4,f->w,f->h,f->x,f->y,f->time,256};
+                int scale=(int64_t)p->motion.sx*zoom*12/10000;
+                int x=project(p->x)+(p->dir>0?f->x:-f->x-f->w)*scale/1000;
+                paint_effect(&fx,p->poses.pixels,f->flip?-p->dir:p->dir,x,
+                             ground+(p->y*zoom+f->y*scale)/1000,scale);
+            }
+        }
         if(aura) draw_bound(p);
         return;
     }

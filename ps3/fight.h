@@ -26,10 +26,10 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,WALK_BACK,RECOVER_LOW,RECOVER_AIR,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,WALK_BACK,RECOVER_LOW,RECOVER_AIR,RECOVER_LOW_FX,RECOVER_AIR_FX,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
-    int recoverMask,launches;
+    int recoverMask,recoverConst,launches;
     unsigned short launch[32][2];
     int jumpFwd,jumpBack,walkBody;
     Frame frames[32*POSES];
@@ -106,12 +106,9 @@ static inline int art_index(const Actor *p,int track,int t) {
     return -1;
 }
 
-// A single AIR frame supplies both the sprite and its Clsn2 boxes.
-static inline Frame *stance(Actor *a) {
-    int k=a->pose-1;
-    if((unsigned)k>=POSES || a->state>JUMP || a->book.current || a->shot.casting) return NULL;
-    PoseSet *s=&a->poses;
-    int t=a->poseTime,len=s->length[k];
+static inline Frame *pose_frame(PoseSet *s,int k,int t) {
+    if((unsigned)k>=POSES || t<0) return NULL;
+    int len=s->length[k];
     if(len<=0) return NULL;
     Frame *f=s->frames+s->first[k];
     if(t>=len) {
@@ -121,6 +118,12 @@ static inline Frame *stance(Actor *a) {
     }
     for(int i=0;i<s->count[k];i++) if((t-=f[i].time)<0) return f+i;
     return NULL;
+}
+
+// Only the body supplies Clsn2. Bound FX have an independent timeline.
+static inline Frame *stance(Actor *a) {
+    if(a->state>JUMP || a->book.current || a->shot.casting) return NULL;
+    return pose_frame(&a->poses,a->pose-1,a->poseTime);
 }
 
 // The grabber owns the state clock. The victim supplies the art and boxes.

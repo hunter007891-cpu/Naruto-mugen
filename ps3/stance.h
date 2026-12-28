@@ -85,8 +85,8 @@ static int load_poses(Actor *a,int id) {
     if((unsigned)s->walkBody>1 || (unsigned)s->jumpFwd>400000 ||
        s->jumpBack>0 || s->jumpBack< -400000) return 0;
     if(!pose_chunk(s,plane+12,len-12,WALK_BACK,RECOVER_LOW,&bytes,&frames)) return 0;
-    if(!overlay(ROOT "recovery3929.bin",id,&len,recovery_crc[id]) || len<6 ||
-       plane[1]>32 || plane[0]>63 || len<6u+4u*plane[1]) return 0;
+    if(!overlay(ROOT "recovery3929.bin",id,&len,recovery_crc[id]) || len<10 ||
+       plane[1]>32 || plane[0]>127 || len<10u+4u*plane[1]) return 0;
     s->launches=plane[1];
     for(int j=0;j<s->launches;j++) {
         unsigned word=network32(plane+2+4*j);
@@ -95,7 +95,10 @@ static int load_poses(Actor *a,int id) {
     }
     unsigned pos=2+4*s->launches;
     if(!pose_chunk(s,plane+pos,len-pos,RECOVER_LOW,POSES,&bytes,&frames)) return 0;
-    if(s->count[RECOVER_LOW] && s->count[RECOVER_AIR]) s->recoverMask=plane[0];
+    s->recoverMask=plane[0]&63;
+    s->recoverConst=!!(plane[0]&64);
+    if(!!s->count[RECOVER_LOW]!=!!s->recoverMask || !!s->count[RECOVER_AIR]!=!!s->recoverMask ||
+       !!s->count[RECOVER_LOW_FX]!=!!s->count[RECOVER_AIR_FX]) return 0;
     // Body pixels are loaded later. Anchor Mecha to the validated back
     // walk, which was aligned to his idle feet at export, never the last actor.
     if(id==103 && s->count[WALK_BACK]) {

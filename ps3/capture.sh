@@ -7,7 +7,7 @@ export HOME=$PWD PULSE_SERVER="${PULSE_SERVER:-unix:$PWD/pa/socket}"
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
-case ${3:-} in enma) tag=enma3928 ;; clone) tag=clone3929 ;; esac
+case ${3:-} in enma) tag=enma3928 ;; clone) tag=clone3930 ;; esac
 case ${3:-} in duelo) tag=duelo3926 ;; esac
 case ${3:-} in montaria) tag=montaria3923 ;; esac
 case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
@@ -81,7 +81,7 @@ case $tag in
     rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
     mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
     enma3928) keys Down Down Down Down Down Left Left; pause ;;
-    clone3929|recuo398) pause ;;
+    clone3930|recuo398) pause ;;
     iwabe398|obito399|antes399) keys e Right Right; sleep 2 ;;
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
@@ -95,6 +95,7 @@ case $tag in
 esac
 keys x; pause
 if [[ $tag == sorteio3923 || $tag == sorteio3914 || $tag == sorteado3917 || $tag == aleatorio3916 || $tag == random3915 ]]; then keys z; pause; fi
+if [[ $tag == clone3930 ]];then keys Down Right Right Right; pause;fi # P2 Sakura War, cell 23
 if [[ $tag == duelo3926 ]];then keys Down Down Down Down; pause;fi
 if [[ $tag == iwabe398 || $tag == *3911 ]]; then keys Up Left Left; pause; fi
 if [[ $tag == indra398 ]]; then keys Down Down Down Down Down Down Down Down Down Down Left; pause; fi
@@ -143,7 +144,7 @@ if [[ $tag == enma3928 ]]; then
     done
     hold Right .8; sleep .2; reverse z; sleep 4
     hold Right .8; sleep .2; motion v; sleep 6
-elif [[ $tag == clone3929 ]]; then
+elif [[ $tag == clone3930 ]]; then
     sleep 2
     # Naruto Kid. The second Triangle overlaps the first attack's hitstop.
     for interval in .27 .32 .23; do
