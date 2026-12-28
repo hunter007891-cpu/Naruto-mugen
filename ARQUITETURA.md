@@ -1,3 +1,13 @@
+# 0.39.29 | Recuperação de quedas e perseguição aérea
+
+O extrator recovery_tracks.py separa o tempo de recuperação indicado pelo HitDef do atacante e a reação do defensor. Só registra tempo literal em estado com um HitDef inequívoco e queda recuperável. O comando vem das combinações de um ciclo chamadas recovery no CMD do defensor. A máscara usa a ordem a+b, a+c, b+c, x+y, x+z, y+z. A conversão para o controle respeita o remapeamento local.
+
+Cada registro de recovery3929.bin tem índice e tamanho no diretório de 139 perfis, verificação de CRC, máscara, pares de estado e tempo e as duas animações próprias com suas caixas. O leitor reaproveita o espaço de descompressão e o atlas de poses. A inversão vertical de quadros VH é feita na exportação com correção do eixo. As poses só são habilitadas em conjunto. Uma forma que não fornece os dois recursos mantém o comportamento anterior. O gerador separa os perfis gigantes e a família de estados que depende de constantes externas.
+
+A colisão registra a espera em arm_recovery. O defensor acompanha a queda, respeitando as pausas e os limites de altura e velocidade. recovery_tick testa o comando a cada ciclo válido. No ar o estado 5210 tem proteção por 15 ciclos e libera controle aos 20 se o personagem ainda estiver no ar. Perto do chão o caminho 5200 passa por 5201. A proteção remove as caixas de vulnerabilidade do teste de contato pelo período do estado. Este caminho cobre um subconjunto do common1.cns. A simulação do contato com o chão continua limitada pela física do port.
+
+aerial_chase.py exige uma sequência identificável de PosAdd, Turn, StateTypeSet e VelSet. Para 15320, o deslocamento usa a distância entre os corpos no ciclo 1. A virada ocorre no ciclo 5 e a velocidade vertical de -3 no 6. A mesma posição alimenta a renderização e a colisão. Não se expandem as caixas da AIR.
+
 # 0.39.28 | Posição, duração e pouso dos ajudantes
 
 O gerador helper_cancels.py cruza o Helper 700 com o estado que cria cada ajudante e com o HitDef da parte. Quando o próprio ajudante muda de estado, o gerador considera a transição literal condicionada ao estado do dono. A saída de diagnóstico registra referências sem comprovação. A ausência de uma transição nessa tabela não remove entradas do CMD do personagem.

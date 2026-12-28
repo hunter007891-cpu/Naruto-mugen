@@ -1,78 +1,50 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.28
+# Mugen Battle Clímax para PS3 HEN | 0.39.29
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.27 completa | [Patch 01.28 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.28.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.28 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.28.pkg) |
+| 01.22 a 01.28 completa | [Patch 01.29 · 8,4 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.29.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.29 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.29.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.28** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
-## O que mudou
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.29** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
 
-O erro afetava a passagem de uma sequência de golpes para um especial. O contato de um ajudante podia chegar depois que o lutador já havia voltado ao repouso. Em outro caso, o ajudante aparecia na posição errada. A revisão c61773f usa a posição, os elementos da animação e os gatilhos dos arquivos de PC. Mantive os comandos, custos, danos e caixas de ataque dos bancos originais.
+## O que mudou da 01.28 para a 01.29
 
-[Vídeo da partida no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Enma3928.mp4) · [Código, testes e registros](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.28.zip)
+✔️ **Naruto Kid e Sasuke Kid**. O alvo do clone podia sair da reação no ar após o tempo de impacto de chão, mesmo sem receber comando. O golpe 415 declara 40 ciclos para permitir recuperação. A nova leitura distingue essa espera dos 15 ciclos de reação no chão. Os 40 ciclos avançam fora das pausas. Na luta com o rival à direita, experimente △, △ no contato e ↓ ↘ → + X quando o clone acertar. São necessários 500 de chakra para o Rasengan.
 
-## Quatro sequências desde o primeiro botão
-
-Use os botões padrão de perto, com o adversário à direita. Inverta as direções se trocar de lado. Pressione cada botão após o contato anterior. A coluna de dano mede a perda de vida do alvo desde a entrada no especial até o retorno do atacante ao repouso.
-
-| Personagem | Sequência testada | Destino CMD | Dano observado |
-|---|---|---|---:|
-| Shino | X, △, depois ↓ ↘ → + X | 1000 · Mushitama | 180 |
-| Hashirama | X, X, □, depois ↓ ↘ → + □ | 1200 · Mokuton Mokuryu no Jutsu | 135 |
-| Tobirama | X, X, X, depois ↓ ↘ → + X | 1000 · Suiton Suiryudan no Jutsu | 128 |
-| Hiruzen | X, X, X, depois ↓ ↘ → + X | 1000 · Katon Karyu Endan | 160 |
-
-O teste helper_inputs simula os botões pelo ciclo de combate, em Versus contra Madara. Nas oito tentativas da 01.28, quatro lutadores em dois sentidos, a transição ocorreu com distância inicial de 80 unidades internas e consumo de 1.000 de chakra. Com a 01.27, o mesmo teste procurou uma distância válida de 80 até 320 em passos de oito e não conseguiu completar nenhuma das oito rotas. Os registros estão em helper-inputs.tsv, inputs-before.tsv e input27.log. Zero na coluna third de Shino indica que a sequência só usa dois ataques antes do especial.
-
-- **Shino** usa a distância entre os corpos no nascimento do clone, mais 75 unidades do CNS. O clone e as nuvens de entrada e saída conservam o ponto registrado mesmo quando o rival se move. No teste o rival recua durante seis ciclos para entrar no alcance. O clone pode errar se o alvo se afastar.
-- **Hashirama** mantém a pose da AIR 230 enquanto o ajudante está em 325. O cancelamento exige mais de 20 ciclos desse ajudante.
-- **Tobirama** exige mais de 30 ciclos do pilar. A pose do lutador acompanha a vida do ajudante inclusive na saída 226.
-- **Hiruzen** mantém o estado 220 durante o salto do Enma. A velocidade muda no ciclo 10. A gravidade do lutador e o limite vertical do CNS determinam o pouso. Extraí os três quadros originais da AIR 226 e do SFF de Hiruzen para a aterrissagem de 11 ciclos sem ataque.
-
-O ensaio helper_lifetime conferiu 18 execuções sem cancelamento, incluindo outras sequências de Hashirama, Hashirama Sennin, Hiruzen e Yagura. Verificou o retorno ao repouso, a imobilidade da origem de Shino e os quadros sem colisão ofensiva do pouso. Em lifetime.tsv as colunas são perfil, estado, lado, início e fim da repetição, posição na AIR, ciclos de aterrissagem e duração.
-
-## Auditoria das nove regras da 01.27
-
-O gerador percorreu os 134 perfis. Das 25 condições candidatas da revisão anterior, 16 já funcionavam no ensaio isolado. Quatro passaram a funcionar nesta revisão. Agora há 20 transições com contato e entrada no destino em 12 perfis, todas nos dois sentidos. O ensaio helper_roster inicia diretamente a técnica de origem e busca uma distância viável de 40 a 640 unidades. Ele não prova a sequência completa de botões de todas as 20 rotas. Consulte roster-before.tsv e helper-roster.tsv.
-
-Cinco referências foram separadas em excluded.tsv. Nos scripts vinculados ao DEF faltam os estados 415 de Kakashi, Kabuto e Konan e 2415 de Kabuto. No Mecha Naruto, o 410 não cria o 415. Esse ajudante aparece em outros estados como efeito sem HitDef. Essas referências não autorizam um cancelamento por contato nessa tabela. Nenhum comando foi apagado do CMD. Não há prova de cinco golpes adicionais executáveis por essas regras.
-
-## Contagem de Naruto Kid
-
-A medição antiga registrava o contador no primeiro dano após o cancelamento. O vídeo mostrava o pico posterior. O teste clone_window variou Versus e Treino, câmera fixa e parâmetros de y3, posição inicial e aproximação andando, além de 18 instantes de entrada contra Sasuke Kid. As 144 linhas foram idênticas nas versões 01.27 e 01.28. Consulte clone-probe.tsv e window.tsv.
-
-| Espera a partir do contato | Pico do contador | Perda de vida após a entrada |
+| Ensaio repetido com as mesmas entradas | 01.28 | 01.29 |
 |---|---:|---:|
-| 0 a 12 ciclos | 13 | 120 |
-| 13 a 15 ciclos | 14 | 128 |
-| 16 a 17 ciclos | 15 | 136 |
+| Saídas da reação antes do primeiro dano do Rasengan, sem entrada de P2 | 144/144 | 0/144 |
+| Dano medido desde o início do especial | 120–136 | 88–104 |
+| Pico do contador nesses ensaios | 13–15 | 11–13 |
 
-O alvo saiu do estado de reação antes do primeiro dano do especial nas 144 simulações. Um pico de 15 é reproduzível. A contagem não comprova que a sequência inteira seja inescapável. Não alterei a duração da reação para forçar o resultado. O teste helper_cancel passou nos 62 casos contra Madara, incluindo falta de energia, defesa, erro e ausência de comando. Também houve 14 entradas positivas contra Sasuke Kid. Em continuity.tsv e sasuke-continuity.tsv as colunas são lado, distância, ciclos até o dano, dano total, contador no primeiro dano, recuperação prévia do alvo, retorno ao repouso e pico.
+**O dano total medido caiu.** A trajetória mudou, o contato ocorre mais tarde e sobram menos ciclos de acerto. Não alteramos o dano por impacto nem ampliamos as caixas. A continuidade melhorou pelo critério de reação. O valor exato do PC ainda requer comparação. Os arquivos window-before.tsv e window.tsv reproduzem Treino e Versus, duas configurações de câmera, aproximação andando ou distância inicial de 120 unidades e 18 atrasos. A captura com entradas em tempo real usa outro ritmo e mostra inclusive 15 no contador da primeira sequência.
 
-## Compilação, regressões e RPCS3
+✔️ **Defesa**. Contra esse clone, na descida, tente X + □. Nos 108 testes de Versus com dois controles simulados, 36 sem entrada e 36 com a entrada no ciclo 39 tiveram o mesmo resultado. Nas 36 entradas no ciclo 40, Sasuke recuperou e ainda tomou 32–48 de dano. O contato seguinte mais cedo veio 34 ciclos após a recuperação. Veja escape.tsv. A proteção no estado aéreo 5210 dura 15 ciclos. O controle volta aos 20 se o lutador ainda estiver no ar. Segurar os botões durante a pausa não produz novo comando ao sair dela.
 
-- Compilação PSL1GHT concluída sem avisos do compilador. O ELF tem 849.188 bytes de texto, 17.496 de dados e 160.154.944 de BSS. O acréscimo em BSS foi de 1.920 bytes. Esses números não medem o pico total de RAM ou VRAM.
-- ps3/check.sh passou, inclusive 1.608 padrões de comando. Os 1.742 ensaios de entrada dos perfis 48 e 93, 132 finalizações, 26 registros de modos e 139 perfis de movimento ficaram iguais à 01.27. O teste de identidade conferiu 134 posições e rejeitou 12 trocas de recursos.
-- No RPCS3 0.0.44-20769, firmware 4.93, instalei o patch por cima da 01.27 e o pacote completo em outro diretório limpo. O instalador sem interface informou sucesso nos dois casos e abortou ao encerrar com código 134. A conferência posterior validou os seis arquivos do patch e os 1.008 do completo, além do EBOOT com 48 bytes de preenchimento zero em cada pacote. Os avisos de tamanho de 472 e 58.953 bytes correspondem aos metadados e ao preenchimento.
-- Um ELF de diagnóstico com os objetos PPU da versão carregou e desenhou o primeiro quadro de 68 duplas na instalação limpa. Foram 134 posições da base, duas entradas extras e 29 mapas, sem falha. A mediana foi 263,20 ms por dupla, com variação de 91,07 a 363,37 ms. Não são 68 lutas completas.
-- A gravação de 80 segundos usa o EBOOT instalado pelo patch e controle emulado por teclado. Mostra abertura, menu, seleção, VS, treino contra Sasuke Kid, pausa, lista de golpes e retorno ao menu. Veja o salto e o pouso de Enma a partir de 00:35 e a passagem para o Katon por volta de 00:47. A gravação também inclui tentativas que não acionaram o especial. O arquivo é H.264 a 1280 × 720 e 30 quadros por segundo, com áudio AAC estéreo.
-- Entre 34,243 e 68,212 segundos, as 34 leituras do RPCS3 tiveram mínimo de 50,87 FPS, mediana de 59,77 e máximo de 60,42. O renderizador foi OpenGL por software em llvmpipe. A primeira amostra da abertura foi de 10,18 FPS. Não testei em PS3 ou DualShock 3 físicos. Não há comprovação de 60 FPS constantes nem comparação quadro a quadro de todo o elenco com o PC.
+✔️ **Jiraiya Sennin**. Perto do oponente, use X, △, □ nos contatos. No estado 15320 o deslocamento usa a distância entre os corpos mais 100 em X e -30 em Y no ciclo 1. A virada ocorre no 5 e o impulso vertical de -3 no 6. A leitura dos controladores PosAdd, Turn, StateTypeSet e VelSet recuperou 24 contatos perdidos na versão intermediária e acrescentou 88 em relação à 01.28. Em 1.742 ensaios com Jiraiya Sennin e Obito Rikudou, 88 linhas mudaram frente à 01.28, todas com dano de sequência passando de 30 para 50 pelo terceiro contato. As outras 1.654 permaneceram iguais. Veja profiles-before.tsv, before-chase.tsv e actual-installed.tsv.
 
-## Arquivos e reprodução
+## Cobertura e limites
 
-O ZIP inclui COMMIT, alterados3928.txt, instruções em ps3/README.md, fontes do motor, bancos cumulativos e registros de testes. A base completa fornece os demais recursos para recompilar o pacote integral. Os arquivos de PC são necessários para extrair novamente a arte e as regras.
+🟡 A geração isolou 212 pares de estado e espera em 139 perfis. Só entram quedas recuperáveis com um HitDef inequívoco e tempo literal. A gravidade usada nessa trajetória é 0,35. Do lado do defensor, **101 de 134 perfis base e 4 de 5 formas** têm o novo caminho. Os outros 34 mantêm o comportamento anterior. Há gigantes, variações com constantes externas e quadros sem dados suficientes. A exportação mantém caixas e eixos das próprias animações, inclusive na inversão vertical. Nenhum lutador recebe poses emprestadas. Os perfis ativos não equivalem a personagens integralmente validados.
 
-| Grupo | Arquivos em ps3/ |
-|---|---|
-| Leitura e geração | helper_cancels.py, helper_gates.h, helper_landing.py, helper_landing.h |
-| Motor | fight.c, branches.h, tech.h, tech_runtime.h, helper_tracks.h |
-| Ensaios | test_clone_window.c, test_helper_cancel.c, test_helper_inputs.c, test_helper_lifetime.c, test_helper_roster.c |
-| Versão, compilação e vídeo | main.c, patch.sh, test_load_ppu.sh, capture.sh, video.sh |
+✔️ O teste isolado executou 2.520 casos iniciados na janela de recuperação, com 105 perfis, seis pares, duas direções e duas alturas. Houve ainda 60 casos pela sequência do clone contra Sasuke. Pares possíveis no padrão, quando declarados no CMD, são X + □, X + △, □ + △, L1 + R1, L1 + L2 e R1 + L2. O remapeamento local continua valendo. Veja recovery.tsv, recovery-profiles.tsv e recovery-inputs.tsv.
 
-| Pacote | Bytes | SHA-256 |
-|---|---:|---|
-| Patch-0.39.28.pkg | 8.118.352 | `e0485c44b30488fabd66a0d81ef792e3b2f26b63034e32fb0330ad56aa6f5841` |
-| BattleClimax-0.39.28.pkg | 589.685.344 | `3abd99701ff1d0806248fd07d9c729a614e07896590c6e02123c1954dc10bdbc` |
+✔️ O teste de identidade verificou 134 posições e rejeitou 13 substituições de bancos. Passaram as cinco entradas e saídas de formas, as 12 pastas PC testadas, o contato único do ajudante 2205 de Obito em ambos os lados e a rota 400 → 410 → 415 → 420. Para Pain, corrigimos a expectativa do teste sobre o estado inicial, sem editar recursos do personagem. A seleção aleatória não mudou.
+
+🟡 O teste de 786 rotas dos 134 lutadores percorreu 97.168 quadros. Houve contato em 541 rotas a 240 unidades. Uma única distância não permite classificar as outras 245. As referências de ajudantes em excluded.tsv continuam fora da ativação automática. Faltam estados nos arquivos declarados de Kakashi, Konan e Kabuto (duas referências). No Mecha Naruto o estado 410 não cria o ajudante 415. Não foi introduzido golpe substituto.
+
+## Compilação, instalação e medição
+
+✔️ Compilação com PSL1GHT e empacotamento para NMBC00039. O ELF tem 853.116 bytes de texto, 17.528 de dados e 160.190.592 em BSS, acréscimo de 35.648 bytes de BSS. O leitor reaproveita o espaço de descompressão e o atlas. Esse número não mede o pico de RAM nem a VRAM do RSX. Instruções em ps3/README.md, lista completa em alterados3929.txt no ZIP e integridade em SHA256SUMS. A geração dos bancos a partir dos originais exige a pasta PC para desenvolvimento.
+
+🟡 RPCS3 0.0.44-20769, firmware 4.93. Testamos a instalação completa limpa e o patch sobre a 01.28. O instalador sem interface confirmou sucesso, registrou diferenças de tamanho de 59.024 e 543 bytes e abortou ao encerrar o processo com código 134 em ambas as instalações. A conferência independente contabilizou metadados e preenchimento, validou 1.009 arquivos do completo e sete do patch idênticos aos originais da compilação, além de EBOOT.BIN com 48 bytes nulos adicionais em ambos. Consulte installer-*, install-* e verified-* no ZIP.
+
+✔️ Abrimos o EBOOT instalado pelo patch no RPCS3. O vídeo de 76,9 s inclui abertura, menu, seleção, carregamento, treino, lista e retorno ao menu. H.264, 1280 × 720, 30 quadros/s, áudio AAC estéreo. Com OpenGL por software (llvmpipe), as 32 amostras do RPCS3 entre a primeira aproximação e a pausa, de 32,276 a 64,977 s, ficaram entre 35,72 e 60,53 FPS, mediana 56,56. A mediana da captura inteira foi 51,33 FPS. Isso não comprova 60 FPS constantes no console.
+
+✔️ Na instalação completa, um ELF de diagnóstico separado reutilizou os objetos do jogo com outra função de entrada. Os 68 pares chegaram ao primeiro quadro, cobrindo os 134 lutadores base, dois extras e 29 mapas, sem falhas registradas. A duração por par foi de 116 a 671 ms, mediana de 342 ms nesse ambiente. O teste não executa 68 lutas inteiras nem todas as combinações de personagens e mapas. Dados em load-test.tsv.
+
+❌ Não houve ensaio em PS3 físico com DualShock 3 nem execução do MUGEN do PC quadro a quadro nesta revisão. Ainda não estão demonstradas a igualdade de todas as janelas, a reprodução integral dos estados personalizados e a recuperação dos 34 perfis restantes.
+
+[Vídeo da execução](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Clone3929.mp4) · [Código, bancos, testes e medições](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.29.zip)
