@@ -1,3 +1,13 @@
+# 0.39.31 | Animação, tempo de vida e contato
+
+A duração de um ciclo AIR pode ser menor que o tempo de vida de um ajudante. O carregador mantém os 41 campos de cada registro antigo e inicializa dois campos locais de 16 bits após a leitura. A regra é selecionada pela combinação de pasta indexada, estado e ajudante. A geometria repete o ciclo da animação enquanto os testes de ativação, deslocamento e descarte continuam usando a idade real.
+
+O script timing_tracks.py verifica as condições dos estados nos arquivos fornecidos e monta timing3931.bin. Os dois registros de animação de Sakura e Sarada são independentes. O código em timing_runtime.h confere CRC, tamanho, índices e duração, reaproveita a área de descompressão e acrescenta a sequência ao livro de técnicas do lutador selecionado. Os valores dos outros perfis permanecem no banco anterior. Os oito pares de estado e ajudante verificados pelo gerador ficam em timing_rules.h. A regra vertical do estado 18000 de Naruto Kid Uma Cauda é local ao perfil 1.
+
+O ciclo de combate reserva até 64 disparos independentes por lado, sem alocação dinâmica por quadro. Cada disparo guarda posição de origem, direção, tempo, velocidade e histórico de contatos. Colisão e desenho consultam as mesmas coordenadas. Os limites seguem as regras implementadas para contato, chão, borda e idade. É uma tradução explícita de trechos do CNS para esses perfis. Scripts externos continuam dependendo do suporte do interpretador.
+
+O teste test_ranges.c percorre o reconhecimento de comandos e a atualização da luta. Depois da saída do estado do atacante, acompanha os disparos ainda vivos. A verificação de regressão separa dano, reação, cura, contra-ataque e névoa. O teste isolado de 240 unidades segue separado, com outra metodologia.
+
 # 0.39.30 | Recuperação por forma e precedência dos estados
 
 O gerador recovery_tracks.py consulta os estados 5050, 5201 e 5210 nos arquivos ST/CNS locais antes de consultar stcommon. Se o primeiro controlador do 5050 manda incondicionalmente ao 170, a máscara fica em zero. Esse caso cobre os 12 gigantes e evita que ações 5200 e 5210 residuais ativem uma defesa que o CNS desvia. A exportação registra a decisão em recovery.tsv. A interpretação completa dos efeitos do estado 170 está fora desta verificação.
