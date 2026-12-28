@@ -258,9 +258,10 @@ static void tech_audio(Book *b) {
     }
     for(int i=0;i<m->sounds;i++) if(m->sound[i][0]==b->tick) b->cursor[i]=0;
 }
+#include "helper_cancel.h"
 // A Helper 700 is a connection condition in these CNS files. Keep the
 // contact independent of HitDef consumption when a second element arms.
-static int cancel_allowed(const Actor *p,int key) {
+static int cancel_target(const Actor *p,int key,int target) {
     const Book *b=&p->book;
     if(key<1 || key>9) return 0;
     int k=move_index(p->state),state=k<0?0:p->motion.attack[k],age=p->elapsed;
@@ -274,6 +275,7 @@ static int cancel_allowed(const Actor *p,int key) {
         }
     }
     if(!state) return 0;
+    if(b->helperType && target && helper_cancel_allowed(p,state,age,target)) return 1;
     int contact=b->contactState==state?b->contactType:0;
     for(int i=0;i<640;i+=10) {
         const unsigned char *r=b->gates+i;
@@ -284,6 +286,15 @@ static int cancel_allowed(const Actor *p,int key) {
         if(ctrl_u16(r+8)&(1<<(key-1))) return 1;
     }
     return 0;
+}
+static int cancel_allowed(const Actor *p,int key) {
+    const Book *b=&p->book;
+    int target=0;
+    if(b->helperType) for(int i=0;i<b->count;i++) if(b->list[i].key==key) {
+        target=b->list[i].id;
+        break;
+    }
+    return cancel_target(p,key,target);
 }
 static void freeze_input(Actor *p,int edge,int held,int facing) {
     Book *b=&p->book;
@@ -390,7 +401,7 @@ static int start_tech(Actor *p,int key,int dir) {
             i=variant;m=b->list+i;
         }
         if(m->cost>p->power || p->shot.casting ||
-           (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_allowed(p,key))))) return -1;
+           (key<=11 && (p->y || p->vy || ((p->state>JUMP || b->current) && !cancel_target(p,key,m->id))))) return -1;
         if(key>=MIST_FORWARD && key<RIDE) {
             b->mist.air=!!(p->vy || p->y);
             p->tap=p->tapTime=p->back.remaining=0;
@@ -627,7 +638,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             }
             if(((s->attack&UNBLOCKABLE) || (wh && wh->release.unblock && wh->element==f.element+1)) && q->state==GUARD) action(q,IDLE);
             if(!s->kind) {b->contactState=s->id;b->contactType=q->state==GUARD?3:2;}
-            if(!free && s->kind) {b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
+            if(!free && s->kind) {b->helperPart=j+1;b->helperHit=s->id;b->helperType=q->state==GUARD?2:1;}
             (*last)=window;
             if(!timed || q->state!=GUARD) (*count)++;
             if(timed && q->state!=GUARD && timed->x>game.hitstop) game.hitstop=timed->x;

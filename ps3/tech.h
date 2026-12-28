@@ -32,7 +32,7 @@ typedef struct {
         int move,part,age,x,y,dir,hit,count,vy,vx,stop,hp,hurt,mount,life;
     } freeShot[LIVE_PARTS];
     unsigned char routes[96][9];
-    int routeCount,helperHit,helperType,leapCount,leap[16][6],prior;
+    int routeCount,helperHit,helperType,helperPart,leapCount,leap[16][6],prior;
     int origin[TECH_PARTS][2],drag[TECH_PARTS];
     int ready[TECH_PARTS],spawn[TECH_PARTS][2];
     unsigned char released[TECH_PARTS];

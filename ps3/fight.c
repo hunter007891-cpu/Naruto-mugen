@@ -195,7 +195,7 @@ static void action(Actor *p,int state) {
     if(state!=WALK && state!=IDLE) p->back.remaining=0;
     if(state==HURT || state==KO) p->back.fxAge[0]=p->back.fxAge[1]=0;
     p->pose=p->poseTime=p->crouch=0;
-    p->book.helperType=p->book.helperHit=0;
+    p->book.helperPart=p->book.helperType=p->book.helperHit=0;
     if(state!=WALK && state!=JUMP) p->dash=0;
     if(state!=IDLE) p->charging=0;
     if(state>=HURT || state==LIGHT || state==HEAVY || state==GUARD) {
