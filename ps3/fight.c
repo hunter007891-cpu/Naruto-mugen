@@ -286,7 +286,7 @@ static int enter_step(Menu *m,int i,int slot,int step,int *resolved) {
         }
         if(step==3) {
             loadPart="cues/impact/windows";
-            return load_cues(&p->book,selected);
+            return load_cues(&p->book,selected) && prepare_helpers(p,selected);
         }
         loadPart="guide";
         if(!read_titles(p,selected)) return 0;

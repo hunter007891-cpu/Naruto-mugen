@@ -25,6 +25,7 @@ typedef struct {
     int id,key,cost,count,sounds,superTime,moveTime,invulnerable,darken,dim,fadeStart,fadeStep;
     Part part[TECH_PARTS];
     int sound[12][3],duration,hold,until,period,from,threshold,events,direct;
+    int pinStart,pinEnd,pinAge,anchor,shift,airPart,gravity,landing,friction,landX;
 } Technique;
 typedef struct {
     Technique list[24];
@@ -114,6 +115,10 @@ static inline int part_age(const Book *b,const Part *s,int slot) {
 static inline int body_age(const Technique *m,int tick,int *age) {
     int index=0;
     for(int i=0;i<m->count;i++) if(!m->part[i].kind && m->part[i].start<=tick) index=i;
+    if(m->pinEnd && tick>=m->pinStart) {
+        *age=m->pinAge+(tick<m->pinEnd?0:1+tick-m->pinEnd);
+        return 0;
+    }
     if(m->hold && tick<m->until && tick>=m->part[m->hold-1].start) {
         index=m->hold-1;
         *age=tick-m->part[index].start;
@@ -125,6 +130,12 @@ int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 
 // Collision and drawing use exactly the same per-instance helper coordinates.
 static inline int tech_x(const Book *b,const Part *a,int j,int age) {
+    if(b->current && b->list[b->current-1].landing==j+1) {
+        const Technique *m=b->list+b->current-1;
+        int dx=0,v=a->vx;
+        for(int t=0;t<age;t++) {dx+=v;v=(int64_t)v*m->friction/1000;}
+        return m->landX+dx/1000;
+    }
     // A one-tick VelSet on a standing helper decays under stand.friction.
     // Use the same integral for AIR rendering and contact, stopping on MoveHit.
     if(a->kind<TEMPLATE && b->drag[j]>0) {
@@ -153,10 +164,26 @@ static inline int tech_x(const Book *b,const Part *a,int j,int age) {
     }
     return b->origin[j][0]+(a->x+b->jitter[j][0])*4+(a->kind?(int)(dx/1000):0);
 }
+// VelSet replaces vertical velocity, so gravity accumulates separately
+// before and after each change. Positions use four units per source pixel.
+static inline int fall_offset(const Part *a,int age,int gravity) {
+    int start=0;
+    int64_t total=0;
+    for(int k=0;k<4;k++) {
+        const int *e=a->velocity[k];
+        if(e[2]!=2 || e[0]<=start || e[0]>=age) continue;
+        int n=e[0]-start;
+        total+=(int64_t)n*(n-1);start=e[0];
+    }
+    int n=age-start;
+    return (int)((total+(int64_t)n*(n-1))*gravity/2000);
+}
 static inline int tech_y(const Book *b,const Part *a,int j,int age) {
     int y=b->origin[j][1]+(a->y+b->jitter[j][1])*4;
     if(!a->kind) return y;
     if(a->kind==EFFECT_SLOT) return y+(age>1?(age-1)*b->jitter[j][2]/25:0);
+    if(b->current && b->list[b->current-1].airPart==j+1)
+        y+=fall_offset(a,age,b->list[b->current-1].gravity);
     int v=a->vy+b->jitter[j][2]*4000;
     int64_t dy=(int64_t)age*v;
     for(int k=0;k<4;k++) {

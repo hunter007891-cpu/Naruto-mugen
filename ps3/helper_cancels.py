@@ -92,11 +92,56 @@ def targets(cmd, name):
                 yield int(target), missing, var3, power
 
 
+def single(ctrl):
+    triggers = re.findall(r'(?m)^\s*trigger(\d+|all)\s*=(.*)', ctrl)
+    if len(triggers) == 1 and triggers[0][0] == '1':
+        return compact(triggers[0][1])
+    return ''
+
+
+def timing(owner, child, helper, states):
+    # Literal ChangeAnim loops only. Helper(id),StateNo ends on transfer,
+    # whereas NumHelper(id) also counts the subsequent state.
+    shift = start = elem = follow = floor = 0
+    ctrls = blocks(child)
+    if any(field(b,'type')=='posset' and single(b)=='time=0' and
+           field(b,'y')=='0' for b in ctrls):
+        for b in ctrls:
+            if field(b,'type')=='posadd' and single(b)=='time=0':
+                m = re.fullmatch(r'p2bodydistx\+(\d+)',compact(field(b,'x')))
+                if m:
+                    shift = int(m[1])
+    for b in blocks(owner):
+        if field(b,'type')!='changeanim' or field(b,'value')!=field(owner,'anim'):
+            continue
+        m = re.fullmatch(rf'time>(\d+)&&(numhelper\({helper}\)>0|helper\({helper}\),stateno={helper})',single(b))
+        if not m or not field(b,'elem').isdigit():
+            continue
+        for end in ctrls:
+            if field(end,'type')!='changestate' or not field(end,'value').isdigit():
+                continue
+            dest = field(end,'value')
+            if re.fullmatch(r'time=\d+',single(end)):
+                if m[2].startswith('numhelper'):
+                    if not any(field(x,'type')=='destroyself' and re.fullmatch(r'time=\d+',single(x))
+                               for x in blocks(states.get(dest,''))):
+                        continue
+                    follow = int(dest)
+            elif field(child,'physics')=='a' and re.fullmatch(r'posy>=-\d+',single(end)):
+                floor = int(single(end).split('-')[1])
+            else:
+                continue
+            start, elem = int(m[1])+1, int(field(b,'elem'))
+            return start, elem, follow, floor, shift
+    return 0, 0, 0, 0, shift
+
+
 def generate(root, slots):
     folders = [s.split('\t')[1] for s in slots.read_text().splitlines()
                if s.startswith('C\t') and s != 'C\trandomselect']
     assert len(folders) == 134
     rows, moves = [], []
+    print("slot\tfolder\troot\thelper\tpart\treason", file=sys.stderr)
     for index, name in enumerate(folders):
         cmd, cns = sources(root/'chars'/name)
         if not re.search(r'\[statedef\s+700\s*\]', cns):
@@ -115,15 +160,27 @@ def generate(root, slots):
         ids = sorted(set(targets(cmd, name)))
         if not ids:
             continue
+        pieces = re.split(r'(?m)^\s*\[statedef\s+(-?\d+)[^\]]*\]',cns)
+        states = dict(zip(pieces[1::2],pieces[2::2]))
+        first = len(rows)
         for entry in sorted(conditions):
             state, helper = entry[:2]
             part = helper_state(cns,helper,state)
-            rows.append((index,*entry,part,len(moves),len(ids)))
-        moves.extend(ids)
+            owner, child = states.get(str(state),''), states.get(str(part),'')
+            origins = [owner] if part == helper else states.values()
+            spawned = any(field(b,'type')=='helper' and field(b,'id')==str(helper)
+                          and field(b,'stateno')==str(helper) for src in origins for b in blocks(src))
+            if not spawned or not any(field(b,'type')=='hitdef' for b in blocks(child)):
+                print(index,name,state,helper,part,'missing state' if not child else
+                      'no spawn in root' if not spawned else 'no HitDef',sep='\t',file=sys.stderr)
+                continue
+            rows.append((index,*entry,part,len(moves),len(ids),*timing(owner,child,helper,states)))
+        if len(rows)>first:
+            moves.extend(ids)
     print('// Generated from CNS and CMD by helper_cancels.py')
     print('#pragma once')
     for kind,fields,data in [
-            ('Gate','slot,state,helper,events,after,helperAfter,part,first,count',rows),
+            ('Gate','slot,state,helper,events,after,helperAfter,part,first,count,pinStart,element,follow,floor,shift',rows),
             ('Target','id,missing,var3,power',moves)]:
         print('static const struct Helper%s { unsigned short %s; } helper_%ss[] = {' %
               (kind,fields,kind.lower()))

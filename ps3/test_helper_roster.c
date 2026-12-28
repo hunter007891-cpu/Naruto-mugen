@@ -53,7 +53,10 @@ int main(void) {
                             if(phase>3 || (phase>1 && key>=7)) h=edge=0;
                             phase++;
                         }
-                        update(&m,(int[]){edge,0},(int[]){h|edge,0});
+                        // Walk P2 into a P2BodyDist trap after its creation.
+                        // A stationary opponent is not guaranteed to touch it.
+                        int step=g->shift && t>=4 && t<10?(d>0?RIGHT:LEFT):0;
+                        update(&m,(int[]){edge,0},(int[]){h|edge,step});
                         if(b->current==n+1) {
                             assert(phase && contact && !b->helperType);
                             accepted=dst->id;at=gap;time=t;break;
@@ -61,6 +64,7 @@ int main(void) {
                     }
                 }
             }
+            assert(source && contact && accepted);
             printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
                 slot,g->state,g->helper,g->part,d,source,contact,accepted,at,time);
         }

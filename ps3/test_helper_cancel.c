@@ -66,15 +66,16 @@ int main(void) {
         // Follow the accepted cancel until control returns. A successful
         // ChangeState alone is not evidence of the subsequent collision.
         if(accepted) {
-            int life=q->hp,hit=0,recovered=0,chain=0,t=0;
+            int life=q->hp,hit=0,recovered=0,chain=0,t=0,peak=0;
             for(;t<600;t++) {
                 if(!hit && q->state!=HURT) recovered=1;
                 update(&m,(int[]){0,0},(int[]){0,0});
                 if(!hit && q->hp<life) {hit=t+1;chain=a->combo;}
+                if(hit && a->combo>peak) peak=a->combo;
                 if(!b->current && !game.hitstop && a->state==IDLE) break;
             }
-            fprintf(stderr,"%d\t%d\t%d\t%d\t%d\t%d\t%d\n",d,gap,hit,life-q->hp,chain,recovered,t);
-            assert(t<600);
+            fprintf(stderr,"%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",d,gap,hit,life-q->hp,chain,recovered,t,peak);
+            assert(t<600 && hit && peak>=chain);
         }
     }
     return errors!=0;

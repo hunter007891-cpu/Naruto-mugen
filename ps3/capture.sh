@@ -7,7 +7,7 @@ export HOME=$PWD PULSE_SERVER="${PULSE_SERVER:-unix:$PWD/pa/socket}"
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
-case ${3:-} in clone) tag=clone3927 ;; esac
+case ${3:-} in enma) tag=enma3928 ;; clone) tag=clone3928 ;; esac
 case ${3:-} in duelo) tag=duelo3926 ;; esac
 case ${3:-} in montaria) tag=montaria3923 ;; esac
 case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
@@ -80,7 +80,8 @@ case $tag in
     impact3911|prefx3911|block3911) keys Down Right Right; pause ;;
     rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
     mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
-    clone3927|recuo398) pause ;;
+    enma3928) keys Down Down Down Down Down Left Left; pause ;;
+    clone3928|recuo398) pause ;;
     iwabe398|obito399|antes399) keys e Right Right; sleep 2 ;;
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
@@ -129,7 +130,20 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == clone3927 ]]; then
+if [[ $tag == enma3928 ]]; then
+    sleep 2
+    # Hiruzen. Show the end of Enma's leap before trying the cancel.
+    for interval in .34 .32 .38 .42; do
+        hold Right .78; sleep .12
+        hold x .055; sleep .145
+        hold x .055; sleep "$interval"
+        hold x .055
+        if [[ $interval != .34 ]];then sleep .35; motion x; fi
+        sleep 3
+    done
+    hold Right .8; sleep .2; reverse z; sleep 4
+    hold Right .8; sleep .2; motion v; sleep 6
+elif [[ $tag == clone3928 ]]; then
     sleep 2
     # Naruto Kid. The second Triangle overlaps the first attack's hitstop.
     for interval in .27 .32 .23; do

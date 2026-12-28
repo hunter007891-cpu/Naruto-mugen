@@ -259,6 +259,7 @@ static void tech_audio(Book *b) {
     for(int i=0;i<m->sounds;i++) if(m->sound[i][0]==b->tick) b->cursor[i]=0;
 }
 #include "helper_cancel.h"
+#include "helper_tracks.h"
 // A Helper 700 is a connection condition in these CNS files. Keep the
 // contact independent of HitDef consumption when a second element arms.
 static int cancel_target(const Actor *p,int key,int target) {
@@ -271,7 +272,7 @@ static int cancel_target(const Actor *p,int key,int target) {
         for(int j=0;j<m->count;j++) {
             const Part *a=m->part+j;
             int t=b->tick-a->start;
-            if(!a->kind && t>=0 && t<a->duration) {state=a->id;age=t;break;}
+            if(!a->kind && t>=0 && (t<a->duration || (!j && m->pinEnd && t<m->duration))) {state=a->id;age=t;break;}
         }
     }
     if(!state) return 0;
@@ -357,6 +358,15 @@ static void place_helpers(Actor *p) {
     Actor *q=game.p+(p==game.p);
     for(int j=0;j<m->count;j++) {
         Part *a=m->part+j;
+        // P2BodyDist is sampled on helper creation, never again on movement.
+        if(m->anchor==j+1 && b->tick==a->start && !b->ready[j]) {
+            int x=q->x+p->dir*(4*m->shift-width(p,p->dir)-width(q,-p->dir));
+            for(int k=0;k<m->count;k++) {
+                const Part *effect=m->part+k;
+                if(!effect->kind || (effect->start!=a->start && effect->start!=a->start+a->duration)) continue;
+                b->ready[k]=2;b->spawn[k][0]=x;b->spawn[k][1]=0;
+            }
+        }
         if((a->kind==RING_SLOT || a->kind==EFFECT_SLOT) && !part_age(b,a,j)) {
             b->counts[j]=b->hits[j]=0;
             if(a->kind==RING_SLOT) game.shake=10;
@@ -454,6 +464,7 @@ static void advance_shots(Book *b) {
     }
 }
 static int only_projectiles(const Technique *m,int tick) {
+    if(m->pinEnd && tick<m->duration) return 0;
     int live=0;
     for(int i=0;i<m->count;i++) {
         const Part *s=m->part+i;
