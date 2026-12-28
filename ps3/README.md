@@ -1,27 +1,31 @@
-# PS3 | 0.39.28
+# PS3 | 0.39.29
 
 ## Compilar a atualização e o pacote completo
 
-Extraia [Fonte-0.39.28.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.28.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
+Extraia [Fonte-0.39.29.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.29.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
 
     bash tools/setup.sh
     S=/workspace/scratch
     USRDIR="$GAME/USRDIR"
-    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3926"
-    python3 -B ps3/wave_tracks.py "$ROOT" "$USRDIR" "$S/banks3926"
-    python3 -B ps3/direction_tracks.py "$ROOT" "$USRDIR" "$S/banks3926" < slots > "$S/steps.tsv"
+    python3 -B ps3/ride_tracks.py "$ROOT" "$USRDIR" "$S/banks3929"
+    python3 -B ps3/wave_tracks.py "$ROOT" "$USRDIR" "$S/banks3929"
+    python3 -B ps3/direction_tracks.py "$ROOT" "$USRDIR" "$S/banks3929" < slots > "$S/steps.tsv"
     cmp "$S/direction_ids.h" ps3/direction_ids.h
-    ENGINE="$PWD/upstream" BANKS="$S/banks3926" BASE22="$USRDIR" bash ps3/patch.sh
+    python3 -B ps3/recovery_tracks.py "$ROOT" slots "$S/banks3929" > "$S/recovery.tsv"
+    cmp "$S/recovery_ids.h" ps3/recovery_ids.h
+    python3 -B ps3/aerial_chase.py "$ROOT" slots > "$S/chase_rules.h"
+    cmp "$S/chase_rules.h" ps3/chase_rules.h
+    ENGINE="$PWD/upstream" BANKS="$S/banks3929" BASE22="$USRDIR" bash ps3/patch.sh
 
-O ZIP de fontes da 01.28 inclui os quatro arquivos em banks3926/. Para usar esses arquivos, copie o diretório para $S/banks3926 e pule as três chamadas Python e o cmp do cabeçalho gerado. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3926.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3928 em $S ou no diretório absoluto OUT informado.
+O ZIP de fontes da 01.29 inclui os cinco arquivos em banks3929/. Para usar esses arquivos, copie o diretório para $S/banks3929 e pule a geração e a comparação dos bancos e cabeçalhos. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3929.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3929 em $S ou no diretório absoluto OUT informado.
 
 ## Reproduzir os testes
 
-Instale o patch sobre uma instalação completa entre 01.22 e 01.27 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
+Instale o patch sobre uma instalação completa entre 01.22 e 01.28 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
 
-    BASE=$(cat "$S/patchpath3928")
-    python3 ps3/check_install.py "$S/Patch-0.39.28.pkg" "$BASE/build/delta" "$GAME"
-    python3 ps3/check_install.py "$S/BattleClimax-0.39.28.pkg" "$BASE/build/pkg" "$CLEAN"
+    BASE=$(cat "$S/patchpath3929")
+    python3 ps3/check_install.py "$S/Patch-0.39.29.pkg" "$BASE/build/delta" "$GAME"
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.29.pkg" "$BASE/build/pkg" "$CLEAN"
     python3 -B ps3/helper_cancels.py "$ROOT" slots > "$S/helper_gates.h" 2> "$S/excluded.tsv"
     cmp excluded.tsv "$S/excluded.tsv"
     python3 -B ps3/helper_landing.py "$ROOT" slots 52 225 > "$S/helper_landing.h"
@@ -38,6 +42,14 @@ Instale o patch sobre uma instalação completa entre 01.22 e 01.27 e defina GAM
     cmp lifetime.tsv "$S/lifetime.tsv"
     bash ps3/check_routes.sh "$GAME/USRDIR" clone_window > "$S/window.tsv"
     cmp window.tsv "$S/window.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" recovery > "$S/recovery-inputs.tsv"
+    cmp recovery-inputs.tsv "$S/recovery-inputs.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" escape > "$S/escape.tsv"
+    cmp escape.tsv "$S/escape.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" recovery_profiles > "$S/recovery-profiles.tsv"
+    cmp recovery-profiles.tsv "$S/recovery-profiles.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" routes
+    bash ps3/check_forms.sh "$ROOT" "$GAME/USRDIR"
     bash ps3/check_identity.sh "$GAME/USRDIR"
     bash ps3/check_stage_load.sh "$GAME/USRDIR" "$PWD/upstream/include"
     bash ps3/check_routes.sh "$GAME/USRDIR" profiles > "$S/replay.tsv"
@@ -57,14 +69,14 @@ Instale o patch sobre uma instalação completa entre 01.22 e 01.27 e defina GAM
     python3 -B ps3/check_bodies.py "$ROOT" "$GAME/USRDIR" < slots
     bash ps3/test_load_ppu.sh "$BASE"
 
-Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira USRDIR/load-test.tsv. O binário de diagnóstico reutiliza os objetos do jogo e substitui a entrada para carregar e desenhar uma sequência de confrontos. Não o inclua no PKG. Para capturar o jogo normal em um display virtual com o dispositivo Game.monitor configurado, use o roteiro enma em uma sessão nova do RPCS3.
+Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira USRDIR/load-test.tsv. O binário de diagnóstico reutiliza os objetos do jogo e substitui a entrada para carregar e desenhar uma sequência de confrontos. Não o inclua no PKG. Para capturar o jogo normal em um display virtual com o dispositivo Game.monitor configurado, use o roteiro clone em uma sessão nova do RPCS3.
 
-    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 enma
-    bash ps3/video.sh enma
+    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 clone
+    bash ps3/video.sh clone
 
 Para repetir os acertos contra Sasuke Kid, adicione -DVS_SASUKE à linha gcc do teste helper_cancel e compare com sasuke.tsv. O teste padrão usa Madara. A saída de diagnóstico em stderr inclui o instante do primeiro dano após o cancelamento e a reação do alvo.
 
-Para comparar com a 01.27, use os dados da instalação anterior e compile test_helper_inputs.c com o menu.c e os cabeçalhos daquela revisão em outra pasta. Na 01.27 as oito tentativas falham antes de entrar no especial e o teste retorna 1. O teste clone_window mede o pico do contador e a recuperação do alvo separadamente. Ele precisa do arquivo de cenário y3 da instalação completa.
+O teste clone_window usa os parâmetros de câmera de y3. Compare window-before.tsv (01.28) com window.tsv (01.29). O teste escape simula P2 humano durante a sequência. Em recovery-inputs.tsv as colunas registram lado, combinação de botões, caso, ciclo do comando, primeiro estado, duração da proteção e retorno ao repouso. O teste recovery_profiles isola o defensor com uma queda já iniciada. Não mede o acerto inicial. O teste profiles cobre o ataque aéreo de Jiraiya Sennin. Compare profiles-before.tsv com actual-installed.tsv e use verify_profiles.py para conferir os contatos do estado 15320.
 
 ## Referência histórica da 01.21 e anteriores
 

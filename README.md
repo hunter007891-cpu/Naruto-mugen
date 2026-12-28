@@ -1,13 +1,21 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.28
+# Mugen Battle Clímax para PS3 HEN | 0.39.29
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.27 completa | [Patch 01.28 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.28.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.28 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.28.pkg) |
+| 01.22 a 01.28 completa | [Patch 01.29 · 8,4 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.29.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.29 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.29.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.28** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.29** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Como testar a 01.29
+
+- **Naruto Kid**. No Treino, de perto e com pelo menos 500 de chakra, aperte △ e repita △ no primeiro contato. Assim que o clone acertar, faça ↓ ↘ → + X com o rival à direita. Inverta a direção se estiver à esquerda. O alvo sem comando de recuperação continua em reação até o primeiro dano do Rasengan nos ensaios contra Sasuke Kid.
+- **Defesa no ar**. Em Versus com Sasuke Kid, experimente X + □ juntos, na descida. Contra esse clone, a janela abre no ciclo 40 da queda. O relógio para nas pausas. Segurar os dois botões desde o início não gera uma nova entrada. O Rasengan ainda pode acertar depois da proteção.
+- **Jiraiya Sennin**. Comece de perto, com X, △, □ nos contatos. Observe o deslocamento para o outro lado e a virada antes do terceiro golpe. A sequência também foi verificada espelhada.
+
+[Gravação da 01.29](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Clone3929.mp4) · [Relatório e limites dos testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3929.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.29.zip)
 
 ## Como testar a 01.28
 
