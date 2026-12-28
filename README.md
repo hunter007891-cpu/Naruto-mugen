@@ -1,13 +1,28 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.27
+# Mugen Battle Clímax para PS3 HEN | 0.39.28
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.26 completa | [Patch 01.27 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.27.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.27 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.27.pkg) |
+| 01.22 a 01.27 completa | [Patch 01.28 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.28.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.28 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.28.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.27** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.28** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Como testar a 01.28
+
+No Treinamento, comece perto do adversário. Aperte cada botão de novo quando o golpe anterior conectar. Espere o ajudante acertar antes de fazer o especial. Os comandos abaixo usam o controle padrão, com o oponente à direita e pelo menos 1.000 de chakra. Inverta esquerda e direita se mudar de lado.
+
+| Lutador | Ataques | Especial | O que observar |
+|---|---|---|---|
+| Shino | X, △ | ↓ ↘ → + X | O clone fica no ponto de criação. No teste, o rival recua para dentro da área do clone. |
+| Hashirama | X, X, □ | ↓ ↘ → + □ | Aguarde o ajudante passar de 20 ciclos. |
+| Tobirama | X, X, X | ↓ ↘ → + X | Espere a continuação do segundo golpe e mais de 30 ciclos do pilar. |
+| Hiruzen | X, X, X | ↓ ↘ → + X | Enma salta e acerta na descida. Sem cancelar, dá para ver o pouso. |
+
+As quatro sequências chegaram ao especial no simulador de combate em ambos os lados. A entrada no especial não garante que o adversário fique sem defesa até o fim.
+
+[Vídeo da 01.28](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Enma3928.mp4) · [Relatório e limites dos testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3928.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.28.zip)
 
 ## Como testar o cancelamento do clone na 01.27
 

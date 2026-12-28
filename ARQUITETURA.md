@@ -1,3 +1,13 @@
+# 0.39.28 | Posição, duração e pouso dos ajudantes
+
+O gerador helper_cancels.py cruza o Helper 700 com o estado que cria cada ajudante e com o HitDef da parte. Quando o próprio ajudante muda de estado, o gerador considera a transição literal condicionada ao estado do dono. A saída de diagnóstico registra referências sem comprovação. A ausência de uma transição nessa tabela não remove entradas do CMD do personagem.
+
+Ao carregar o lutador ou trocar o banco, prepare_helpers seleciona o perfil e encontra a parte pelo estado. Para ChangeAnim repetido, soma os tempos dos elementos anteriores da AIR. body_age aplica o reinício somente ao relógio da pose. A animação visível e as caixas defensivas usam a mesma posição. Os relógios do dono e do ajudante continuam independentes. A condição Helper,StateNo termina na troca de estado. NumHelper inclui a continuação identificada até DestroySelf. only_projectiles mantém o corpo até terminar a recuperação.
+
+Para a instrução P2BodyDist, place_helpers registra a posição uma vez, usando a largura dos dois corpos, a direção e o deslocamento do CNS. As trilhas de aparição e saída usam a mesma origem. Para o pouso de Enma, helper_landing.py extrai os três quadros do estado 226 do DEF de Hiruzen. A descompressão acrescenta 68.172 bytes ao espaço já reservado do lutador. O estado aéreo usa a gravidade local, reinicia a velocidade no VelSet e termina quando Pos Y alcança o limite do CNS. A aterrissagem não tem caixa ofensiva. O compilador PPU registrou 1.920 bytes a mais em BSS para os dois livros de técnicas.
+
+A implementação cobre expressões reconhecidas nos perfis da base. Não executa expressões arbitrárias de todos os personagens externos. Os testes helper_inputs, helper_roster e helper_lifetime separam a sequência desde o primeiro botão, o cancelamento isolado e a recuperação sem cancelar.
+
 # 0.39.27 | Cancelamentos após contato de ajudantes
 
 O gerador `ps3/helper_cancels.py` percorre os 134 DEF da base. Os controladores de criação do Helper 700 delimitam as condições de conexão. Cada alternativa completa produz um registro em `helper_gates.h` com o perfil, estado do lutador, ID do ajudante, tipo de contato, tempos mínimos e estado de colisão. A outra tabela lista os destinos com uma alternativa literal de NumHelper(700)>0 no CMD. A geração conserva apenas o subconjunto de condições reconhecido. Para o Obito Rikudou, por exemplo, o ID 2405 permanece válido quando ChangeState troca a animação do ajudante para o estado 2415 ao entrar em 2410.

@@ -1,8 +1,8 @@
-# PS3 | 0.39.27
+# PS3 | 0.39.28
 
 ## Compilar a atualização e o pacote completo
 
-Extraia [Fonte-0.39.27.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.27.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
+Extraia [Fonte-0.39.28.zip](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.28.zip) em /workspace/Naruto-mugen. Use Debian 13, GCC, Make, zlib e Python 3.11 ou superior. Instale a versão completa 01.22 no RPCS3. Defina GAME como o caminho da pasta NMBC00039 e ROOT como a pasta do PC que contém chars e data. Use diretórios de saída novos.
 
     bash tools/setup.sh
     S=/workspace/scratch
@@ -13,22 +13,31 @@ Extraia [Fonte-0.39.27.zip](https://raw.githubusercontent.com/hunter007891-cpu/N
     cmp "$S/direction_ids.h" ps3/direction_ids.h
     ENGINE="$PWD/upstream" BANKS="$S/banks3926" BASE22="$USRDIR" bash ps3/patch.sh
 
-O ZIP de fontes da 01.27 inclui os quatro arquivos em banks3926/. Para usar esses arquivos, copie o diretório para $S/banks3926 e pule as três chamadas Python e o cmp do cabeçalho gerado. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3926.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3927 em $S ou no diretório absoluto OUT informado.
+O ZIP de fontes da 01.28 inclui os quatro arquivos em banks3926/. Para usar esses arquivos, copie o diretório para $S/banks3926 e pule as três chamadas Python e o cmp do cabeçalho gerado. Para regenerá-los, use os arquivos originais dos personagens e Pillow 13.0.0. O manifesto assets3926.sha256 confere os resultados antes de compilar. Omita BASE22 para gerar somente a atualização. O script grava os pacotes e patchpath3928 em $S ou no diretório absoluto OUT informado.
 
 ## Reproduzir os testes
 
-Instale o patch sobre uma instalação completa entre 01.22 e 01.26 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
+Instale o patch sobre uma instalação completa entre 01.22 e 01.27 e defina GAME com a pasta atualizada. Para a verificação completa, defina CLEAN como a pasta NMBC00039 de outra instalação limpa do pacote completo.
 
-    BASE=$(cat "$S/patchpath3927")
-    python3 ps3/check_install.py "$S/Patch-0.39.27.pkg" "$BASE/build/delta" "$GAME"
-    python3 ps3/check_install.py "$S/BattleClimax-0.39.27.pkg" "$BASE/build/pkg" "$CLEAN"
-    python3 -B ps3/helper_cancels.py "$ROOT" slots > "$S/helper_gates.h"
+    BASE=$(cat "$S/patchpath3928")
+    python3 ps3/check_install.py "$S/Patch-0.39.28.pkg" "$BASE/build/delta" "$GAME"
+    python3 ps3/check_install.py "$S/BattleClimax-0.39.28.pkg" "$BASE/build/pkg" "$CLEAN"
+    python3 -B ps3/helper_cancels.py "$ROOT" slots > "$S/helper_gates.h" 2> "$S/excluded.tsv"
+    cmp excluded.tsv "$S/excluded.tsv"
+    python3 -B ps3/helper_landing.py "$ROOT" slots 52 225 > "$S/helper_landing.h"
+    cmp ps3/helper_landing.h "$S/helper_landing.h"
     cmp "$S/helper_gates.h" ps3/helper_gates.h
     bash ps3/check.sh
     bash ps3/check_routes.sh "$GAME/USRDIR" helper_cancel > "$S/after.tsv" 2> "$S/continuity.tsv"
     cmp after.tsv "$S/after.tsv"
     bash ps3/check_routes.sh "$GAME/USRDIR" helper_roster > "$S/helper-roster.tsv"
     cmp helper-roster.tsv "$S/helper-roster.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" helper_inputs > "$S/helper-inputs.tsv"
+    cmp helper-inputs.tsv "$S/helper-inputs.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" helper_lifetime > "$S/lifetime.tsv"
+    cmp lifetime.tsv "$S/lifetime.tsv"
+    bash ps3/check_routes.sh "$GAME/USRDIR" clone_window > "$S/window.tsv"
+    cmp window.tsv "$S/window.tsv"
     bash ps3/check_identity.sh "$GAME/USRDIR"
     bash ps3/check_stage_load.sh "$GAME/USRDIR" "$PWD/upstream/include"
     bash ps3/check_routes.sh "$GAME/USRDIR" profiles > "$S/replay.tsv"
@@ -48,14 +57,14 @@ Instale o patch sobre uma instalação completa entre 01.22 e 01.26 e defina GAM
     python3 -B ps3/check_bodies.py "$ROOT" "$GAME/USRDIR" < slots
     bash ps3/test_load_ppu.sh "$BASE"
 
-Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira USRDIR/load-test.tsv. O binário de diagnóstico reutiliza os objetos do jogo e substitui a entrada para carregar e desenhar uma sequência de confrontos. Não o inclua no PKG. Para capturar o jogo normal em um display virtual com o dispositivo Game.monitor configurado, use o roteiro clone em uma sessão nova do RPCS3.
+Abra o ELF indicado na última linha no RPCS3 com a instalação limpa. Confira USRDIR/load-test.tsv. O binário de diagnóstico reutiliza os objetos do jogo e substitui a entrada para carregar e desenhar uma sequência de confrontos. Não o inclua no PKG. Para capturar o jogo normal em um display virtual com o dispositivo Game.monitor configurado, use o roteiro enma em uma sessão nova do RPCS3.
 
-    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 clone
-    bash ps3/video.sh clone
+    WAIT_BOOT=9 bash ps3/capture.sh :0 1280x720 enma
+    bash ps3/video.sh enma
 
 Para repetir os acertos contra Sasuke Kid, adicione -DVS_SASUKE à linha gcc do teste helper_cancel e compare com sasuke.tsv. O teste padrão usa Madara. A saída de diagnóstico em stderr inclui o instante do primeiro dano após o cancelamento e a reação do alvo.
 
-Para comparar com a 01.26, copie somente os dois testes novos e helper_gates.h para a pasta ps3 da fonte 01.26. Os dados de combate são idênticos nos dois pacotes. O teste helper_cancel deve indicar 14 falhas na versão antiga. O teste helper_roster imprime também as linhas sem transição para identificar problemas de cobertura.
+Para comparar com a 01.27, use os dados da instalação anterior e compile test_helper_inputs.c com o menu.c e os cabeçalhos daquela revisão em outra pasta. Na 01.27 as oito tentativas falham antes de entrar no especial e o teste retorna 1. O teste clone_window mede o pico do contador e a recuperação do alvo separadamente. Ele precisa do arquivo de cenário y3 da instalação completa.
 
 ## Referência histórica da 01.21 e anteriores
 
