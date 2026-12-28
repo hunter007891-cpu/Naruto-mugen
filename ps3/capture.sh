@@ -7,6 +7,7 @@ export HOME=$PWD PULSE_SERVER="${PULSE_SERVER:-unix:$PWD/pa/socket}"
 export PATH=$PWD/deps/usr/bin:$PATH LD_LIBRARY_PATH=$PWD/deps/usr/lib/x86_64-linux-gnu
 # Second take uses the other player folder and the same map.
 tag=398
+case ${3:-} in clone) tag=clone3927 ;; esac
 case ${3:-} in duelo) tag=duelo3926 ;; esac
 case ${3:-} in montaria) tag=montaria3923 ;; esac
 case ${3:-} in sorteio23) tag=sorteio3923 ;; esac
@@ -79,7 +80,7 @@ case $tag in
     impact3911|prefx3911|block3911) keys Down Right Right; pause ;;
     rasengan3910|base3993910) keys Down Down Down Down Down Left; pause ;;
     mei3910) keys Down Down Down Down Down Down Left Left Left Left; pause ;;
-    recuo398) pause ;;
+    clone3927|recuo398) pause ;;
     iwabe398|obito399|antes399) keys e Right Right; sleep 2 ;;
     itachi398) keys Down Down Down Down Down Down Down Left Left Left; pause ;;
     ponte398|chidori398) keys Down Right Right Right; pause ;;
@@ -128,7 +129,18 @@ reverse() {
     xdotool keyup Down; sleep .035; xdotool keydown --delay 1 "$@"
     sleep .1; xdotool keyup "$@" Left
 }
-if [[ $tag == montaria3923 ]];then
+if [[ $tag == clone3927 ]]; then
+    sleep 2
+    # Naruto Kid. The second Triangle overlaps the first attack's hitstop.
+    for interval in .27 .32 .23; do
+        hold Right .72; sleep .12
+        hold v .052; sleep .15
+        hold v .052; sleep "$interval"
+        motion x; sleep 4.8
+    done
+    hold Right .65; sleep .25; reverse x; sleep 4
+    hold Right .45; sleep .25; motion v; sleep 6
+elif [[ $tag == montaria3923 ]];then
     sleep 2
     xdotool keydown Down; sleep .13; keys x; xdotool keyup Down
     sleep 1.45; xdotool key --delay 100 Up g; sleep 1

@@ -1,15 +1,21 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.26
+# Mugen Battle Clímax para PS3 HEN | 0.39.27
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.25 completa | [Patch 01.26 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.26.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.26 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.26.pkg) |
+| 01.22 a 01.26 completa | [Patch 01.27 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.27.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.27 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.27.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.26** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.27** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
 
-## O que mudou na 01.26
+## Como testar o cancelamento do clone na 01.27
+
+No treinamento, selecione Naruto Kid na forma normal e tenha pelo menos 500 de chakra. De perto, aperte **△** e aperte **△** de novo quando o primeiro golpe conectar. Quando o clone acertar, faça **↓ ↘ → + X** se o rival estiver à direita. Inverta a direção se ele estiver à esquerda. É possível completar o comando durante a pausa de impacto. O Rasengan entra quando a ação retoma. Um clone defendido não libera esse cancelamento.
+
+[Vídeo da 01.27](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Clone3927.mp4) · [Relatório e limitações](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3927.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.27.zip)
+
+## Histórico da 01.26
 
 Segure a direção oposta ao rival para usar a animação original de recuo. O toque duplo para trás continua reservado ao backdash dos perfis que têm essa técnica. Para um salto direcional, pressione cima junto com esquerda ou direita. O impulso continua ao soltar a direção. A versão inclui os 134 personagens base e mantém a seleção aleatória, a tela VS e a opção de brilho da 01.25.
 

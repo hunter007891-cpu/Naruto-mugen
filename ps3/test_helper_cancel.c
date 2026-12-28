@@ -9,6 +9,11 @@ int main(void) {
     Book *b=&a->book;
     decode(q,stdin);q->fighter=100;assert(switch_bank(q,0));
     decode(a,stdin);a->fighter=0;assert(switch_bank(a,0));
+#ifdef VS_SASUKE
+    for(int id=1;id<=11;id++) decode(q,stdin);
+    q->fighter=11;
+    assert(switch_bank(q,0));
+#endif
     FILE *f=fopen("controllers.bin","rb");
     assert(f && fread(a->rules,1,sizeof a->rules,f)==sizeof a->rules);
     fclose(f);
@@ -18,6 +23,9 @@ int main(void) {
     for(int mode=HIT;mode<=NO_PRESS;mode++) {
         // At closer distances the guard pose is outside the clone hitbox.
         if(mode==BLOCK && gap<160) continue;
+#ifdef VS_SASUKE
+        if(mode!=HIT) continue;
+#endif
         reset(d,gap);
         b->current=b->pauseLeft=0;
         assert(bind_pc_inputs(a,0));
@@ -55,6 +63,19 @@ int main(void) {
                (!!accepted==(mode==HIT)) && a->power==(mode==HIT?0:mode==LOW_POWER?499:500);
         printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\n",d,gap,mode,again,helper,press,accepted,a->power,ok?"ok":"fail");
         errors+=!ok;
+        // Follow the accepted cancel until control returns. A successful
+        // ChangeState alone is not evidence of the subsequent collision.
+        if(accepted) {
+            int life=q->hp,hit=0,recovered=0,chain=0,t=0;
+            for(;t<600;t++) {
+                if(!hit && q->state!=HURT) recovered=1;
+                update(&m,(int[]){0,0},(int[]){0,0});
+                if(!hit && q->hp<life) {hit=t+1;chain=a->combo;}
+                if(!b->current && !game.hitstop && a->state==IDLE) break;
+            }
+            fprintf(stderr,"%d\t%d\t%d\t%d\t%d\t%d\t%d\n",d,gap,hit,life-q->hp,chain,recovered,t);
+            assert(t<600);
+        }
     }
     return errors!=0;
 }
