@@ -26,9 +26,11 @@ typedef struct {
     int16_t w,h,x,y,time,flip,na,nh;
     Rect attack[16],hurt[16];
 } Frame;
-enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,WALK_BACK,POSES};
+enum {DUCK_IN,DUCK,DUCK_OUT,TAKEOFF,LEAP,LEAP_F,LEAP_B,FALL,LAND,RUN,FOCUS,RELEASE,STEP,AIR_RUN,DASH_FX,REST,STEP_BACK,AIR_BACK,BACK_FX,BACK_FX_END,WALK_BACK,RECOVER_LOW,RECOVER_AIR,POSES};
 typedef struct {
     int first[POSES],count[POSES],loop[POSES],length[POSES];
+    int recoverMask,launches;
+    unsigned short launch[32][2];
     int jumpFwd,jumpBack,walkBody;
     Frame frames[32*POSES];
     uint32_t pixels[375000];
@@ -48,6 +50,7 @@ typedef struct {
     int reboundAge;
     int dash,tap,tapTime,charging,event,guards,guardTime,cancel,launchWait,helperX,barrage,inputTime,forward,turn,depth,shortDash,summon;
     struct {int x,dir,index,time,attacking,done,y,leap;} clone[3];
+    int recoverState,recoverAfter,recoverButtons;
     int fallLock,fallDamage,landedDamage;
     int warpLock,freeze,tactic,hold,cooldown;
     int shift,steps,vx,cue,power,trail,subX,subY,stun,scriptedHit,combo,comboTicks;

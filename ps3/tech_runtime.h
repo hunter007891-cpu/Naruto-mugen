@@ -60,6 +60,7 @@ typedef struct {int nh;Rect hurt[64];} HurtPose;
 static HurtPose *target_frame(Actor *p,HurtPose *temp) {
     Book *b=&p->book;
     Technique *m=tech_current(b);
+    if(recovering_safe(p)) {temp->nh=0;return temp;}
     if(!m) {
         Frame bound;
         Frame *f=captured_pose(p,&bound)?&bound:stance(p);
@@ -747,6 +748,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             }
             q->fallLock=(launch || timedLaunch || q->rebound.state || (wh?wh->fall:(s->attack&4))) && (q->y<0 || q->vy<0);
             q->fallDamage=q->fallLock?(int)((unsigned)s->attack>>8):0;
+            arm_recovery(p,q,s->id);
             if(score && s->attack!=2) {
                 p->combo=q->state==HURT && p->comboTicks?p->combo+1:1;
                 p->comboTicks=100;

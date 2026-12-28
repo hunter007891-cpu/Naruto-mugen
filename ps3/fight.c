@@ -18,6 +18,7 @@ static void queue_button(Actor *,int);
 #include "retreat.h"
 static int wall(int side);
 static int width(const Actor *,int);
+#include "recovery.h"
 #include "tech_runtime.h"
 // DEF camera bounds allow scrolling only where the panorama has artwork.
 static int wall(int side) {
@@ -186,6 +187,8 @@ static int load(Actor *p,int id) {
     return 1;
 }
 static void action(Actor *p,int state) {
+    p->recoverState=0;
+    if(state!=HURT) p->recoverAfter=0;
     if(state!=HURT) p->rebound.state=0;
     p->book.capture=p->scriptedHit=0;
     p->vx=0;
@@ -597,12 +600,12 @@ static void advance(Actor *p,int key,int held,int dir) {
     else if(p->trail>p->hp) p->trail-=5;
     if(p->trail<p->hp) p->trail=p->hp;
     if(p->y||p->vy) {
-        p->subY+=p->vy;p->vy+=p->motion.gravity;
+        p->subY+=p->vy;p->vy+=p->recoverAfter?1400:p->motion.gravity;
         p->y=p->subY/1000;
         if(p->subY>=0) {
             if(p->fallLock) {
                 p->landedDamage=p->fallDamage;
-                p->fallLock=p->fallDamage=0;
+                p->recoverAfter=p->fallLock=p->fallDamage=0;
             }
             p->subY=p->y=p->vy=0;
         }
@@ -778,6 +781,7 @@ static int projectile_contact(Actor *p,Actor *q,int *recoil) {
                 p->subX=p->vx=0;p->warped=1;p->dir=p->x<q->x?1:-1;
                 *recoil=0;
             }
+            q->recoverAfter=q->fallLock=q->fallDamage=0;
             q->vy=a->lift;q->stun=a->stun;
             if(fire && s->active) {q->vy=0;*recoil=0;}
             p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
@@ -871,6 +875,7 @@ static int contact(Actor *p,Actor *q,int *recoil) {
                 p->combo=(q->state==HURT && p->comboTicks)?p->combo+1:1;
                 p->comboTicks=100;
                 q->fallLock=q->fallDamage=0;
+                arm_recovery(p,q,p->motion.attack[k]);
                 int damage=p->motion.hit[k].damage;
                 return damage;
             }
@@ -1038,6 +1043,13 @@ static int update(Menu *m,int *key,int *held) {
     for(int i=0;i<2;i++)
         if(m->mode!=WATCH && (!i || (m->mode==TRAINING?m->training==3:game.second && !cpu_opponent(m->mode))))
             cmd_sample(game.p+i,held[i]|key[i],game.p[i].x<game.p[1-i].x?1:-1);
+    // Sample chord edges even during pauses. Holding both buttons through
+    // a freeze must not generate a fresh one-tick CMD on the next frame.
+    int recoveryKeys[2];
+    for(int i=0;i<2;i++) {
+        recoveryKeys[i]=key[i]|(held[i]&~game.p[i].recoverButtons);
+        game.p[i].recoverButtons=held[i];
+    }
     // Snapshot before either player advances. Equal priority pauses tick together.
     int paused[2]={game.p[0].book.pauseLeft,game.p[1].book.pauseLeft};
     int super=paused[0] || paused[1];
@@ -1106,6 +1118,8 @@ static int update(Menu *m,int *key,int *held) {
         }
         if(p[1-i].book.capture && p[i].state==HURT) continue;
         Book *book=&p[i].book;
+        int manual=!game.autoSide[i] && (!i || m->mode!=TRAINING || m->training==3);
+        if(recovery_tick(p+i,manual?recoveryKeys[i]:0,held[i])) continue;
         if(ride_input(p+i,key[i],held[i])) continue;
         if(back_locked(p+i)) {
             advance(p+i,0,held[i],i?-dir:dir);

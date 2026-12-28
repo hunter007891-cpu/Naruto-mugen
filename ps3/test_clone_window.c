@@ -44,10 +44,10 @@ int main(void) {
                 if(a->combo>peak) peak=a->combo;
             }
         }
-        // Peak across the entire attack and recovery before first damage
-        // are separate measurements. Baseline taken with build 01.27.
+        // Peak and recovery before first damage
+        // are separate measurements. No recovery input from P2.
         int extra=(delay>=13)+(delay>=16);
-        assert(start && first && recovered && peak==13+extra && life-q->hp==120+8*extra);
+        assert(start && first && !recovered && peak==11+extra && life-q->hp==88+8*extra);
         printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",mode,arena,walk,delay,gap,start,start?life-q->hp:0,first,peak,recovered);
     }
 }

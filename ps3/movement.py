@@ -27,7 +27,8 @@ def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=15000
     files,d=definition(folder)
     air=files[field(d,'anim').strip('"')]
     sprites=SFF(files[field(d,'sprite').strip('"')])
-    clips=actions(air,first=True)
+    vertical=set()
+    clips=actions(air,first=True,vertical=vertical)
     loops=loop_points(air.read_text('latin1'))
     base={1:15000,12:15000,14:15000,54:15000,134:2000,138:10000}.get(idx,0)
     if folder.name=='Ashura_Otsutsuki':base=13000
@@ -45,16 +46,22 @@ def build(folder,idx,giant,costume=None,*,tracks=ACTIONS,log=True,capacity=15000
         frames=clips.get(number,[])
         track=[]
         for key,x,y,t,flip,hit,hurt in frames[:32]:
-            if key not in cache:
+            invert=k in (5200,5210) and (number,len(track)) in vertical
+            ident=key,invert
+            if ident not in cache:
                 try:im,ax,ay=sprites.sprite(key)
                 except (KeyError,IndexError,ValueError,OSError):break
                 bounds=im.getbbox()
                 if not bounds:break
                 im=im.crop(bounds)
+                if invert:
+                    from PIL import Image
+                    im=im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                    ay=im.height-ay+2*bounds[1]
                 if len(atlas)+4*im.width*im.height>capacity:break
-                cache[key]=len(atlas),im.width,im.height,ax-bounds[0],ay-bounds[1]
+                cache[ident]=len(atlas),im.width,im.height,ax-bounds[0],ay-bounds[1]
                 atlas.extend(im.tobytes())
-            off,w,h,ax,ay=cache[key]
+            off,w,h,ax,ay=cache[ident]
             boxes=[v for l,top,r,b in hurt[:16] for v in (min(l,r),min(top,b),max(l,r),max(top,b))]
             track.append(struct.pack('>I8h128x64h',off,w,h,x+(ax-w if flip else -ax),y-ay,
                          min(600,t) if t>0 else 1,int(flip),0,len(boxes)//4,*(boxes+[0]*(64-len(boxes)))))

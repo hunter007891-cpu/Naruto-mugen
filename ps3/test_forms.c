@@ -16,7 +16,7 @@ int main(int argc,char **argv) {
         {"G6_Naruto_4_Tails",15000,11200,11200},
         {"G6_Naruto_KCM2",15000,11200,11200},
         {"G6_Minato_Jonin",15000,200,15200},
-        {"G6_Pain",15000,200,15200},
+        {"G6_Pain",0,200,200},
         {"G6_Obito_Rikudou",2000,2200,2200}
     };
     for(unsigned k=0;k<sizeof cases/sizeof cases[0];k++) {
@@ -44,6 +44,8 @@ int main(int argc,char **argv) {
             assert(a->cmd.layer[STEP].count==4 && a->cmd.layer[REST+1].count);
         }
         if(k==1) assert(!a->cmd.layer[REST].count);
+        // Pain.cns 191 enables torn clothes. The primary 190 never selects 191.
+        if(!strcmp(name,"G6_Pain")) assert(initial_intro()==190 && !a->cmd.vars[13] && !a->cmd.vars[11]);
         printf("%s idle=%d walk=%d state=%d animation=%d\n",name,initial_pose(a,0),initial_pose(a,20),
                raw.start[0][0],raw_state(raw.start[0][0])->anim);
         assert(initial_pose(a,0)==cases[k].idle && initial_pose(a,20)==cases[k].idle+20);

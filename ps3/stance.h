@@ -1,5 +1,6 @@
 #pragma once
 #include "direction_ids.h"
+#include "recovery_ids.h"
 static int overlay(const char *,int,uLongf *,unsigned);
 // Decode only the selected profile. No allocation or file access in pose playback.
 static int pose_chunk(PoseSet *s,const U8 *src,unsigned len,int begin,int end,unsigned *base,int *frames) {
@@ -83,7 +84,18 @@ static int load_poses(Actor *a,int id) {
     s->walkBody=(int)network32(plane+8);
     if((unsigned)s->walkBody>1 || (unsigned)s->jumpFwd>400000 ||
        s->jumpBack>0 || s->jumpBack< -400000) return 0;
-    if(!pose_chunk(s,plane+12,len-12,WALK_BACK,POSES,&bytes,&frames)) return 0;
+    if(!pose_chunk(s,plane+12,len-12,WALK_BACK,RECOVER_LOW,&bytes,&frames)) return 0;
+    if(!overlay(ROOT "recovery3929.bin",id,&len,recovery_crc[id]) || len<6 ||
+       plane[1]>32 || plane[0]>63 || len<6u+4u*plane[1]) return 0;
+    s->launches=plane[1];
+    for(int j=0;j<s->launches;j++) {
+        unsigned word=network32(plane+2+4*j);
+        s->launch[j][0]=word>>16;s->launch[j][1]=word&65535;
+        if(!s->launch[j][0] || s->launch[j][1]>600) return 0;
+    }
+    unsigned pos=2+4*s->launches;
+    if(!pose_chunk(s,plane+pos,len-pos,RECOVER_LOW,POSES,&bytes,&frames)) return 0;
+    if(s->count[RECOVER_LOW] && s->count[RECOVER_AIR]) s->recoverMask=plane[0];
     // Body pixels are loaded later. Anchor Mecha to the validated back
     // walk, which was aligned to his idle feet at export, never the last actor.
     if(id==103 && s->count[WALK_BACK]) {
