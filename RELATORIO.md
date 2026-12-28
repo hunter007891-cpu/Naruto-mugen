@@ -1,79 +1,78 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.27
+# Mugen Battle Clímax para PS3 HEN | 0.39.28
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.26 completa | [Patch 01.27 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.27.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.27 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.27.pkg) |
+| 01.22 a 01.27 completa | [Patch 01.28 · 8,1 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.28.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.28 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.28.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.27** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.28** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+## O que mudou
 
-## Correção e reprodução
+O erro afetava a passagem de uma sequência de golpes para um especial. O contato de um ajudante podia chegar depois que o lutador já havia voltado ao repouso. Em outro caso, o ajudante aparecia na posição errada. A revisão c61773f usa a posição, os elementos da animação e os gatilhos dos arquivos de PC. Mantive os comandos, custos, danos e caixas de ataque dos bancos originais.
 
-Na 01.26, o ajudante 415 de Naruto Kid registrava um acerto no segundo ataque de Triângulo, mas o filtro de cancelamentos procurava o contato do corpo no estado 410. No teste com distância inicial de 120 unidades, o comando do Rasengan terminou no ciclo 29. A pausa de impacto acabou no 38. No ciclo 39 da 01.27 o lutador entrou no estado 1000 e consumiu os 500 de chakra. A 01.26 permaneceu em 410 e conservou os 500.
+[Vídeo da partida no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Enma3928.mp4) · [Código, testes e registros](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.28.zip)
 
-Para reproduzir com o controle padrão, use Naruto Kid normal em Treinamento. Com pelo menos 500 de chakra, aperte △ de perto e repita △ no primeiro contato. Quando o clone acertar, faça ↓ ↘ → + X com o oponente à direita ou ↓ ↙ ← + X com ele à esquerda. A defesa contra o clone impede esse cancelamento.
+## Quatro sequências desde o primeiro botão
 
-A versão nova consulta a parte do golpe que realmente acertou o adversário. O gerador helper_cancels.py extrai as condições de criação do ajudante de conexão 700 e os destinos CMD que admitem esse cancelamento. O código de combate confere perfil, estado do lutador, identidade e idade da parte, tipo de contato, custo e destino. A transição de Obito Rikudou de 2405 para 2415 é declarada em RikudouMode.cns quando o lutador entra em 2410. O ID original do ajudante continua 2405.
+Use os botões padrão de perto, com o adversário à direita. Inverta as direções se trocar de lado. Pressione cada botão após o contato anterior. A coluna de dano mede a perda de vida do alvo desde a entrada no especial até o retorno do atacante ao repouso.
 
-Os arquivos do PC e os bancos de sprites, áudio e combate da 01.26 foram mantidos. A atualização muda o executável, a identificação da versão e inclui os quatro bancos cumulativos para usuários da 01.22 em diante. Os comandos, o dano e as durações dos golpes não foram editados.
+| Personagem | Sequência testada | Destino CMD | Dano observado |
+|---|---|---|---:|
+| Shino | X, △, depois ↓ ↘ → + X | 1000 · Mushitama | 180 |
+| Hashirama | X, X, □, depois ↓ ↘ → + □ | 1200 · Mokuton Mokuryu no Jutsu | 135 |
+| Tobirama | X, X, X, depois ↓ ↘ → + X | 1000 · Suiton Suiryudan no Jutsu | 128 |
+| Hiruzen | X, X, X, depois ↓ ↘ → + X | 1000 · Katon Karyu Endan | 160 |
 
-## Ensaios no computador com dados do pacote
+O teste helper_inputs simula os botões pelo ciclo de combate, em Versus contra Madara. Nas oito tentativas da 01.28, quatro lutadores em dois sentidos, a transição ocorreu com distância inicial de 80 unidades internas e consumo de 1.000 de chakra. Com a 01.27, o mesmo teste procurou uma distância válida de 80 até 320 em passos de oito e não conseguiu completar nenhuma das oito rotas. Os registros estão em helper-inputs.tsv, inputs-before.tsv e input27.log. Zero na coluna third de Shino indica que a sequência só usa dois ataques antes do especial.
 
-Recompilei o simulador anterior e o atual com o mesmo teste e os mesmos dados de personagens. O teste de Naruto Kid contra Madara usa os comandos de controle desde o primeiro golpe. A sequência foi executada nos dois lados, com distância inicial de 80 a 200 unidades, em passos de 20. Nos testes negativos, o programa ajusta a energia, força a postura de defesa, afasta o rival ou omite o comando para isolar cada condição. Para a defesa, usei as três distâncias por lado em que o clone encontrou a caixa de defesa.
+- **Shino** usa a distância entre os corpos no nascimento do clone, mais 75 unidades do CNS. O clone e as nuvens de entrada e saída conservam o ponto registrado mesmo quando o rival se move. No teste o rival recua durante seis ciclos para entrar no alcance. O clone pode errar se o alvo se afastar.
+- **Hashirama** mantém a pose da AIR 230 enquanto o ajudante está em 325. O cancelamento exige mais de 20 ciclos desse ajudante.
+- **Tobirama** exige mais de 30 ciclos do pilar. A pose do lutador acompanha a vida do ajudante inclusive na saída 226.
+- **Hiruzen** mantém o estado 220 durante o salto do Enma. A velocidade muda no ciclo 10. A gravidade do lutador e o limite vertical do CNS determinam o pouso. Extraí os três quadros originais da AIR 226 e do SFF de Hiruzen para a aterrissagem de 11 ciclos sem ataque.
 
-| Situação | 01.26 | 01.27 |
+O ensaio helper_lifetime conferiu 18 execuções sem cancelamento, incluindo outras sequências de Hashirama, Hashirama Sennin, Hiruzen e Yagura. Verificou o retorno ao repouso, a imobilidade da origem de Shino e os quadros sem colisão ofensiva do pouso. Em lifetime.tsv as colunas são perfil, estado, lado, início e fim da repetição, posição na AIR, ciclos de aterrissagem e duração.
+
+## Auditoria das nove regras da 01.27
+
+O gerador percorreu os 134 perfis. Das 25 condições candidatas da revisão anterior, 16 já funcionavam no ensaio isolado. Quatro passaram a funcionar nesta revisão. Agora há 20 transições com contato e entrada no destino em 12 perfis, todas nos dois sentidos. O ensaio helper_roster inicia diretamente a técnica de origem e busca uma distância viável de 40 a 640 unidades. Ele não prova a sequência completa de botões de todas as 20 rotas. Consulte roster-before.tsv e helper-roster.tsv.
+
+Cinco referências foram separadas em excluded.tsv. Nos scripts vinculados ao DEF faltam os estados 415 de Kakashi, Kabuto e Konan e 2415 de Kabuto. No Mecha Naruto, o 410 não cria o 415. Esse ajudante aparece em outros estados como efeito sem HitDef. Essas referências não autorizam um cancelamento por contato nessa tabela. Nenhum comando foi apagado do CMD. Não há prova de cinco golpes adicionais executáveis por essas regras.
+
+## Contagem de Naruto Kid
+
+A medição antiga registrava o contador no primeiro dano após o cancelamento. O vídeo mostrava o pico posterior. O teste clone_window variou Versus e Treino, câmera fixa e parâmetros de y3, posição inicial e aproximação andando, além de 18 instantes de entrada contra Sasuke Kid. As 144 linhas foram idênticas nas versões 01.27 e 01.28. Consulte clone-probe.tsv e window.tsv.
+
+| Espera a partir do contato | Pico do contador | Perda de vida após a entrada |
 |---|---:|---:|
-| Rasengan iniciado após o clone acertar | 0/14 | 14/14 |
-| Rejeição com 499 de chakra | 14/14 | 14/14 |
-| Rejeição contra defesa | 6/6 | 6/6 |
-| Rejeição sem contato do clone | 14/14 | 14/14 |
-| Nenhuma ativação sem comando | 14/14 | 14/14 |
+| 0 a 12 ciclos | 13 | 120 |
+| 13 a 15 ciclos | 14 | 128 |
+| 16 a 17 ciclos | 15 | 136 |
 
-**O cancelamento funciona, mas o dano seguinte não é garantido.** Nos 14 acertos, o alvo ficou livre da reação antes do impacto do Rasengan. Sem nova defesa, o Rasengan acertou após 71 ciclos, causou 120 de dano e iniciou uma nova contagem de acertos. O arquivo original define ground.hittime de 15 no ajudante 415, SuperPause de 30 com MoveTime de 30 e mudança do estado 1000 para 1001 no tempo 60. Mantive esses parâmetros. Ainda falta comparar o resultado com uma partida executada no Windows.
+O alvo saiu do estado de reação antes do primeiro dano do especial nas 144 simulações. Um pico de 15 é reproduzível. A contagem não comprova que a sequência inteira seja inescapável. Não alterei a duração da reação para forçar o resultado. O teste helper_cancel passou nos 62 casos contra Madara, incluindo falta de energia, defesa, erro e ausência de comando. Também houve 14 entradas positivas contra Sasuke Kid. Em continuity.tsv e sasuke-continuity.tsv as colunas são lado, distância, ciclos até o dano, dano total, contador no primeiro dano, recuperação prévia do alvo, retorno ao repouso e pico.
 
-## Outros perfis
+## Compilação, regressões e RPCS3
 
-O segundo teste carrega a técnica de origem diretamente. Em seguida, aguarda colisão real no simulador e envia o comando do destino. Ele varre distâncias de 40 a 640 em passos de oito, até encontrar a primeira entrada válida por origem e lado. A execução da 01.26 produziu zero entradas. A 01.27 confirmou 16 transições em dez perfis nos dois lados, totalizando 32 entradas. Esse teste não comprova a sequência de botões até a técnica de origem nem o dano dos destinos.
+- Compilação PSL1GHT concluída sem avisos do compilador. O ELF tem 849.188 bytes de texto, 17.496 de dados e 160.154.944 de BSS. O acréscimo em BSS foi de 1.920 bytes. Esses números não medem o pico total de RAM ou VRAM.
+- ps3/check.sh passou, inclusive 1.608 padrões de comando. Os 1.742 ensaios de entrada dos perfis 48 e 93, 132 finalizações, 26 registros de modos e 139 perfis de movimento ficaram iguais à 01.27. O teste de identidade conferiu 134 posições e rejeitou 12 trocas de recursos.
+- No RPCS3 0.0.44-20769, firmware 4.93, instalei o patch por cima da 01.27 e o pacote completo em outro diretório limpo. O instalador sem interface informou sucesso nos dois casos e abortou ao encerrar com código 134. A conferência posterior validou os seis arquivos do patch e os 1.008 do completo, além do EBOOT com 48 bytes de preenchimento zero em cada pacote. Os avisos de tamanho de 472 e 58.953 bytes correspondem aos metadados e ao preenchimento.
+- Um ELF de diagnóstico com os objetos PPU da versão carregou e desenhou o primeiro quadro de 68 duplas na instalação limpa. Foram 134 posições da base, duas entradas extras e 29 mapas, sem falha. A mediana foi 263,20 ms por dupla, com variação de 91,07 a 363,37 ms. Não são 68 lutas completas.
+- A gravação de 80 segundos usa o EBOOT instalado pelo patch e controle emulado por teclado. Mostra abertura, menu, seleção, VS, treino contra Sasuke Kid, pausa, lista de golpes e retorno ao menu. Veja o salto e o pouso de Enma a partir de 00:35 e a passagem para o Katon por volta de 00:47. A gravação também inclui tentativas que não acionaram o especial. O arquivo é H.264 a 1280 × 720 e 30 quadros por segundo, com áudio AAC estéreo.
+- Entre 34,243 e 68,212 segundos, as 34 leituras do RPCS3 tiveram mínimo de 50,87 FPS, mediana de 59,77 e máximo de 60,42. O renderizador foi OpenGL por software em llvmpipe. A primeira amostra da abertura foi de 10,18 FPS. Não testei em PS3 ou DualShock 3 físicos. Não há comprovação de 60 FPS constantes nem comparação quadro a quadro de todo o elenco com o PC.
 
-| Perfil | Estado de origem → destino observado |
+## Arquivos e reprodução
+
+O ZIP inclui COMMIT, alterados3928.txt, instruções em ps3/README.md, fontes do motor, bancos cumulativos e registros de testes. A base completa fornece os demais recursos para recompilar o pacote integral. Os arquivos de PC são necessários para extrair novamente a arte e as regras.
+
+| Grupo | Arquivos em ps3/ |
 |---|---|
-| Naruto Kid | 410 → 1000 |
-| Sasuke Indra | 420 → 1900 |
-| Hashirama e Hashirama Sennin | 410 → 1200 em cada perfil |
-| Hiruzen | 420 → 1000 |
-| Kimimaro | 420 → 1000 |
-| Obito Rikudou | 2310, 2320, 2400 e 2410 → 3000 |
-| Yagura | 210, 410 e 420 → 1200 |
-| G6_Madara | 420 → 1000 |
-| Madara | 220 e 420 → 1000 |
-
-Das 25 regras emitidas, nove não produziram uma transição no ensaio. Cinco não têm técnica de origem correspondente no banco testado, incluindo Kakashi 410, Kabuto 410 e 2410, Konan 410 e Mecha Naruto 410. Shino 410 e Hiruzen 220 não registraram o contato necessário com o alvo do teste. Para Hashirama 320 e Tobirama 220, a duração da parte do ator termina antes da janela exigida no ajudante. A tabela não cobre toda a lógica do Helper 700, nem todas as expressões de estado e condições dos personagens. Pastas externas continuam com o leitor próprio.
-
-## Regressão, compilação e instalação
-
-Os resultados de 1.742 ensaios de entrada dos perfis 48 e 93, 132 finalizações, 26 registros de modos especiais e 139 perfis de movimento coincidiram com as tabelas da 01.26. O teste de identidade verificou 134 posições e rejeitou doze substituições de recursos. O conjunto ps3/check.sh passou, incluindo 1.608 padrões de comandos espelhados.
-
-A compilação PSL1GHT produziu 841.428 bytes de código, 17.496 bytes de dados e 160.153.024 bytes de BSS. A reserva estática cresceu 64 bytes de BSS em relação à 01.26. A tabela de condições é constante e a checagem não precisa de alocação por quadro. Estes dados não medem o pico de memória do PS3.
-
-Instalei o patch sobre a 01.26 e o pacote completo em diretório limpo no RPCS3 0.0.44-20769 com firmware 4.93. Em ambos os casos o instalador sem interface registrou sucesso e abortou ao encerrar o processo com código 134. O verificador conferiu os seis arquivos do patch e os 1.008 da instalação completa, além do EBOOT com 48 bytes de preenchimento zero em cada pacote. Os avisos de tamanho de 472 e 58.953 bytes conferem com os metadados e o preenchimento. O jogo foi iniciado separadamente.
-
-Na instalação limpa, um ELF de diagnóstico compilado com os objetos PPU desta versão carregou e desenhou o primeiro quadro de 68 duplas, cobrindo 134 posições base, duas entradas extras e 29 mapas sem falhas. O tempo medido por dupla variou de 80,41 a 389,17 ms com mediana de 308,91 ms. Esse teste não mede a apresentação VS nem a duração total da partida.
-
-## Gravação da partida
-
-[Vídeo de 1 min 16 s com áudio e FPS](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Clone3927.mp4). A gravação vem do executável instalado pelo patch. Mostra abertura, menu, seleção, tela VS, treino contra Sasuke Kid, pausa, lista de golpes e volta ao menu. A primeira sequência começa em 00:32. O clone atinge o adversário e Naruto inicia o Rasengan com Sasuke no ar. O contador do HUD chega a 15. O vídeo foi codificado em H.264 a 1280 × 720 e 30 quadros por segundo, com áudio estéreo AAC. O controle foi emulado por teclado.
-
-No trecho dos comandos da luta até a pausa, de 31,407 a 63,657 s, o RPCS3 informou 32 amostras com mínimo de 53,29 FPS, mediana de 60,03 e máximo de 60,43. O renderizador foi OpenGL por software em llvmpipe. Esses números não representam o desempenho em um PS3 físico.
-
-Também repeti as 14 entradas positivas no simulador com Sasuke Kid. O Rasengan entrou em todas. No ensaio automatizado de Versus o contador recomeçou no primeiro dano do Rasengan, enquanto a gravação em Treinamento exibiu a continuação da contagem. Os testes usam posições iniciais e instantes de comando controlados e carregam os registros necessários à simulação. A gravação usa a partida completa e entradas em tempo real. A diferença de contagem permanece sem causa confirmada. Não há garantia de combo inescapável, equivalência quadro a quadro com o PC ou 60 FPS constantes. Esta versão não foi testada em Super Slim e DualShock 3 físicos.
-
-## Rastreabilidade
-
-[Fontes, registros e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.27.zip). O arquivo COMMIT identifica a revisão de código. A lista de arquivos está em alterados3927.txt e a reprodução em ps3/README.md. Consulte before.tsv e after.tsv para os cinco cenários contra Madara, sasuke.tsv para o segundo alvo e roster-before.tsv e helper-roster.tsv para a varredura dos perfis. Em continuity.tsv e sasuke-continuity.tsv as colunas representam lado, distância inicial, ciclos até o primeiro dano, dano total subsequente, contador no primeiro dano, saída do estado de reação antes do dano e ciclo de retorno ao repouso. O vídeo é acompanhado das amostras de FPS, horários dos comandos e imagens de conferência.
+| Leitura e geração | helper_cancels.py, helper_gates.h, helper_landing.py, helper_landing.h |
+| Motor | fight.c, branches.h, tech.h, tech_runtime.h, helper_tracks.h |
+| Ensaios | test_clone_window.c, test_helper_cancel.c, test_helper_inputs.c, test_helper_lifetime.c, test_helper_roster.c |
+| Versão, compilação e vídeo | main.c, patch.sh, test_load_ppu.sh, capture.sh, video.sh |
 
 | Pacote | Bytes | SHA-256 |
 |---|---:|---|
-| Patch-0.39.27.pkg | 8.111.824 | `63164c4e97e03b69d44ad5122437ec0ebcec80df177f613a28ab55ffb1566bf7` |
-| BattleClimax-0.39.27.pkg | 589.678.816 | `625b6e0e841ce47410250416536c5fa667716f53c48845c51f84865d7afa0f19` |
+| Patch-0.39.28.pkg | 8.118.352 | `e0485c44b30488fabd66a0d81ef792e3b2f26b63034e32fb0330ad56aa6f5841` |
+| BattleClimax-0.39.28.pkg | 589.685.344 | `3abd99701ff1d0806248fd07d9c729a614e07896590c6e02123c1954dc10bdbc` |
