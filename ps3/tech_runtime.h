@@ -261,6 +261,7 @@ static void tech_audio(Book *b) {
 }
 #include "helper_cancel.h"
 #include "helper_tracks.h"
+#include "chase_rules.h"
 // A Helper 700 is a connection condition in these CNS files. Keep the
 // contact independent of HitDef consumption when a second element arms.
 static int cancel_target(const Actor *p,int key,int target) {
@@ -550,6 +551,24 @@ static void advance_tech(Actor *p) {
                 continue;
             }
         }
+        // PosAdd happens during the invisible AIR element. The Turn and
+        // airborne physics have independent triggers later in the state.
+        int suspended=0;
+        for(unsigned k=0;k<sizeof chase_rules/sizeof *chase_rules;k++) {
+            const struct Chase *r=chase_rules+k;
+            if(p->fighter!=r->slot || p->form || a->id!=r->state || m->id!=a->id) continue;
+            if(t==r->shift) {
+                Actor *q=game.p+(p==game.p);
+                int dx=4*r->x-width(p,p->dir)-width(q,-p->dir);
+                p->x=bound_position(q->x+p->dir*dx,wall(-1)+width(p,-1),wall(1)-width(p,1));
+                p->subX=0;p->warped=1;
+                p->y=bound_position(q->y+4*r->y,-4000,0);p->subY=p->y*1000;
+            }
+            if(t==r->turn) p->dir=-p->dir;
+            if(t==r->launch) {p->vy=4000*r->vy;b->velocity=0;}
+            suspended=t>=r->shift && t<r->launch;
+        }
+        if(suspended) continue;
         if(!t) b->velocity=a->vx;
         if(a->attack&REPEAT_HIT) t=track_time(m,a,b->tick);
         for(int k=0;k<4;k++) {
