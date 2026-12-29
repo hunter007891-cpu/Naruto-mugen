@@ -1,3 +1,13 @@
+# 0.39.32 | Contato de ajudantes e transições
+
+O compilador contact_tracks.py parte dos arquivos DEF, CNS, AIR e SFF de cada pasta. Compila os quadros de abertura e os próximos estados das marionetes em contact3932.bin, com índices e CRC por perfil em contact_rules.h. O vínculo no carregamento confere o estado pai, o tamanho do livro original, os limites de memória, o CRC e a geometria. O livro selecionado recebe os dados após a descompressão. Os bancos das versões anteriores permanecem intactos.
+
+No motor, link_runtime.h distingue o HitDef com dano zero de um efeito puramente visual. O contato de 1250 e 3250 registra o ajudante responsável e o tipo de contato. A condição MoveHit libera os estados 1801 e 3201 e a segunda parcela de PowerAdd. Um bloqueio não libera essa transição. As marionetes usam MoveContact, que também aceita defesa. Cada uma tem seu próprio histórico, posição, direção, pausa e velocidade no conjunto fixo de entidades da luta. A mudança de estado reinicia o histórico da marionete que mudou.
+
+A chama de Sasori usa BindToRoot e repete o trecho AIR após LoopStart. O relógio de dano continua independente do relógio visual. As sequências de Minato KCM e Obito usam os estados do perfil selecionado. As regras se aplicam aos perfis compilados identificados. Um personagem externo com o mesmo número de estado não recebe essas regras.
+
+O teste --links usa entradas direcionais do motor, registra o primeiro contato, a transição, o primeiro dano, o custo inicial e máximo e os estados das marionetes. Os bits 1 a 3 representam 4301 a 4303 e os bits 4 a 6 representam 1961 a 1963. O bit 0 identifica 4310 de Kankuro. As trilhas guardam a entrada em cada estado e o dano total. O teste não atribui o dano individualmente a cada braço da sequência.
+
 # 0.39.31 | Animação, tempo de vida e contato
 
 A duração de um ciclo AIR pode ser menor que o tempo de vida de um ajudante. O carregador mantém os 41 campos de cada registro antigo e inicializa dois campos locais de 16 bits após a leitura. A regra é selecionada pela combinação de pasta indexada, estado e ajudante. A geometria repete o ciclo da animação enquanto os testes de ativação, deslocamento e descarte continuam usando a idade real.

@@ -16,7 +16,7 @@ typedef struct {
 enum {CAPTURE_HELPER=33, GROUND_TRAP=37, RING_SLOT=49, EFFECT_SLOT=58};
 enum {STATUS_HIT=8, UNBLOCKABLE=16, GRAB_OPEN=32, BIND_TRACK=62};
 enum {TEMPLATE=64, ENTRY, SMOKE, ASSIST, WAVE, SHURIKEN, RICOCHET};
-enum { WINDUP=1,AIR_HOLD,SCATTER,DELAYED,SPRAY,DROPLET,SWARM,VOLLEY };
+enum { WINDUP=1,AIR_HOLD,SCATTER,DELAYED,SPRAY,DROPLET,SWARM,VOLLEY,LINK_START,ROOT_FLAME,PUPPET_RUN,PUPPET_CHAIN,REPEAT_DASH,LINK_BODY };
 typedef struct {
     int near,far,limit,id,kind,start,duration,x,y,vx,offset,count;
     int damage,chip,pause,stun,push,lift,active,period;
@@ -133,6 +133,18 @@ int tech_frame(const Book *,const Part *,int,ArtFrame *,int *);
 
 // Collision and drawing use exactly the same per-instance helper coordinates.
 static inline int tech_x(const Book *b,const Part *a,int j,int age) {
+    if(a->path==REPEAT_DASH && age>=5) {
+        // PosAdd at 5. ChangeAnim restarts the 1206 VelSets on 27,47,67,87.
+        int x=0,v=0;
+        for(int t=5;t<age && t<105;t++) {
+            int phase=t<27?t:(t-27)%20;
+            if(phase==5) v=10;
+            if(phase==7) v=30;
+            if(phase==17) v=-30;
+            x+=v;
+        }
+        return x*4;
+    }
     if(b->current && b->list[b->current-1].landing==j+1) {
         const Technique *m=b->list+b->current-1;
         int dx=0,v=a->vx;

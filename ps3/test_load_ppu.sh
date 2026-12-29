@@ -3,14 +3,14 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 source "$repo/tools/env.sh"
-base=$(realpath "${1:?path to compiled p3931 directory}")
+base=$(realpath "${1:?path to compiled p3932 directory}")
 work=$(mktemp -d "${2:-/tmp}/check-ppu.XXXXXX")
-mkdir "$work/p3931"
-cp -a "$base"/{source,include,Makefile} "$work/p3931/"
-mkdir "$work/p3931/build"
-cp -a "$base"/build/*.o "$work/p3931/build/"
-cd "$work/p3931"
+mkdir "$work/p3932"
+cp -a "$base"/{source,include,Makefile} "$work/p3932/"
+mkdir "$work/p3932/build"
+cp -a "$base"/build/*.o "$work/p3932/build/"
+cd "$work/p3932"
 cp "$repo/ps3/test_load_ppu.c" source/main.c
 make -j4 -W source/main.c
-test -f build/p3931.elf
-echo "$PWD/build/p3931.elf"
+test -f build/p3932.elf
+echo "$PWD/build/p3932.elf"

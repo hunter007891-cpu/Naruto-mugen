@@ -132,6 +132,27 @@ static void advance_helper(Book *b,struct FreeShot *f,Part *s) {
     if(f->stop) {f->stop--;return;}
     int age=++f->age,id=s->id,next=0;
     if(s->kind!=SMOKE || s->near!=-1) fire_cues(b,s->id,age,0,0,0,NULL);
+    if(s->path==PUPPET_RUN || s->path==PUPPET_CHAIN) {
+        // MoveContact includes a blocked strike. A miss never starts a chain.
+        int nextState=0;
+        if(s->path==PUPPET_RUN && f->count) nextState=m->id==1400?4310:id+1;
+        if(s->path==PUPPET_CHAIN && id==4310) {
+            if(age==100) nextState=1271;
+            if(!f->count && age%5==0) f->vx=20000;
+            if(f->hit && age==f->hit) f->vx=8000;
+        } else if(s->path==PUPPET_CHAIN && id%10!=3 && f->count) nextState=id+1;
+        if(nextState) {helper_action(b,f,template_index(m,nextState));return;}
+        if(age>=s->duration) {f->move=0;return;}
+        if(s->path==PUPPET_RUN && age<=2) return;
+        // physics=S. A one-shot VelSet decays under stand.friction.
+        if(s->path==PUPPET_CHAIN) {
+            f->life+=f->vx;
+            f->x+=f->dir*(f->life/1000);f->life%=1000;
+            f->vx=(int64_t)f->vx*p->motion.friction/1000;
+        } else f->x+=f->dir*f->vx/1000;
+        if(s->path==PUPPET_RUN && (wall(f->dir)-f->x)*f->dir<=0) f->move=0;
+        return;
+    }
     if(m->key==RIDE_RAIN || m->key==RIDE_FLAME) {
         rider_child(b,f,s,p);return;
     }

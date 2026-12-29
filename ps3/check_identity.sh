@@ -13,7 +13,7 @@ import struct, subprocess, sys, zlib
 from pathlib import Path
 
 game,tmp=map(Path,sys.argv[1:])
-files=['poses','recovery3929','timing3931','steps3926','retreat','tech','cues','tech3923','cues3923','tech3925','impact3911','windows3912','guide','cancel']
+files=['poses','recovery3929','timing3931','contact3932','steps3926','retreat','tech','cues','tech3923','cues3923','tech3925','impact3911','windows3912','guide','cancel']
 sandbox=tmp/'substitutions'
 sandbox.mkdir()
 for name in files:
@@ -55,4 +55,21 @@ for name in files:
     subprocess.run([tmp/'check',str(dst),name],cwd=sandbox,check=True)
     path.unlink()
     path.symlink_to(game/path.name)
+
+# Use a private copy. Every owner must reject a missing or damaged record.
+path=sandbox/'contact3932.bin'
+bank=path.read_bytes()
+path.unlink()
+for slot in (44,55,80,93):
+    offset,size=struct.unpack_from('>II',bank,slot*8)
+    assert offset>=139*8 and size and offset+size<=len(bank)
+    damaged=bytearray(bank)
+    damaged[offset+size//2]^=1
+    for label,contents in [('missing',None), ('short',bank[:offset+size-1]), ('crc',damaged)]:
+        if contents is not None:
+            with path.open('xb') as f:
+                f.write(contents)
+        subprocess.run([tmp/'check',str(slot),'contact3932-'+label],cwd=sandbox,check=True)
+        if contents is not None:
+            path.unlink()
 PY

@@ -31,7 +31,12 @@ static int overlay(const char *path,int id,uLongf *len,unsigned fingerprint) {
 #include "cue_runtime.h"
 static int tech_geometry(const Book *b,const Part *part,int tick,ArtFrame *frame,int *boxes,int *hurt) {
     if(part->offset<0 || part->offset>=b->size || tick<0) return 0;
-    if(part->loopTime) tick%=part->loopTime;
+    if(part->path==REPEAT_DASH && tick>=27) tick=(tick-27)%20;
+    if(part->loopTime) {
+        int first=part->path==ROOT_FLAME?4:part->path==PUPPET_CHAIN?5:
+                  part->path==LINK_START && part->id==3250?6:0;
+        if(tick>=first) tick=first+(tick-first)%part->loopTime;
+    }
     const U8 *p=b->bytes+part->offset,*end=b->bytes+b->size;
     for(int j=0;j<part->count;j++) {
         if(!read_words(&p,end,frame,10) || frame->time<1 || frame->time>600 ||
@@ -156,6 +161,7 @@ static int unpack_book(Book *b,const U8 *p,const U8 *end) {
     b->count=count;return 1;
 }
 #include "timing_runtime.h"
+#include "link_runtime.h"
 static int load_book(Book *b,FILE *f,int id) {
     U8 entry[8];
     if(id==82) {
@@ -171,7 +177,7 @@ static int load_book(Book *b,FILE *f,int id) {
     if(!n || n>sizeof packed || network32(entry)<139*8 || !get_at(f,network32(entry),packed,n)) return 0;
     uLongf len=sizeof plane;
     return crc32(0,packed,n)==expected[id].tech && uncompress(plane,&len,packed,n)==Z_OK &&
-           unpack_book(b,plane,plane+len) && restore_timing(b,id);
+           unpack_book(b,plane,plane+len) && restore_timing(b,id) && restore_contacts(b,id);
 }
 #include "pc_inputs.h"
 // The six direction/button keys refer to existing techniques in the active book.
@@ -367,7 +373,7 @@ static void detach(Actor *p) {
     for(int j=0;j<m->count;j++) {
         const Part *a=m->part+j;
         int age=b->tick-a->start;
-        if(!flying(a) || b->released[j] || age<0 || age>=a->duration ||
+        if(a->path==LINK_START || !flying(a) || b->released[j] || age<0 || age>=a->duration ||
            ((a->kind&16) && b->counts[j])) continue;
         if(!release_shot(p,b,a,j,age)) break;
         b->released[j]=1;
@@ -396,7 +402,16 @@ static void place_helpers(Actor *p) {
                 b->jitter[j][2]=tech_roll(b,501)-250;
             }
         }
-        if(a->path>=SCATTER && b->tick==a->start && !b->released[j]) {
+        if(a->path==PUPPET_RUN && b->tick==a->start && !b->released[j]) {
+            spawn_one(b,j,p->x+p->dir*a->x*4,p->y+a->y*4,p->dir);
+            b->released[j]=1;
+        }
+        if(a->path==REPEAT_DASH && b->tick==a->start+5) {
+            b->ready[j]=2;
+            b->spawn[j][0]=q->x-p->dir*(400+width(p,p->dir)+width(q,-p->dir));
+            b->spawn[j][1]=p->y;
+        }
+        if(a->path>=SCATTER && a->path<=VOLLEY && b->tick==a->start && !b->released[j]) {
             // A complete slot is required. Never leave a duplicate, fixed hitbox.
             if(!release_shot(p,b,a,j,0)) b->counts[j]=1;
             b->released[j]=1;
@@ -496,7 +511,7 @@ static void advance_shots(Book *b) {
             f->age--;
         }
         if(++f->age>=s->duration || ((s->kind&16) && f->count)) {f->move=0;continue;}
-        if(s->path>=SCATTER && s->path!=SWARM) {
+        if(s->path>=SCATTER && s->path<=VOLLEY && s->path!=SWARM) {
             int x=free_x(f,s),y=free_y(f,s);
             int edge=(wall(f->dir)-x)*f->dir;
             if((s->path==SCATTER && y>=-20) ||
@@ -552,11 +567,12 @@ static void advance_tech(Actor *p) {
             b->current=0;action(p,p->y?JUMP:IDLE);return;
         }
     }
-    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,(m->key>=MIST_FORWARD || m->part[0].path==AIR_HOLD) && p->y?JUMP:IDLE);return;}
+    if(b->tick>=m->duration) {tech_audio(b);spawn_group(p);b->pauseLeft=b->current=0;action(p,(m->key>=MIST_FORWARD || m->part[0].path==AIR_HOLD || (m->count>1 && m->part[1].path==LINK_BODY)) && p->y?JUMP:IDLE);return;}
     for(int j=0;j<m->count;j++) {
         Part *s=m->part+j;
         if(!s->kind && s->limit<0 && b->tick<=s->start) {
             if(b->helperType==1 && b->helperHit==-s->limit) {
+                if(s->path==LINK_BODY) p->power=p->power>2000?p->power-2000:0;
                 b->tick=s->start;
             }
             else if(b->tick==s->start) {b->current=b->pauseLeft=0;action(p,IDLE);return;}
@@ -617,9 +633,14 @@ static void advance_tech(Actor *p) {
             if(v[0]==t && v[2]==2) {p->vy=v[1];continue;}
             if(v[0]==t && (!v[2] || (b->contactType==2 && b->contactState==a->id))) b->velocity=v[1];
         }
-        if(a->path==AIR_HOLD && t==31) p->vy=-40000;
+        if(a->path==LINK_BODY && a->id==3201) {
+            // physics=N. These Y components accompany the two horizontal VelSets.
+            if(t==10) p->vy=-10000;
+            if(t==45) p->vy=0;
+            p->subY+=p->vy;p->y=p->subY/1000;
+        } else if(a->path==AIR_HOLD && t==31) p->vy=-40000;
         if(a->path==AIR_HOLD && t>=45) {p->vy=-2000;b->velocity=-800;}
-        if((a->path==AIR_HOLD || a->limit<0 || m->events || m->key>=MIST_FORWARD) && (p->vy || p->y)) {
+        if(a->path!=LINK_BODY && (a->path==AIR_HOLD || a->limit<0 || m->events || m->key>=MIST_FORWARD) && (p->vy || p->y)) {
             p->subY+=p->vy;p->vy+=p->motion.gravity;p->y=p->subY/1000;
             if(p->subY>=0) p->y=p->subY=p->vy=0;
         }
@@ -644,6 +665,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
         struct FreeShot *free=detached?b->freeShot+j:NULL;
         if(free && !free->move) continue;
         Part *s=free?&b->list[free->move-1].part[free->part]:m->part+j;
+        if(free && free->stop && s->path==PUPPET_CHAIN) continue;
         if(!free && (s->kind>=TEMPLATE || b->released[j])) continue;
         int age=free?free->age:part_age(b,s,j);
         int *last=free?&free->hit:&b->hits[j],*count=free?&free->count:&b->counts[j];
@@ -666,6 +688,10 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             }
         }
         if(s->kind==GROUND_TRAP && s->far>0 && age>=s->far) continue;
+        if(s->path==REPEAT_DASH && *last) {
+            int phase=age<27?age:(age-27)%20;
+            if((phase==7 || phase==17) && *last!=age+1) *last=0;
+        }
         if(!s->attack || age<s->active || age<0 || age>=s->duration) continue;
         const ImpactRule *rule=impact_rule(b,s->id);
         const WindowSet *set=&b->windows;
@@ -752,6 +778,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
             int push=launch?pulse->x*4000:rearm?rule->vx*4000:s->push;
             for(int k=0;k<4;k++)
                 if(s->velocity[k][2]==3 && f.element>=s->velocity[k][0]) push=s->velocity[k][1];
+            if(s->path==PUPPET_CHAIN && s->id==4310 && age>=90) push=-20000;
             int airborne=q->y<0 || q->vy;
             if(wh) push=airborne?wh->ax:wh->gx;
             *recoil=-(free?free->dir:p->dir)*((s->kind&8)?-push:push);
@@ -760,6 +787,7 @@ static int contact_parts(Actor *p,Actor *q,int *recoil,int detached) {
                 return chip(damage,wh?wh->chip:s->chip);
             }
             q->vy=launch?pulse->y*4000:timedLaunch?rule->vy*4000:s->lift;q->stun=s->stun;
+            if(s->path==PUPPET_CHAIN && s->id==4310 && age>=90) q->vy=-16000;
             q->rebound.state=0;
             if(wh) {
                 q->stun=wh->stun;
