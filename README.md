@@ -1,13 +1,29 @@
-# Mugen Battle Clímax para PS3 HEN | 0.39.31
+# Mugen Battle Clímax para PS3 HEN | 0.39.32
 
 **Escolha um único arquivo** conforme a versão nas informações do jogo no XMB.
 
 | Versão instalada | Download |
 |---|---|
-| 01.22 a 01.30 completa | [Patch 01.31 · 8,5 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.31.pkg) |
-| Versão anterior ou primeira instalação | [Jogo completo 01.31 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.31.pkg) |
+| 01.22 a 01.31 completa | [Patch 01.32 · 8,5 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Patch-0.39.32.pkg) |
+| Versão anterior ou primeira instalação | [Jogo completo 01.32 · 590 MB](https://media.githubusercontent.com/media/hunter007891-cpu/Naruto-mugen/entrega-combate-39/BattleClimax-0.39.32.pkg) |
 
-Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.31** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+Feche o jogo, ative o HEN e instale pelo Package Manager do XMB. Confira **01.32** e **NMBC00039**. Pode instalar o completo por cima da instalação anterior. Não precisa apagar o jogo, usar multiMAN ou instalar os patches antigos.
+
+## Como testar a 01.32
+
+Comandos no controle padrão com o adversário à direita. Espelhe as direções quando ele passar para a esquerda. Use o Treino para repetir a sequência com chakra infinito. Para medir o custo, desative essa opção.
+
+| Personagem | Especial | Comando | O que observar |
+|---|---|---|---|
+| Kankuro | Haha | ↓ ↘ → + X | A marionete avança e gira após o contato |
+| Chiyo | Haha to Chichi | ↓ ↘ → + X | As duas marionetes partem de posições diferentes e encadeiam ataques |
+| Sasori | Katon no Jutsu | ↓ ↙ ← + X | A chama fica à frente do personagem. Teste a média distância |
+| Minato KCM | Bijuudama, estado 1800 | ↓ + △ | A kunai precisa acertar para iniciar a sequência |
+| Obito Rikudou | Shinra Tensei | ↓ + △ | A esfera precisa acertar antes da segunda parte. Teste de perto e de longe |
+
+Minato KCM e Obito Rikudou precisam de 3.000 de chakra. O início consome 1.000. O jogo desconta os 2.000 restantes na transição por acerto. Para conferir, repita com o oponente segurando ○.
+
+[Gameplay no RPCS3](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Chiyo3932.mp4) · [Relatório](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/RELATORIO3932.md) · [Fonte e testes](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/Fonte-0.39.32.zip) · [SHA-256](https://raw.githubusercontent.com/hunter007891-cpu/Naruto-mugen/entrega-combate-39/SHA256SUMS)
 
 ## Como testar a 01.31
 
